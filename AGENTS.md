@@ -306,7 +306,14 @@ research/        research writeups + tooling (NOT shipped) for work still in pro
                          wifi-sta, ble-scan)
     layout-editor/       retired browser layout-editor notes (superseded by `vagcan dev dash edit`)
     *.md                 HEX-clone framing, clone crypto — negative results, do not retry
-docs/            reference for users (docs/odis-project-mapping.md)
+docs/            reference for users and contributors:
+  development.md           Rust/WASM/ESP32 setup, `just` recipes, CI, external GSD install
+  media-checklist.md       OLED previews, `just demos`, hardware capture specs, README slot map
+  virtual-car.md           `vagcan dev sim` virtual-car profile format and e2e testing
+  odis-project-mapping.md  platform-to-ODIS project lookup table
+  dash/                    `hardware.md` (adapters, BOM, wiring, safety) and `dash-toml.md`
+  demos/                   synthetic `car.toml`, `mkfixture.py`, VHS tapes, `run-demos.sh`
+  assets/                  rendered `demos/*.webp` terminal demos and `oled/*.png` previews
 .planning/       GSD planning store (`PROJECT.md`, `REQUIREMENTS.md`, `ROADMAP.md`,
                  `STATE.md`, `DECISIONS.md`, `HARDWARE-CHECKPOINTS.md`, `BACKLOG.md`,
                  `phases/`)

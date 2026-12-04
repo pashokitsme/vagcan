@@ -60,15 +60,15 @@ Capture these on physical hardware and optimize them before committing or upload
 
 ## README slot map
 
-Each `<!-- MEDIA SLOT: <id> -->` HTML comment in `README.md` marks where a real-world capture drops in:
+Each `<!-- MEDIA SLOT: <id> (see docs/media-checklist.md) -->` HTML comment in `README.md` marks where a real-world capture drops in:
 
 | HTML comment in `README.md` | Target path or URL | Replacement Markdown |
 |---|---|---|
-| `<!-- MEDIA SLOT: dash-hero-in-car -->` | `docs/assets/hardware/dash-in-car.webp` | `![vagcan dash mounted in-car](docs/assets/hardware/dash-in-car.webp)` |
-| `<!-- MEDIA SLOT: dash-bench-setup -->` | `docs/assets/hardware/dash-bench.webp` | `![ESP32-C3 dash bench setup](docs/assets/hardware/dash-bench.webp)` |
-| `<!-- MEDIA SLOT: dash-oled-video -->` | GitHub `user-attachments` `.mp4` URL | Paste the bare `https://github.com/user-attachments/assets/...` URL on its own line (GitHub renders an inline video player) |
-| `<!-- MEDIA SLOT: dash-edit-ui -->` | `docs/assets/ui/dash-edit.webp` | `![vagcan dev dash edit layout editor](docs/assets/ui/dash-edit.webp)` |
-| `<!-- MEDIA SLOT: measure-view-chart -->` | `docs/assets/ui/measure-view.webp` | `![vagcan measure view HTML report](docs/assets/ui/measure-view.webp)` |
+| `<!-- MEDIA SLOT: dash-hero-in-car (see docs/media-checklist.md) -->` | `docs/assets/hardware/dash-in-car.webp` | `![vagcan dash mounted in-car](docs/assets/hardware/dash-in-car.webp)` |
+| `<!-- MEDIA SLOT: dash-bench-setup (see docs/media-checklist.md) -->` | `docs/assets/hardware/dash-bench.webp` | `![ESP32-C3 dash bench setup](docs/assets/hardware/dash-bench.webp)` |
+| `<!-- MEDIA SLOT: dash-oled-video (see docs/media-checklist.md) -->` | GitHub `user-attachments` `.mp4` URL | Paste the bare `https://github.com/user-attachments/assets/...` URL on its own line (GitHub renders an inline video player) |
+| `<!-- MEDIA SLOT: dash-edit-ui (see docs/media-checklist.md) -->` | `docs/assets/ui/dash-edit.webp` | `![vagcan dev dash edit layout editor](docs/assets/ui/dash-edit.webp)` |
+| `<!-- MEDIA SLOT: measure-view-chart (see docs/media-checklist.md) -->` | `docs/assets/ui/measure-view.webp` | `![vagcan measure view HTML report](docs/assets/ui/measure-view.webp)` |
 
 ## EXIF/GPS stripping & optimization commands
 
