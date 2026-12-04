@@ -4,16 +4,16 @@ milestone: v0.4
 current_phase: 2
 current_phase_name: Multi-Runtime Agent Consolidation & Git Hygiene
 status: executing
-stopped_at: Completed 02-01-PLAN.md
-last_updated: "2026-12-04T15:48:57.780Z"
+stopped_at: Completed 02-02-PLAN.md
+last_updated: "2026-12-04T16:01:30.000Z"
 last_activity: 2026-12-04
-last_activity_desc: Completed 02-01-PLAN.md (canonical AGENTS.md, .agents/skills, symlinks, skill-commands.py, reference sweep)
-state_head: 3fd3d76e9b893f1fad0291e7bd08659728e0d286
+last_activity_desc: Completed 02-02-PLAN.md (AGNT-05 centralized scope policy and repo-wide disclaimer purge)
+state_head: 91764529257af43905825398e8c2be425b593e81
 progress:
   total_phases: 5
   completed_phases: 1
   total_plans: 5
-  completed_plans: 3
+  completed_plans: 4
 ---
 
 # Project State
@@ -28,11 +28,11 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 2 of 5 (Multi-Runtime Agent Consolidation & Git Hygiene)
-Plan: 1 of 3 in current phase
-Status: Executing — Plan 02-01 complete, ready for 02-02
-Last activity: 2026-12-04 — Completed 02-01-PLAN.md
+Plan: 2 of 3 in current phase
+Status: Executing — Plan 02-02 complete, ready for 02-03
+Last activity: 2026-12-04 — Completed 02-02-PLAN.md
 
-Progress: [██████░░░░] 60%
+Progress: [████████░░] 80%
 
 ## Performance Metrics
 
@@ -59,6 +59,7 @@ Progress: [██████░░░░] 60%
 | Phase 01 P01 | 3min | 3 tasks | 146 files |
 | Phase 01 P02 | 3min | 3 tasks | 14 files |
 | Phase 02 P01 | 8min | 3 tasks | 50 files |
+| Phase 02 P02 | 11min | 3 tasks | 36 files |
 
 ## Accumulated Context
 
@@ -75,6 +76,7 @@ Recent decisions affecting current work:
 - [Phase 01]: Protected research/.archive/clb-crack/* in .gitignore before consolidating .archive/research/ and deleting retired specs/, tasks/, and .venv/
 - [Phase 01]: Archived research/dash/{layout-editor,probes} into research/.archive/, updated Cargo.toml and orphans.py, and removed ~2.3 GB of allowlisted local clutter by explicit paths
 - [Phase 02]: Rebuilt canonical AGENTS.md from tracked CLAUDE.md with centralized Scope & third-party data section; symlinked CLAUDE.md, GEMINI.md, and .claude/skills -> ../.agents/skills
+- [Phase 02]: Purged scattered policy/redistribution/interop disclaimers across 36 files (AGNT-05) while keeping centralized scope rule exclusively in AGENTS.md; logged pre-existing levels.rs:527 failure to deferred-items.md
 
 ### Pending Todos
 
@@ -95,6 +97,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T15:48:57.748Z
-Stopped at: Completed 02-01-PLAN.md
+Last session: 2026-12-04T16:01:30.000Z
+Stopped at: Completed 02-02-PLAN.md
 Resume file: None
