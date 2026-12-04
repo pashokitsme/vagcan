@@ -71,7 +71,7 @@ members = [
 exclude = [
   "crates/dash/vag-dash-fw",
   "research/dash/host",
-  "research/dash/probes",
+  "research/.archive/dash-probes",
   "research/odis-dtc/dump",
 ]
 

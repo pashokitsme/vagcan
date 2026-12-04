@@ -36,8 +36,7 @@ def rs_files(tree):
     for top in ("crates", "research"):
         base = os.path.join(tree, top)
         for dirpath, dirnames, filenames in os.walk(base):
-            if "target" in dirnames:
-                dirnames.remove("target")
+            dirnames[:] = [d for d in dirnames if d not in ("target", ".archive")]
             for f in filenames:
                 if f.endswith(".rs"):
                     yield os.path.join(dirpath, f)

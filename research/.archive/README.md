@@ -19,9 +19,10 @@ junk (`.DS_Store`, `__pycache__/*.pyc`, `target/`, `.venv/`), and this README.
 ## RE writeups whose results shipped, plus three dead-end notes
 
 The three top-level `.md` notes are the **HEX-clone cable** story. That cable is dead
-(crate and driver deleted); these are kept as negative results. The three
-sub-directories were `git mv`d here from `research/` because their findings are
-implemented in the live crates and no longer need to sit beside active work.
+(crate and driver deleted); these are kept as negative results. The sub-directories
+below were `git mv`d here from `research/` because their findings or prototypes are
+implemented in the live crates (or answered their bring-up questions) and no longer
+need to sit beside active work.
 
 ### Top-level notes (the dead HEX-clone cable)
 
@@ -92,6 +93,19 @@ is the algorithm writeup. The many `.py` scripts, `rod_crack/` (Rust), and the b
 fixtures (`crack_input.bin`, `rod_KS.bin`, `fixture_synthetic.*`) are the tooling and
 its inputs. This directory carries an untracked `.venv/` and `rod_crack/target/` when
 the scripts have been run; those are build junk, gitignored, not part of the archive.
+
+### `layout-editor/` — browser layout editor prototype (shipped as `vagcan dev dash edit`)
+
+Design notes from the browser layout editor prototype (`index.html`, WASM renderer, and
+channel catalog), now shipped in the workspace as `vagcan dev dash edit`
+([`../../crates/dash/vag-dash-wasm`](../../crates/dash/vag-dash-wasm) and
+`crates/cli/vag-cli-diag/src/dash/`). See [`layout-editor/README.md`](layout-editor/README.md).
+
+### `dash-probes/` — ESP32-C3 Wi-Fi/BLE bring-up probes
+
+Completed standalone ESP32-C3 bring-up probe binaries (`ble-scan`, `wifi-ap`, `wifi-scan`,
+`wifi-sta`) moved from `research/dash/probes/` and kept excluded from the Cargo workspace in
+root `Cargo.toml`. See [`dash-probes/Cargo.toml`](dash-probes/Cargo.toml).
 
 ## Do not retry
 
