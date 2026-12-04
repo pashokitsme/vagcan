@@ -24,9 +24,9 @@ Requirements for the repository consolidation, GSD migration, vehicle-safety/CI 
 
 ### Lossless `todo/` → GSD Migration (`GSD`)
 
-- [ ] **GSD-01**: All ~38–40 owner decisions from `todo/README.md` are migrated verbatim with dates and provenance into `.planning/DECISIONS.md`, and permanent dash invariants from `todo/dash/README.md` are folded into `ARCHITECTURE.md`
-- [ ] **GSD-02**: All ~25 unverified bench and real-car checkpoints across `todo/` (including `4db21f6`/`f58678c` verification, ESC `713` silence investigation, `adaptations`, freeze frames, `dash/04`, `06`, `15`, `17`, `18`, `19`, `20`, `22`, `23`, and `label-lookup/04` #11) are consolidated into `.planning/HARDWARE-CHECKPOINTS.md`
-- [ ] **GSD-03**: All unstarted features (`dash/21`, `dash/23`), parked items (`project::covering()`, BLE out of firmware build, `vag-runtime-*`), owner-decision bugs (`measure/01`, `measure/02`, `label-lookup/04`), and deferred `CONCERNS.md` initiatives are captured in `.planning/BACKLOG.md`; negative results ("Do not retry") and command-name history live in `research/.archive/README.md`, and shipped design records move to `research/.archive/`
+- [x] **GSD-01**: All ~38–40 owner decisions from `todo/README.md` are migrated verbatim with dates and provenance into `.planning/DECISIONS.md`, and permanent dash invariants from `todo/dash/README.md` are folded into `ARCHITECTURE.md`
+- [x] **GSD-02**: All ~25 unverified bench and real-car checkpoints across `todo/` (including `4db21f6`/`f58678c` verification, ESC `713` silence investigation, `adaptations`, freeze frames, `dash/04`, `06`, `15`, `17`, `18`, `19`, `20`, `22`, `23`, and `label-lookup/04` #11) are consolidated into `.planning/HARDWARE-CHECKPOINTS.md`
+- [x] **GSD-03**: All unstarted features (`dash/21`, `dash/23`), parked items (`project::covering()`, BLE out of firmware build, `vag-runtime-*`), owner-decision bugs (`measure/01`, `measure/02`, `label-lookup/04`), and deferred `CONCERNS.md` initiatives are captured in `.planning/BACKLOG.md`; negative results ("Do not retry") and command-name history live in `research/.archive/README.md`, and shipped design records move to `research/.archive/`
 - [ ] **GSD-04**: `todo/` (all 17 files) is deleted completely and zero dead `todo/` or `.archive/` links remain anywhere in `AGENTS.md`, `ARCHITECTURE.md`, `README.md`, `.agents/skills/`, or `docs/`
 
 ### Vehicle-Safety Fixes & CI Hygiene (`SAFE`)
@@ -96,9 +96,9 @@ Which phases cover which requirements. Populated during roadmap creation.
 | AGNT-03 | Phase 2 | Complete |
 | AGNT-04 | Phase 2 | Complete |
 | AGNT-05 | Phase 2 | Complete |
-| GSD-01 | Phase 3 | Pending |
-| GSD-02 | Phase 3 | Pending |
-| GSD-03 | Phase 3 | Pending |
+| GSD-01 | Phase 3 | Complete |
+| GSD-02 | Phase 3 | Complete |
+| GSD-03 | Phase 3 | Complete |
 | GSD-04 | Phase 3 | Pending |
 | SAFE-01 | Phase 4 | Pending |
 | SAFE-02 | Phase 4 | Pending |

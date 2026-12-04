@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
 milestone: v0.4
-current_phase: 2
-current_phase_name: Multi-Runtime Agent Consolidation & Git Hygiene
-status: verified
-stopped_at: Phase 3 context gathered
-last_updated: "2026-12-04T16:48:35.421Z"
+current_phase: 3
+current_phase_name: Lossless todo/ to GSD Migration & Retirement
+status: executing
+stopped_at: Completed 03-01-PLAN.md
+last_updated: "2026-12-04T17:12:30.000Z"
 last_activity: 2026-12-04
-last_activity_desc: Verified Phase 2 (AGNT-01..05 passed 6/6; ready for Phase 3)
-state_head: 5ce892faa6760ca7ed8e99ff31a5c7939eaf94e6
+last_activity_desc: Completed Plan 03-01 (GSD-01..03 extracted losslessly into .planning/, ARCHITECTURE.md, and research/.archive/README.md)
+state_head: 8b12e6ea72c413c187506f87e6920fe5aa986d32
 progress:
   total_phases: 5
   completed_phases: 2
-  total_plans: 5
-  completed_plans: 5
+  total_plans: 8
+  completed_plans: 6
 ---
 
 # Project State
@@ -23,33 +23,35 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** Safe, read-only, data-driven VAG diagnostics and live telemetry that works on any VAG vehicle from user-supplied diagnostic data — never hardcoding car-specific data and never exposing write services.
-**Current focus:** Phase 2 — Multi-Runtime Agent Consolidation & Git Hygiene
+**Current focus:** Phase 3 — Lossless `todo/` to GSD Migration & Retirement
 
 ## Current Position
 
-Phase: 2 of 5 (Multi-Runtime Agent Consolidation & Git Hygiene)
-Plan: 3 of 3 in current phase
-Status: Verified — Phase 2 passed (6/6), ready for Phase 3
-Last activity: 2026-12-04 — Verified Phase 2 (02-VERIFICATION.md passed 6/6)
+Phase: 3 of 5 (Lossless `todo/` to GSD Migration & Retirement)
+Plan: 1 of 3 complete in current phase
+Status: Executing — Plan 03-01 complete, ready for Plan 03-02 (`todo/` deletion and doc/research link sweep)
+Last activity: 2026-12-04 — Completed Plan 03-01 (`GSD-01`, `GSD-02`, `GSD-03`)
 
-Progress: [██████████] 100%
+Progress: [███████░░░] 75%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 0
-- Average duration: -
-- Total execution time: 0.0 hours
+- Total plans completed: 6
+- Average duration: 5.8 min
+- Total execution time: 0.6 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| - | - | - | - |
+| 01 | 2/2 | 6 min | 3 min |
+| 02 | 3/3 | 21 min | 7 min |
+| 03 | 1/3 | 8 min | 8 min |
 
 **Recent Trend:**
-- Last 5 plans: none yet
-- Trend: -
+- Last 5 plans: 3min, 8min, 11min, 2min, 8min
+- Trend: steady
 
 *Updated after each plan completion*
 **Per-Plan Metrics:**
@@ -61,12 +63,13 @@ Progress: [██████████] 100%
 | Phase 02 P01 | 8min | 3 tasks | 50 files |
 | Phase 02 P02 | 11min | 3 tasks | 36 files |
 | Phase 02 P03 | 2min | 3 tasks | 1 files |
+| Phase 03 P01 | 8min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
 ### Decisions
 
-Decisions are logged in PROJECT.md Key Decisions table.
+Decisions are logged in PROJECT.md Key Decisions table and `.planning/DECISIONS.md`.
 Recent decisions affecting current work:
 
 - [Init]: Eliminate root `.archive/` by moving `.archive/research/` → `research/.archive/` and deleting retired `.archive/specs/` + `.archive/tasks/`; update `.gitignore` before any move.
@@ -79,6 +82,7 @@ Recent decisions affecting current work:
 - [Phase 02]: Rebuilt canonical AGENTS.md from tracked CLAUDE.md with centralized Scope & third-party data section; symlinked CLAUDE.md, GEMINI.md, and .claude/skills -> ../.agents/skills
 - [Phase 02]: Purged scattered policy/redistribution/interop disclaimers across 36 files (AGNT-05) while keeping centralized scope rule exclusively in AGENTS.md; logged pre-existing levels.rs:527 failure to deferred-items.md
 - [Phase 02]: Pruned 3 dead worktrees, cherry-picked 2e50a331 (§6c) onto master with updated research/.archive/ path, deleted 63 stale local branches leaving only master, and dropped both obsolete stashes
+- [Phase 03]: Extracted all 40 verbatim owner decisions + 14 task-embedded decisions into .planning/DECISIONS.md, folded permanent dash invariants into ARCHITECTURE.md, consolidated 36 hardware checkpoints into .planning/HARDWARE-CHECKPOINTS.md, captured backlog into .planning/BACKLOG.md, and merged negative results + command history into research/.archive/README.md (leaving todo/ intact for Plan 03-02)
 
 ### Pending Todos
 
@@ -98,6 +102,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T16:48:35.347Z
-Stopped at: Phase 3 context gathered
-Resume file: .planning/phases/03-lossless-todo-to-gsd-migration-retirement/03-CONTEXT.md
+Last session: 2026-12-04T17:12:30.000Z
+Stopped at: Completed 03-01-PLAN.md
+Resume file: None
