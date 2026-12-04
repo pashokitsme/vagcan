@@ -3,6 +3,8 @@
 > **Under development, not battle-tested.** Commands and formats may change. Readings may be wrong. Reading a car can still make a control unit log a fault.
 >
 > **Read-only by design.** `vagcan` never changes anything on the car — no coding, adaptation writes, fault clearing, or flashing.
+> 
+> Any questions about the project? Feel free to create an issue or reach out on Telegram: [@pashokitsme](https://t.me/pashokitsme).
 
 Command-line diagnostics tool and ESP32-C3 OLED dash for VW, Audi, Škoda, and SEAT cars, written in Rust.
 Talks to the car over a plain slcan USB-CAN adapter (`MKS CANable V2.0 Pro`) or the repository's ESP32-C3 firmware over USB or BLE.
@@ -27,7 +29,7 @@ vagcan watch --device /dev/ttysNNN
 ## Features
 
 - **Diagnostics:** vehicle info, control-unit listing and identification, stored fault codes with decoded freeze frames, read-only adaptation channels, and standard OBD-II sensors.
-- **Live telemetry & timing:** multi-unit `watch` with Braille charts and CSV recording, plus `measure` acceleration timing with HTML charts.
+- **Live telemetry & timing:** multi-unit `watch` with charts and CSV recording, plus `measure` acceleration timing with HTML charts.
 - **Independent offline data sources:** reads either a VW ODIS-Service project (default) or a Ross-Tech VCDS installation — one source per run, never mixed, cached in SQLite under `~/.vagcan/`.
 - **ESP32-C3 OLED dash:** standalone 256×64 SSD1322 display with multi-page layouts, setpoint deviation charts, alarm takeovers, cruise-stalk paging, stopwatch, browser layout editor (`dev dash edit`), and USB/BLE passthrough.
 
@@ -121,8 +123,6 @@ Full parts list, wiring pinouts, SSD1322 SPI mod, and safety notes live in **[`d
 | [`docs/development.md`](docs/development.md) | Rust 2024 / WASM / ESP32-C3 setup, `just` recipes, CI checks, and AI agent / external GSD workflow |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | System architecture, UDS/ISO-TP layering, data sources, crate map, and dash firmware invariants |
 | [`docs/media-checklist.md`](docs/media-checklist.md) | Demo generation (`just demos`), hardware capture specs, EXIF stripping, and `README.md` media slot map |
-
-Any questions about the project? Feel free to create an issue or reach out on Telegram: [@pashokitsme](https://t.me/pashokitsme).
 
 ## Roadmap
 
