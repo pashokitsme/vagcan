@@ -61,7 +61,12 @@ Plans:
   2. `.planning/HARDWARE-CHECKPOINTS.md` consolidates all ~25 unverified bench and real-car checkpoints (including `4db21f6`/`f58678c` verification, ESC `713` silence investigation, `adaptations`, freeze frames, `dash/04`–`23`, and `label-lookup/04` #11).
   3. `.planning/BACKLOG.md` captures all unstarted features (`dash/21`, `dash/23`), parked items (`project::covering()`, BLE out of firmware build, `vag-runtime-*`), owner-decision bugs (`measure/01`, `measure/02`, `label-lookup/04`), and deferred `CONCERNS.md` initiatives, while negative results, command-name history, and shipped design records reside in `research/.archive/`.
   4. `todo/` (all 17 files) is deleted completely and a repository-wide grep finds zero dead `todo/` or root `.archive/` links in `AGENTS.md`, `ARCHITECTURE.md`, `README.md`, `.agents/skills/`, or `docs/`.
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 03-01-PLAN.md — Losslessly extract owner decisions, permanent dash invariants, hardware checkpoints, backlog, and negative results/command history from all 17 `todo/` files into `.planning/{DECISIONS,HARDWARE-CHECKPOINTS,BACKLOG}.md`, `ARCHITECTURE.md`, and `research/.archive/README.md`
+- [ ] 03-02-PLAN.md — Delete all 17 `todo/` files (`git rm -r todo`), update `AGENTS.md`, `README.md`, and `.agents/skills/cleanup/SKILL.md` (with `skill-commands.py` check), and clean all `todo/` and root-archive links across `research/**`
+- [ ] 03-03-PLAN.md — Clean all `todo/` and root-archive comment references across all 80 affected Rust files in `crates/**` and pass full repository-wide link, D-04, formatting, `no_std`, test, and `skill-commands.py` verification
 
 ### Phase 4: Vehicle-Safety Fixes & CI Hygiene
 **Goal**: Both laptop vehicle-safety boundary leaks are closed without regressing firmware static RAM or pinned CLI contracts, active excluded host research crates are gated in `just` and CI, and the full verification suite passes green.
@@ -95,6 +100,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 |-------|----------------|--------|-----------|
 | 1. Repository Archive & Selective Clutter Cleanup | 2/2 | In Progress | - |
 | 2. Multi-Runtime Agent Consolidation & Git Hygiene | 3/3 | Complete | 2026-12-04 |
-| 3. Lossless `todo/` to GSD Migration & Retirement | 0/TBD | Not started | - |
+| 3. Lossless `todo/` to GSD Migration & Retirement | 0/3 | Planned | - |
 | 4. Vehicle-Safety Fixes & CI Hygiene | 0/TBD | Not started | - |
 | 5. Documentation Overhaul & Visual Demo Pipeline | 0/TBD | Not started | - |
