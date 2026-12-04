@@ -14,7 +14,6 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 fw := "crates/dash/vag-dash-fw"
-host := "research/dash/host"
 roles_sweep := "research/measure/roles-sweep"
 odis_dtc_dump := "research/odis-dtc/dump"
 
@@ -96,13 +95,17 @@ plan vin:
 dashcfg *args:
     cargo run --release -q -p vag-dash-cfg -- {{args}}
 
-# a bench-rig tool from research/dash/host: `just host dashsim`, `just host benchecu --bench …`
+# build all dash host bench-rig binaries (dashsim, benchecu, bleuds, bleecho, bleadv)
+host-build:
+    cargo build --release -p vag-dash-host
+
+# run a dash host bench-rig binary: `just host dashsim`, `just host benchecu --bench …`
 host bin *args:
-    cd {{host}} && cargo run --release -q --bin {{bin}} -- {{args}}
+    cargo run --release -q -p vag-dash-host --bin {{bin}} -- {{args}}
 
 # the board's screen in this terminal, over USB
 dashsim *args:
-    cd {{host}} && cargo run --release -q --bin dashsim -- {{args}}
+    cargo run --release -q -p vag-dash-host --bin dashsim -- {{args}}
 
 # render animated terminal demos into docs/assets/demos/ via Charm VHS + vag-uds-sim + img2webp.
 # Local-only (requires `vhs`, `ffmpeg`, `img2webp`; never run in `just check` or CI).
@@ -112,10 +115,9 @@ demos *names:
 
 # ---- checks: each recipe is one CI job, so a green `just check` is a green CI ------------------
 
-# rustfmt everywhere: the workspace, the bench crate, the firmware, and host research crates
+# rustfmt everywhere: the workspace, the firmware, and host research crates
 fmt:
     cargo fmt --all
-    cd {{host}} && cargo fmt
     cd {{fw}} && cargo fmt
     cd {{roles_sweep}} && cargo fmt
     cd {{odis_dtc_dump}} && cargo fmt
@@ -160,12 +162,6 @@ no-std:
     cargo check -p vag-uds-can --no-default-features --target riscv32imc-unknown-none-elf
     cargo check -p vag-dash-core --target riscv32imc-unknown-none-elf
 
-# CI `bench-host`: the bench crate outside the workspace (fmt, clippy, tests)
-host-check:
-    cd {{host}} && cargo fmt -- --check
-    cd {{host}} && cargo clippy --all-targets -- -D warnings
-    cd {{host}} && cargo test
-
 # CI `research`: host research crates outside the workspace (explicit paths, never globbed)
 research-check:
     cd {{roles_sweep}} && cargo fmt -- --check
@@ -186,8 +182,8 @@ dead-code:
         exit 1
     fi
 
-# everything CI checks, in CI's jobs: workspace, e2e, no-std, bench crate, research crates, firmware, dead code
-check: fmt-check clippy test e2e no-std host-check research-check fw-check fw-ram dead-code
+# everything CI checks, in CI's jobs: workspace, e2e, no-std, research crates, firmware, dead code
+check: fmt-check clippy test e2e no-std research-check fw-check fw-ram dead-code
 
 # ---- helpers --------------------------------------------------------------------------------
 
@@ -198,7 +194,7 @@ _esp-port:
     if [ -n "${ESP_PORT:-}" ]; then echo "$ESP_PORT"; exit 0; fi
     # By the USB vendor id the system reports, opening no port. Never by name: a CANable is a
     # usbmodem too, and a guess that misses writes the dash image onto it.
-    boards="$(cd {{host}} && cargo run --release -q --bin dashsim -- --boards)"
+    boards="$(cargo run --release -q -p vag-dash-host --bin dashsim -- --boards)"
     case "$(grep -c . <<<"$boards" || true)" in
         1) echo "$boards" ;;
         0)

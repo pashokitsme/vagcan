@@ -230,9 +230,9 @@ mixed in.
   a day after PR #2 and PR #3 had merged. `git log origin/master --merges` (or
   `git merge-base --is-ancestor <branch> origin/master`) is Phase 1's check for every branch a
   status line names in `.planning/STATE.md` or `.planning/ROADMAP.md`.
-- **Phase 1's gates include the two crates `--workspace` does not reach.** `research/dash/host`
-  (fmt, clippy, tests) and `crates/dash/vag-dash-fw` (clippy) are not workspace members and CI
-  checks each; `AGENTS.md` has the commands. Twice in two days a green workspace hid a red CI.
+- **Phase 1's gates include the crates `--workspace` does not reach.** `crates/dash/vag-dash-fw`
+  (`just fw-check`, `just fw-ram`) and the excluded research crates (`just research-check`) are
+  not workspace members and CI checks each; `just check` runs all of them.
 - **Scratch worktrees are checked before they are removed.** A `git worktree remove --force`
   of a prototype chained after its own `git status` took the prototype's uncommitted edits
   with it (a rendered variant the owner had already seen, so nothing of value). Read the
@@ -258,7 +258,7 @@ mixed in.
   (`analyse.rs`) and in `units --identify` (`main.rs`). A fix that stopped `0x796..` from
   answering on an id past `0x7FF` closed the first and left the other two, and it took a
   second review round to find the third. Before calling such a fix done, grep for the
-  constant (`0x6A`, `+ 8`, the range's ends) across `crates/` and `research/dash/host`; a copy
+  constant (`0x6A`, `+ 8`, the range's ends) across `crates/`; a copy
   gets replaced by a call, never fixed in place.
 - **Remove a merged worktree's `target/` in the same pass.** Each is 1–12 GB (the firmware's
   adds 3–6 GB). On 2026-09-26 the disk filled twice and killed a working agent mid-build, and
@@ -281,7 +281,7 @@ mixed in.
   one) was a review subagent's, and it lived in a copy of the tree under the scratchpad
   (`pr12-probe-*/…/examples/swprobe.rs`), not in the session's own files. The fix's unit test pins
   one case, and the sweep is what finds the next one. Look through `scratchpad/*probe*` before
-  the pass ends. It was committed as `research/dash/host/examples/stopwatch_parity.rs`, in the
+  the pass ends. It was committed as `crates/dash/vag-dash-host/examples/stopwatch_parity.rs`, in the
   bench crate, because `vag-cli-measure` may depend on `vag-cli-core` alone.
 - **While another writer shares the worktree, commit with `git commit -- <paths>`.** A plain
   `git commit` takes everything staged, including files a subagent staged a moment ago. The

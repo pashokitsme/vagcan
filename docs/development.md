@@ -30,17 +30,16 @@ Workspace crates live under `crates/` in four families:
 |---|---|---|
 | `crates/uds/` | `vag-uds-transport`, `vag-uds-can`, `vag-uds-client`, `vag-uds-capture`, `vag-uds-sim` | ISO-TP, slcan, UDS allowlist/client, capture/replay, virtual car |
 | `crates/data/` | `vag-data-labels`, `vag-data-db` | Diagnostic label parsers and SQLite cache |
-| `crates/dash/` | `vag-dash-render`, `vag-dash-core`, `vag-dash-wasm`, `vag-dash-ble`, `vag-dash-cfg` | OLED renderer, `no_std` core, WASM build, BLE client, `dashcfg` |
+| `crates/dash/` | `vag-dash-render`, `vag-dash-core`, `vag-dash-wasm`, `vag-dash-ble`, `vag-dash-cfg`, `vag-dash-host` | OLED renderer, `no_std` core, WASM build, BLE client, `dashcfg`, bench host tools (`dashsim`, `benchecu`, `bleuds`, `bleecho`, `bleadv`) |
 | `crates/cli/` | `vag-cli-core`, `vag-cli-diag`, `vag-cli-measure`, `vag-cli` | Shared bus/storage core, diagnostic commands, stopwatch, `vagcan` CLI |
 
-Four crates are excluded from the Cargo workspace:
+Three crates are excluded from the Cargo workspace:
 
 - `crates/dash/vag-dash-fw` — `no_std` ESP32-C3 firmware with its own `.cargo/config.toml` (`riscv32imc-unknown-none-elf` + `build-std`).
-- `research/dash/host` — bench rig binaries (`dashsim`, `bleecho`, `bleadv`, `bleuds`, `benchecu`).
 - `research/measure/roles-sweep` — offline role sweep against a local ODIS cache.
 - `research/odis-dtc/dump` — offline DTC dump helper.
 
-Workspace commands (`cargo fmt --all`, `cargo clippy --workspace`, `cargo test --workspace`) skip these four crates. Always build or check them by `cd`-ing into their directory (as the `just` recipes do) rather than passing `--manifest-path`: Cargo discovers `.cargo/config.toml` from the working directory, so invoking firmware builds from the repository root targets the host instead of `riscv32imc-unknown-none-elf`.
+Workspace commands (`cargo fmt --all`, `cargo clippy --workspace`, `cargo test --workspace`) skip these three crates. Always build or check them by `cd`-ing into their directory (as the `just` recipes do) rather than passing `--manifest-path`: Cargo discovers `.cargo/config.toml` from the working directory, so invoking firmware builds from the repository root targets the host instead of `riscv32imc-unknown-none-elf`.
 
 ## Everyday `just` recipes
 
@@ -52,7 +51,7 @@ CI calls `just` recipes directly (`.github/workflows/ci.yml`), so a green `just 
 | `just install` | Installs `vagcan` into `~/.cargo/bin` with `VAGCAN_DASH_WASM_REQUIRED=1` so the embedded WASM renderer is never empty |
 | `just vagcan …` | Runs `vagcan` from the checkout |
 | `just fmt` | Runs `cargo fmt` across the workspace and all four excluded crates (`rustfmt.toml`: tabs, `tab_spaces = 2`, `max_width = 150`) |
-| `just check` | Runs all 10 CI jobs in order: `fmt-check`, `clippy`, `test`, `e2e`, `no-std`, `host-check`, `research-check`, `fw-check`, `fw-ram`, `dead-code` |
+| `just check` | Runs all 9 CI jobs in order: `fmt-check`, `clippy`, `test`, `e2e`, `no-std`, `research-check`, `fw-check`, `fw-ram`, `dead-code` |
 | `just e2e` | Runs `trycmd` end-to-end cases against the virtual car (`tests/e2e/`); see [docs/virtual-car.md](virtual-car.md) |
 | `just e2e-bless` | Updates `tests/e2e/` golden expectations (`TRYCMD=overwrite just e2e`); inspect the diff afterward |
 | `just fw-ram` | Runs `crates/dash/vag-dash-fw/ram-budget.sh` with and without BLE and fails if static RAM passes the ceiling or `.stack` drops below the floor |

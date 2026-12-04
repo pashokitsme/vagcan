@@ -1,8 +1,7 @@
 //! `stopwatch_parity` — the board's stopwatch against the laptop's, on synthetic runs.
 //!
 //! ```text
-//! cd research/dash/host
-//! cargo run --release --example stopwatch_parity
+//! cargo run --release -p vag-dash-host --example stopwatch_parity
 //! ```
 //!
 //! What it is for: the board's `vag_dash_render::stopwatch::Stopwatch` is a port of

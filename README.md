@@ -236,7 +236,7 @@ In a clone, [`just`](https://github.com/casey/just) runs every build, flash, and
 | `just dashsim` | Mirrors the board's OLED in this terminal over USB (`--preview DIR` renders PNGs) |
 | `just fw-ram` | Checks ESP32-C3 static-RAM budget with and without BLE |
 | `just demos` | Renders the animated `.webp` terminal demos locally via Charm VHS (not run in CI) |
-| `just check` | Runs all 10 CI jobs (`fmt-check`, `clippy`, `test`, `e2e`, `no-std`, `host-check`, `research-check`, `fw-check`, `fw-ram`, `dead-code`) |
+| `just check` | Runs all 9 CI jobs (`fmt-check`, `clippy`, `test`, `e2e`, `no-std`, `research-check`, `fw-check`, `fw-ram`, `dead-code`) |
 
 The stopwatch is `vagcan measure`. Remove an older standalone binary with `cargo uninstall vag-cli-measure`.
 

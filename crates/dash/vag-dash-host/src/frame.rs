@@ -89,7 +89,7 @@ impl FromIterator<bool> for Pixels {
 	fn from_iter<I: IntoIterator<Item = bool>>(pixels: I) -> Self {
 		let mut out = Pixels::default();
 		for lit in pixels {
-			if out.len.is_multiple_of(8) {
+			if out.len % 8 == 0 {
 				out.bits.push(0);
 			}
 			out.len += 1;
@@ -126,7 +126,7 @@ pub fn decode(line: &str) -> Result<Bitmap, DecodeError> {
 	if width == 0 || height == 0 || width > 4096 || height > 4096 {
 		return Err(DecodeError::BadHeader);
 	}
-	if !runs.len().is_multiple_of(2) {
+	if runs.len() % 2 != 0 {
 		return Err(DecodeError::BadRuns);
 	}
 

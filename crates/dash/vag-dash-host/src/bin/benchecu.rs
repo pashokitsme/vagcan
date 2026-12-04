@@ -462,12 +462,12 @@ fn answer(pdu: &[u8], speed_kmh: u8, part: Option<&str>) -> Option<Vec<u8>> {
 	let (&sid, rest) = pdu.split_first()?;
 	match sid {
 		0x22 => {
-			if rest.is_empty() || !rest.len().is_multiple_of(2) {
+			if rest.is_empty() || rest.len() % 2 != 0 {
 				return Some(negative(sid, NRC_INCORRECT_LENGTH));
 			}
 			// Only what is served, in request order.
 			let mut positive = vec![sid + 0x40];
-			for did in rest.as_chunks::<2>().0.iter().map(|&p| u16::from_be_bytes(p)) {
+			for did in rest.chunks_exact(2).map(|p| u16::from_be_bytes([p[0], p[1]])) {
 				match (did, part) {
 					(DID_SPEED, _) => {
 						positive.extend_from_slice(&did.to_be_bytes());
@@ -519,8 +519,8 @@ impl fmt::Display for Asked {
 /// Each identifier a `22` names, or the service of anything else.
 fn asked(pdu: &[u8]) -> Vec<Asked> {
 	match pdu {
-		[0x22, dids @ ..] if !dids.is_empty() && dids.len().is_multiple_of(2) => {
-			dids.as_chunks::<2>().0.iter().map(|&p| Asked::Did(u16::from_be_bytes(p))).collect()
+		[0x22, dids @ ..] if !dids.is_empty() && dids.len() % 2 == 0 => {
+			dids.chunks_exact(2).map(|p| Asked::Did(u16::from_be_bytes([p[0], p[1]]))).collect()
 		}
 		[sid, ..] => vec![Asked::Service(*sid)],
 		[] => Vec::new(),

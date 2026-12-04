@@ -755,7 +755,7 @@ is none.
 Image `dash` from branch `fw-bus` (planner shell, BLE always on, the NUS UDS server), real
 plan (VIN …8917, units `7E0`/`7E1`), flashed with the §9.2 command. Bench pair as in §9.3,
 no car, so no unit answers. CANable: `vagcan dev sniff --device /dev/cu.usbmodem206E37A148451
---active`. BLE host: `research/dash/host` `bleuds`, run from Terminal.app — a process
+--active`. BLE host: `crates/dash/vag-dash-host` `bleuds`, run from Terminal.app — a process
 started by the Claude app has no Bluetooth usage description and macOS kills it (TCC),
 and Terminal waited for the owner's "Allow" once.
 

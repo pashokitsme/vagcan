@@ -724,7 +724,7 @@ the board that is a 1-bit framebuffer (`vag_dash_core::ssd1322`). The board send
 OLED — an SSD1322 over 4SPI (`B3 F1` scan clock; standard wiring SCLK `GPIO10`, SDIN `GPIO8`,
 D/C `GPIO0`, CS `GPIO20`, RES `GPIO21`), four bits a pixel, widened row by row as it is sent,
 with per-row checksums sending only the dirty span (plus a full picture and brightness refresh
-every 10 s) — and over USB, where `dashsim` (`research/dash/host`) draws it in a terminal. The
+every 10 s) — and over USB, where `dashsim` (`crates/dash/vag-dash-host`) draws it in a terminal. The
 layout is decided only on the board.
 
 **A recorded drive on the panel, without the board.** `vagcan dev recording dash` runs a

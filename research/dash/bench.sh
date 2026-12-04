@@ -31,7 +31,7 @@ CANABLE="$(/bin/ls /dev/cu.usbmodem* 2>/dev/null | grep 206E37A | head -1)"
 if [ -n "${ESP_PORT:-}" ]; then
   ESP="$ESP_PORT"
 else
-  BOARDS="$(cd "$ROOT/research/dash/host" && cargo run --release -q --bin dashsim -- --boards)" || exit 1
+  BOARDS="$(cargo run --release -q --manifest-path "$ROOT/Cargo.toml" -p vag-dash-host --bin dashsim -- --boards)" || exit 1
   case "$(grep -c . <<<"$BOARDS" || true)" in
     1) ESP="$BOARDS" ;;
     0)

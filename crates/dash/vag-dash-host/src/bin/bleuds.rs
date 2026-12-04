@@ -95,7 +95,7 @@ fn hex_u16(text: &str) -> Result<u16> {
 
 fn hex_bytes(text: &str) -> Result<Vec<u8>> {
 	let digits: String = text.chars().filter(|c| !c.is_whitespace()).collect();
-	if digits.is_empty() || !digits.len().is_multiple_of(2) {
+	if digits.is_empty() || digits.len() % 2 != 0 {
 		bail!("{text:?} is not whole hex bytes");
 	}
 	(0..digits.len())

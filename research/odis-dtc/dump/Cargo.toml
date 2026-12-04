@@ -1,6 +1,5 @@
-# An empty `[workspace]` table, for the same reason research/dash/host carries
-# one: this package is excluded from the root manifest, and without a root of
-# its own cargo walks up past it and refuses to build.
+# An empty `[workspace]` table so Cargo stops walking upward: this package is
+# excluded from the root manifest, and without its own root Cargo refuses to build.
 [workspace]
 
 [package]

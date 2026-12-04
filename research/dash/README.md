@@ -15,13 +15,10 @@ echo session over the Nordic UART Service: what you type is written to the
 device, what it notifies back is printed.
 
 ```
-cargo run --release --manifest-path research/dash/host/Cargo.toml --bin bleecho
+just host bleecho
 ```
 
-It is **not a workspace member**, deliberately. `btleplug` binds CoreBluetooth
-on macOS and needs dbus/BlueZ headers on Linux; as a member those would land on
-the critical path of `cargo build --workspace` and of CI, for a tool the product
-does not link. The root manifest lists it under `exclude`.
+Lives in `crates/dash/vag-dash-host` as a standalone workspace member (not linked by `vagcan`, `dashcfg`, or `vag-dash-fw`).
 
 Two things it exists to answer, both of which it has:
 
@@ -47,11 +44,10 @@ own directory.
 Be the panel and the buttons, so the board can be the device: draws the
 256×64 frames the board sends over its USB serial in the terminal (half blocks
 or braille, by window width) and sends `BTN S` / `BTN L` back for space and
-`l`. Same crate as `bleecho` (`research/dash/host`), same reason it is not a
-workspace member.
+`l`. Same crate as `bleecho` (`crates/dash/vag-dash-host`).
 
 ```
-cargo run --release --manifest-path research/dash/host/Cargo.toml --bin dashsim
+just dashsim
 ```
 
 With no port it opens the one port under Espressif's USB vendor id (`303a`) —
