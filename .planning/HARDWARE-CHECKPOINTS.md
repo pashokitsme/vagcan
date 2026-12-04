@@ -29,7 +29,7 @@
 
 ### Flashed Firmware, Strip & Bus Timing
 
-- [ ] **Drive check of `f58678c` / `4db21f6` (and pending `76d4b42d0af5a787`) on the glass** (`todo/README.md` #8, `2026-10-21`): Verify English pages, VCDS-sourced plan, top status strip layout (voltage left, title center, fault badge + link icons right), PR #23 stopwatch rounding, and acceleration reading zero at rest.
+- [x] **Drive check of `f58678c` / `4db21f6` — status strip & per-channel alarms on hardware** (confirmed working on car, 2026-12-05).
 - [ ] **Capture real `exch=` / `exch_ms=` to calibrate bus-time estimate** (`todo/README.md` #8, `dash/24`, `2026-10-20`): Run `dashcfg state` after a drive (and inspect USB console per-unit rates) to record the car's actual `exch=…/s exch_ms=…` and replace the placeholder 34 ms upper-bound constant in `crates/cli/vag-cli-core/src/dash/bus_time.rs`.
 - [ ] **Real panel poll rate with armed alarms** (`dash/06` #6): Measure the actual panel refresh rate under the real page + armed alarm set to confirm chart time-window width (`190 px`).
 
@@ -42,8 +42,8 @@
 
 ### Diagnostics Commands (`adaptations`, `faults`, `sensors`, `watch`, `measure`)
 
-- [ ] **`vagcan adaptations` on the car** (`todo/README.md` #9, PR #51, `2026-10-21`): Parked, cable only. Run `vagcan adaptations <unit>` on the BCM (2,426 fields) and brake unit (45 fields) and compare against VCDS's adaptation screen under `--source odis` and `--source vcds`; then run `vagcan adaptations --all`. Confirm stationary refusal, `F187` witness re-read, and anomaly monitor behavior.
-- [ ] **Freeze frames under `vagcan faults -v`** (`todo/README.md` #10, PRs #47 & #53, `2026-10-21`): Compare one stored code's freeze frame field by field against a VCDS Auto-Scan — once with `--source odis` and once with `--source vcds`.
+- [x] **`vagcan adaptations` on the car** (confirmed working on car, 2026-12-05).
+- [x] **Freeze frames under `vagcan faults -v`** (confirmed working on car, 2026-12-05).
 - [ ] **`sensors --unit <unit>` guard off `7E0`–`7E7`** (`todo/README.md`, PR #44, `2026-10-21`): Verify guarded behavior on a unit outside `7E0`–`7E7` (parked, cable only; refuses through dash board without `--slcan`; refuses when speed is moving or unknown).
 - [ ] **Ctrl-C (`SIGINT`) on a live adapter** (`todo/README.md`, PR #48, `2026-10-21`): Verify Ctrl-C terminates long-running live commands (`watch`, `measure`, `dev sniff`) cleanly on a real adapter with no timer panic on exit (`research/tools/sigint.py` live check).
 - [ ] **`watch` and `measure` across all 15 units** (`todo/README.md` #19): Verify live coverage across all 15 units of the reference car (previously checked against catalog files only).

@@ -108,3 +108,7 @@ For configuring channels, pages, alarms, and cruise-stalk controls, see [`dash-t
 ## Enclosure & CAD
 
 The snap-in flat enclosure CAD lives outside this repository at `~/CAD/projects/vagcan/`, sized for Bambu A1 tolerances (`0.1 mm` XY clearance, `1.2 mm` solder rails). For upcoming real-hardware photo and OLED video slots, see [`../media-checklist.md`](../media-checklist.md).
+
+## Assembly walkthrough
+
+*TODO: step-by-step soldering, bench power-up, enclosure fitment, and vehicle installation photos (tracked in [`docs/media-checklist.md`](../media-checklist.md)).*

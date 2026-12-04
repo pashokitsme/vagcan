@@ -88,9 +88,8 @@ Match established CLI conventions (`rustc`, `cargo`, `git`, `gh`):
 
 ## Documentation for people (MANDATORY)
 
-- Keep audiences split: [`README.md`](README.md) (what it does + how to start), [`docs/`](docs/) (lookup references), [`ARCHITECTURE.md`](ARCHITECTURE.md) (design rationale). Never resurrect `USAGE.md`.
-- `README.md` section order: warning, Features, dated Roadmap (updated in the same commit as roadmap changes), Requirements, Tested on, Hardware, Install, Setting up, Reading the car, Building the dash, Where files are stored.
-- Write user docs **short, plain, unambiguous**: tables for commands, one idea per bullet, fenced blocks for commands, no lecturing or fluff.
+- Keep audiences split: [`README.md`](README.md) (overview, demos, quick start, documentation hub, dated Roadmap updated in the same commit as roadmap changes), [`docs/`](docs/) (detailed guides & lookup references: `setup.md`, `commands.md`, `dash/guide.md`, `dash/hardware.md`, `dash/dash-toml.md`, `development.md`, `virtual-car.md`, `odis-project-mapping.md`, `media-checklist.md`), [`ARCHITECTURE.md`](ARCHITECTURE.md) (design rationale). Never resurrect `USAGE.md`.
+- Write user docs **short, plain, unambiguous**: tables for commands, one idea per bullet, fenced blocks for commands, no lecturing or fluff, no raw protocol hex jargon in `README.md`.
 
 ## Architecture & workflow
 
