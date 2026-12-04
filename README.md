@@ -133,7 +133,7 @@ Updated 2026-12-05.
 - [ ] Electrical consumption in watts in the dash strip beside voltage
 
 <details>
-<summary>Completed milestones</summary>
+<summary>Completed</summary>
 
 - [x] Read the car: identity, units, faults with decoded freeze frames (ODIS or VCDS alone), read-only adaptation channels (`adaptations`), OBD-II sensors, live values, acceleration timing with HTML report
 - [x] Independent ODIS-Service and VCDS offline parsers (~3–4 s setup) with SQLite caching and source management (`setup --list` / `--drop`)
@@ -142,8 +142,6 @@ Updated 2026-12-05.
 - [x] Virtual car simulator (`vagcan dev sim`), recorded drive dash replay (`dev recording dash`), and golden e2e suite (`just e2e`)
 
 </details>
-
-Details: [`.planning/ROADMAP.md`](.planning/ROADMAP.md) · [`.planning/HARDWARE-CHECKPOINTS.md`](.planning/HARDWARE-CHECKPOINTS.md) · [`.planning/BACKLOG.md`](.planning/BACKLOG.md).
 
 ## License
 
