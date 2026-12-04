@@ -9,8 +9,8 @@ Requirements for the repository consolidation, GSD migration, vehicle-safety/CI 
 
 ### Repository & Archive Cleanup (`REPO`)
 
-- [ ] **REPO-01**: `.gitignore` protects `research/.archive/clb-crack/{bin/,ref/,samples/,decoded_*.txt}` (verified with `git check-ignore -v`) before any files move out of `.archive/`, preventing the 206 MB of ignored Ross-Tech binaries from leaking into git status
-- [ ] **REPO-02**: Root `.archive/` is eliminated: `.archive/research/` moves to `research/.archive/` (preserving history via `git mv`), committed XML artifacts (`</content></invoke>`) are removed from its `README.md`, and retired `.archive/specs/` and `.archive/tasks/` are deleted
+- [x] **REPO-01**: `.gitignore` protects `research/.archive/clb-crack/{bin/,ref/,samples/,decoded_*.txt}` (verified with `git check-ignore -v`) before any files move out of `.archive/`, preventing the 206 MB of ignored Ross-Tech binaries from leaking into git status
+- [x] **REPO-02**: Root `.archive/` is eliminated: `.archive/research/` moves to `research/.archive/` (preserving history via `git mv`), committed XML artifacts (`</content></invoke>`) are removed from its `README.md`, and retired `.archive/specs/` and `.archive/tasks/` are deleted
 - [ ] **REPO-03**: `research/` is organized between active work and `research/.archive/` (retiring finished `research/dash/layout-editor/` and `research/dash/probes/` → `research/.archive/dash-probes/`), `Cargo.toml` `exclude` is updated for the moved path, and `research/tools/orphans.py` skips `.archive` directories
 - [ ] **REPO-04**: Allowlisted local clutter (`.superpowers/`, `.playwright-mcp/`, `.DS_Store`, `.venv/`, `__pycache__/`, regenerable `research/dash/host/target/`) is removed without running `git clean -X`, strictly preserving `research/dumps/` (~2.1 GB) and `research/captures/`
 
@@ -87,8 +87,8 @@ Which phases cover which requirements. Populated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| REPO-01 | Phase 1 | Pending |
-| REPO-02 | Phase 1 | Pending |
+| REPO-01 | Phase 1 | Complete |
+| REPO-02 | Phase 1 | Complete |
 | REPO-03 | Phase 1 | Pending |
 | REPO-04 | Phase 1 | Pending |
 | AGNT-01 | Phase 2 | Pending |

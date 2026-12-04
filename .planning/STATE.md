@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 milestone: v0.4
 current_phase: 1
 current_phase_name: Repository Archive & Selective Clutter Cleanup
-status: planning
-stopped_at: Phase 1 context gathered
-last_updated: "2026-12-04T14:57:48.014Z"
+status: executing
+stopped_at: Completed 01-01-PLAN.md
+last_updated: "2026-12-04T15:15:37.668Z"
 last_activity: 2026-12-04
 last_activity_desc: Roadmap created (5 phases, 21 requirements mapped)
-state_head: 18c9b40a6e9cd86f66d2f964478c1d868e46371a
+state_head: 1082452aaf6f8f3d3867839a16d4244efd3f267d
 progress:
   total_phases: 5
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
+  total_plans: 2
+  completed_plans: 1
 ---
 
 # Project State
@@ -28,8 +28,8 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 1 of 5 (Repository Archive & Selective Clutter Cleanup)
-Plan: 0 of TBD in current phase
-Status: Ready to plan
+Plan: 2 of 2 in current phase
+Status: Ready to execute
 Last activity: 2026-12-04 — Roadmap created (5 phases, 21 requirements mapped)
 
 Progress: [░░░░░░░░░░] 0%
@@ -52,6 +52,11 @@ Progress: [░░░░░░░░░░] 0%
 - Trend: -
 
 *Updated after each plan completion*
+**Per-Plan Metrics:**
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 01 P01 | 3min | 3 tasks | 146 files |
 
 ## Accumulated Context
 
@@ -65,6 +70,7 @@ Recent decisions affecting current work:
 - [Init]: Migrate all 17 `todo/` files losslessly into `.planning/` (`DECISIONS.md`, `HARDWARE-CHECKPOINTS.md`, `BACKLOG.md`) and `research/.archive/`, then delete `todo/`.
 - [Init]: Close laptop `safety::road_speed_kmh` (J2) and `units --identify` Mode-09 guard gaps with 0 B ESP32-C3 static-RAM delta, and add `just research-check` to CI.
 - [Init]: Record reproducible Charm VHS `.tape` → animated `.webp` demos on synthetic `vag-uds-sim` fixtures with env override for real-car swap-in.
+- [Phase 01]: Protected research/.archive/clb-crack/* in .gitignore before consolidating .archive/research/ and deleting retired specs/, tasks/, and .venv/
 
 ### Pending Todos
 
@@ -85,6 +91,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T14:57:48.004Z
-Stopped at: Phase 1 context gathered
-Resume file: .planning/phases/01-repository-archive-selective-clutter-cleanup/01-CONTEXT.md
+Last session: 2026-12-04T15:15:19.547Z
+Stopped at: Completed 01-01-PLAN.md
+Resume file: None
