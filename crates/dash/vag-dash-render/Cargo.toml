@@ -3,6 +3,7 @@ name = "vag-dash-render"
 version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 
 [dependencies]
 embedded-graphics = "0.8"

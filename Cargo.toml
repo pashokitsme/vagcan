@@ -79,6 +79,7 @@ exclude = [
 [workspace.package]
 edition = "2024"
 rust-version = "1.85"
+license = "PolyForm-Noncommercial-1.0.0"
 
 [workspace.dependencies]
 # `default-features = false` is what lets vag-uds-transport / vag-uds-client / vag-uds-can

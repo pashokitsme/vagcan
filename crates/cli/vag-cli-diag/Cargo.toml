@@ -3,6 +3,7 @@ name = "vag-cli-diag"
 version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 
 # Reading a car: identify, faults, sweep, watch, and the offline work over
 # VCDS's and ODIS's own files. Everything `vagcan` does that is not a stopwatch.

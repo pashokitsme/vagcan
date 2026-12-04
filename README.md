@@ -138,3 +138,9 @@ Updated 2026-12-05.
 </details>
 
 Details: [`.planning/ROADMAP.md`](.planning/ROADMAP.md) · [`.planning/HARDWARE-CHECKPOINTS.md`](.planning/HARDWARE-CHECKPOINTS.md) · [`.planning/BACKLOG.md`](.planning/BACKLOG.md).
+
+## License
+
+Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE) — **non-commercial use only**. Free for personal, hobby, and educational use; commercial use and resale are not permitted.
+
+> Required Notice: Copyright pashokitsme (https://github.com/pashokitsme/vagcan)

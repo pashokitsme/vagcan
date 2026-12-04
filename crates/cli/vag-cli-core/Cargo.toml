@@ -3,6 +3,7 @@ name = "vag-cli-core"
 version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 
 # What both command crates stand on: which car this is, what channels it has,
 # how to poll them, where the files live, and the terminal widgets. It knows
