@@ -24,19 +24,6 @@ vagcan faults --device /dev/ttysNNN
 vagcan watch --device /dev/ttysNNN
 ```
 
-### Architecture overview
-
-```mermaid
-flowchart LR
-  Car["VAG Vehicle (OBD-II CAN)"] --> Adapter["CANable 2.0 (slcan)"]
-  Car --> Dash["ESP32-C3 Dash (OLED + USB/BLE)"]
-  Adapter --> CLI["vagcan CLI (Read-Only)"]
-  Dash --> CLI
-  ODIS["ODIS-Service Project"] --> Cache["~/.vagcan SQLite Cache (one source per run)"]
-  VCDS["VCDS Installation"] --> Cache
-  Cache --> CLI
-```
-
 ## Features
 
 ### Vehicle commands
