@@ -4,11 +4,11 @@ milestone: v0.4
 current_phase: 4
 current_phase_name: Vehicle-Safety Fixes & CI Hygiene
 status: completed
-stopped_at: Completed 04-02-PLAN.md
-last_updated: "2026-12-04T18:37:48Z"
+stopped_at: Phase 5 context gathered
+last_updated: "2026-12-04T18:50:49.412Z"
 last_activity: 2026-12-04
 last_activity_desc: Completed Plan 04-02 (SAFE-03, SAFE-04; full just check + 0 B fw-ram delta + skill-commands.py green)
-state_head: 49e097ca376d8f66c4fc7530597731339d8c5861
+state_head: 1fba7074d5c220171c0239f184e013944df3c866
 progress:
   total_phases: 5
   completed_phases: 4
@@ -111,6 +111,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T18:37:48Z
-Stopped at: Completed 04-02-PLAN.md
-Resume file: None
+Last session: 2026-12-04T18:50:49.249Z
+Stopped at: Phase 5 context gathered
+Resume file: .planning/phases/05-documentation-overhaul-visual-demo-pipeline/05-CONTEXT.md
