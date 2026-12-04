@@ -205,10 +205,10 @@ Two cheap changes, neither a new service:
   the firewall active (SSP 970293 p. 40); Ross-Tech recommends opening it on every MY 2015+ car
   before diagnosis; on cars where the filter's reason for deactivation is "hood open", that is
   what deactivates it. `vagcan` could tell the owner to open the bonnet when the gateway reports
-  the filter active. It uses the car as designed and circumvents nothing — but it does switch a
-  protection off, and with it off the car accepts services the white list stops, from any tester
-  (`vagcan` sends none of them). **Whether `vagcan` should suggest it is the owner's decision**; if
-  not, the "blocked by the gateway's diagnostic filter" report above stands alone.
+  the filter active. It uses the car's documented hood-open switch — though switching the filter
+  off lets any tester reach services outside the white list (`vagcan` sends none of them).
+  **Whether `vagcan` should suggest it is the owner's decision**; if not, the "blocked by the
+  gateway's diagnostic filter" report above stands alone.
 - **An SFD unlock** needs a signed token from VW's backend, fetched through a tester whose vendor
   has an agreement with VW, by an organisation, for a car it was given to diagnose — private use is
   excluded (VW terms §1.1, §2.3, §2.4). Switching the filter off also needs an adaptation

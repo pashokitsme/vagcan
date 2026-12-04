@@ -54,9 +54,9 @@ and `Code-RUS.dat[9529586]` is *"Датчик угла поворота руле
 names a fault through exactly one text source, and the display is component + symptom.
 
 Extracting every such pair gives **38 distinct `(raw VW number, SAE code, failure type,
-component text)` quadruples over 15 control units and two cars**. That is the crib set,
-it needed no reverse engineering, and it is what the rest of this file is measured
-against. It is reproduced in `.archive/research/labels/rd-rod/pairs.tsv`.
+component text)` quadruples over 15 control units and two cars**. That observed crib set is
+what the rest of this file is measured against. It is reproduced in
+`.archive/research/labels/rd-rod/pairs.tsv`.
 
 Two facts it settles immediately:
 

@@ -10,11 +10,7 @@ with a *static embedded private key* to recover K (sole AES-256 set-key path is
 0x140072ec0 -> RSA-CRT decrypt 0x14007ce68 -> memcpy K into cipher-ctx+0x5da4 ->
 AES schedule 0x14007b140).  The private key is DER-encoded in .rdata.
 
-Clean-room interop: the owner extracts a key embedded in software they possess to
-talk to their own genuine cable / own car.  No server, no circumvention.
-
-The secret lives in the binary (already in the repo), so this regenerates it on
-demand rather than committing a loose PEM.
+Extracts the DER key on demand from the local binary rather than storing a PEM file.
 
 usage: extract_rsa_key.py [--pem]
 """

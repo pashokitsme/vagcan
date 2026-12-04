@@ -3,7 +3,6 @@
 Single source of truth for the FTDI cable wire format, recovered from two live
 USBPcap captures (`research/captures/init-only.pcapng`,
 `research/captures/reading-ecus.pcapng`) with `usbpcap.py`.
-Clean-room interop only. 
 
 > **Headline finding (changes the task premise):** the diagnostic data channel
 > between the VCDS app and the cable is **encrypted end-to-end**. UDS PDUs
@@ -266,7 +265,7 @@ bytes because the cable never puts them on USB in the clear.
 > position-dependent XOR keystream** (the same *family* as the legacy `.clb`
 > SVCdec cipher — a fixed per-position keystream). It is fully separable from the
 > `0xb6` init auth challenge, which needs analysis
-> Recovered clean-room from known UDS plaintext in `reading-ecus.pcapng`, cross-
+> Recovered from known UDS plaintext in `reading-ecus.pcapng`, cross-
 > checked against the binary. Tooling: `.archive/research/clb-crack/link_cipher.py`.
 
 ### Algorithm (one line) — HIGH

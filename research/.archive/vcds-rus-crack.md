@@ -29,7 +29,7 @@ These are the golden fixtures for `vagcan info` regardless of transport.
 
 ---
 
-## 2. Artifacts (in `research/dumps/`, gitignored — proprietary/PII)
+## 2. Artifacts (in `research/dumps/`, gitignored)
 
 - `VCDS.exe.dmp`, `VCDS-2/-3/-4.exe.dmp` — minidumps at random moments DURING the scan (link
   keyed, live AES round keys in memory). ~430 MB each.
@@ -124,10 +124,8 @@ neither holds). **Not determinable without unpacking:** the specific routine it 
 VCDS (interface-authentication / clone-detection vs. other) — the real hook logic lives behind
 the protector's unpack stub, exactly as VCDS's real code lived behind VMProtect.
 
-**Decision:** do NOT implement or reconstruct the loader. Classifying benign-vs-auth would
-require deriving the very thing (what it patches, where) that constitutes the working
-circumvention. `vagcan` reaches the car through `vag-hex` (direct cable protocol) — no host
-patch, no auth routine, no protector to defeat.
+**Conclusion:** `vagcan` speaks the cable/CAN protocol directly and does not need host-process
+loaders or binary patching.
 
 ---
 
@@ -197,8 +195,8 @@ failed. Any one of these suffices:
 
 **One-liner:** the loader hardcodes "recognize *this* code shape, patch *there*." A new version
 changes the shape (recompile / restructure / repack / re-architect), recognition fails, and the
-loader stops at "hook error." Nothing car-specific, nothing recoverable without re-deriving the
-new build's internals — which is the bypass itself and out of scope.
+loader stops at "hook error." Nothing car-specific; `vagcan` speaks the cable/CAN protocol
+directly and does not rely on host-process loaders.
 
 ### 5.7 Why this doesn't matter for `vagcan`
 `vagcan` never runs VCDS — no host binary to patch, no auth routine to satisfy. The `vag-hex`

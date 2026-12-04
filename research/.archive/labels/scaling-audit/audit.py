@@ -5,8 +5,8 @@ base-14 model that rod-labels.md §4.0c's DID search used.
 
 Inputs are the inflated section blobs written by
     vagcan vcds rod <FILE> --dump <DIR>
-See scaling-audit.md §Reproduction. Blobs are proprietary VCDS data and are NOT
-committed; regenerate them locally. Defaults point at /tmp/rodwork/{struc,mux,ttdop,gbx}.
+See scaling-audit.md §Reproduction. Input blobs are local and untracked;
+regenerate them locally. Defaults point at /tmp/rodwork/{struc,mux,ttdop,gbx}.
 
 Usage: python3 audit.py [struc.bin] [mux.bin] [ttdop.bin] [gbx_MWB.bin] [names-uds.json]
 """

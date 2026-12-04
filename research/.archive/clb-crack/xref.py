@@ -6,8 +6,6 @@ Three reference kinds are located:
   2. data:   the 8-byte little-endian pointer value stored in a data section
   3. reloc:  base-relocation entries whose slot holds the target pointer
 
-Pure research tooling (clean-room interop for the owner's own cable). No crates/.
-
 usage: xref.py 0x140072ec0
 """
 import sys

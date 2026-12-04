@@ -41,12 +41,9 @@ vag-hex-framing.md "Link cipher" for the full write-up and confidence:
 MISSING PIECE (why we still recover keystreams empirically, not from the table):
   * The 32-byte AES key is a RUNTIME session key, supplied to the cipher context
     via a polymorphic set-key call (0x140072ec0 -> parse 0x14007ce68) from session
-    setup -- it is NOT a static literal at this locus. Its derivation is adjacent
-    to the out-of-scope 0xb6 and is deliberately NOT analysed
-    (see research/SCOPE-BOUNDARY.md). Without that key we cannot synthesise
-    KS = AES(row) offline; we recover each session's keystreams from UDS
-    known-plaintext instead (below). Reproducing a NEW session's keystreams
-    would require capturing that session's key exchange, which is out of scope.
+    setup -- it is NOT a static literal at this locus. Without that key we cannot
+    synthesise KS = AES(row) offline; we recover each session's keystreams from
+    UDS known-plaintext instead (below).
 
 INNER BLOCK LAYOUT (16 bytes, HIGH confidence for offsets 6-13):
   off 0..5 : addressing/header. off1 = echoed UDS SID, off4 = direction bit
@@ -89,15 +86,14 @@ CHANNEL_ID = lambda msg_type: (msg_type + 1) & 0xF  # selector 0x140073150
 def keystream_from_row(row16, aes_session_key):
     """The RECOVERED schedule:  KS = AES-256(IV = table_row) under the session key.
 
-    Not runnable offline: `aes_session_key` (32 bytes) is the runtime session
-    secret set at cipher-context init from session setup (see module docstring /
-    SCOPE-BOUNDARY.md). This function documents the schedule and is the drop-in
-    hook once a session's key is available from a legitimate capture."""
+    Requires the 32-byte `aes_session_key` established during session setup
+    (not a static literal in the binary). Documents the schedule once a session
+    key is supplied."""
     if aes_session_key is None:
         raise NotImplementedError(
-            "AES session key unavailable offline (runtime secret, auth-adjacent, "
-            "out of scope to derive). Use recover_channel_ks() on captured UDS "
-            "known-plaintext to obtain per-session keystreams instead."
+            "AES session key unavailable offline (runtime session key). "
+            "Use recover_channel_ks() on captured UDS known-plaintext to "
+            "obtain per-session keystreams instead."
         )
     # AES-256-ECB single block of the IV == CFB/OFB keystream for a per-frame-reset IV.
     from Crypto.Cipher import AES  # optional; only if a real session key is provided

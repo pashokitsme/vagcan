@@ -204,9 +204,8 @@ read the 8 mask bytes for each file as VCDS opens it, then pairing each with its
 per file, 7,830 files, and the mask changes every release (`tttext2.md` §11.1, §6a), so the
 capture is invalidated by the next VCDS data update.
 
-- Cost: high and recurring — a per-release capture campaign over thousands of files, plus the
-  legal question of extracting Ross-Tech's runtime data wholesale (the same reason the label data
-  is not shipped; AGENTS.md data rule). Needs a car: no.
+- Cost: high and recurring — a per-release capture campaign over thousands of files (per
+  `AGENTS.md`, extracted label data stays out of the repository). Needs a car: no.
 - Verdict: **not worth it against (a).** ODIS gives the same units without touching VCDS.
 
 ### 1.4 Not known
@@ -358,8 +357,8 @@ mechanism).
 Its relevance to newer cars is a **lead, not a fact**: a unit whose `F19E` name has no direct
 `EV_<name>` file (§3.1) might be redirected by `ReDir.rod [DIR]` to a file that does exist —
 which would be a VCDS-only way to recover some §3.1 units without ODIS. Unconfirmed here: it
-was not decoded (it is compressed-classic, a ~150 CPU-s crack, out of scope for this read-only
-pass). If pursued, it is cheap (one classic crack) and needs no car; but ODIS (§3.1) already
+was not decoded in this pass (compressed-classic, ~150 CPU-s search). If pursued, it is cheap
+(one classic search) and needs no car; but ODIS (§3.1) already
 solves the same problem, so this is a nice-to-have, not the answer.
 
 ### 3.3 `GV_` files (grouped/engine variant files)

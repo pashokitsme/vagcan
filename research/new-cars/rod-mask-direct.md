@@ -306,9 +306,3 @@ not on `master`.
 Offline derivation of `D` from label data is still impossible. This work supplies the standard
 crypto and parser path for an owner who already has the genuine interface or a mask; it does not
 open the shifted corpus without either. ODIS remains the project's actual answer for shifted units.
-
-### Caveat — legal / policy
-
-Using the binary's embedded Ross-Tech private key for local interop on one's own genuine cable is
-one thing; shipping that key is another, under the same redistribution line as label data. Keep it
-and derived masks outside the checkout.

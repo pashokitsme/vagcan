@@ -14,8 +14,8 @@ oracle, and `.archive/research/car/other-ecus.md` for the addressing rules this 
 ## 1. The inventory
 
 15 of 18 addresses answered. Every unit that had been "unidentified" in
-`.archive/research/car/other-ecus.md` §1 named itself the moment it was asked for `F187`/`F197` —
-no reverse engineering was needed, only addressing it correctly.
+`.archive/research/car/other-ecus.md` §1 named itself the moment it was asked for `F187`/`F197`
+once addressed correctly.
 
 | request | part number | component (`F197`) | identifiers | confirmed faults |
 |---|---|---|---|---|

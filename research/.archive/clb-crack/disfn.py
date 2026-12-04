@@ -3,7 +3,7 @@
 
 Decodes word-by-word (never stalls on data), annotates bl/adrp targets, and
 stops at a plausible function end (ret followed by nothing, or the next .pdata
-function boundary). Research tooling; clean-room interop.
+function boundary).
 
 usage: disfn.py 0x14006d900 [count]     # count words, default 160
 """

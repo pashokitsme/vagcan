@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """crack_session_key.py -- recover the AES-256 session key from the setup-phase
 wire bytes by verifying against the already-recovered KS_F3 keystream ground
-truth.  Clean-room interop, owner's own capture.
+truth.
 
 Ground truth (link_cipher.py): primary channel off0=0xf3 -> msg_type=3 ->
 cid=(3+1)&0xf=4 -> IV row = IV_TABLE[4].  Schedule: KS = AES256_ECB(K).enc(IV).

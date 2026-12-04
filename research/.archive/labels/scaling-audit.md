@@ -56,7 +56,7 @@ additionally carry a **name text-id** from the VCDS log's `ENG######` column
 `103074`, `F40D` vehicle speed = `99967`. That gives a name-keyed oracle the earlier attempts
 did not fully use.
 
-Working data (proprietary, **not committed**): `vendor/vcds-en/UDS_EV/{STRUC,MUX,TTDOP}.rod`
+Working data (local, untracked): `vendor/vcds-en/UDS_EV/{STRUC,MUX,TTDOP}.rod`
 and the gearbox `EV_TCMDQ200021.rod`, inflated with the shipped decoder
 (`vagcan vcds rod <file> --dump`, keys from the committed IV cache and the vendor `.ivcache`
 sidecars).

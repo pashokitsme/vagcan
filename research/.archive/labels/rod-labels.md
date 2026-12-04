@@ -815,8 +815,7 @@ cd .archive/research/clb-crack
 ```
 Cipher/IV facts cross-checked with `.archive/research/clb-crack/decrypt_modern.py` (`rod_block0_iv`,
 `rod_section_cipher`) and `crates/vag-data-labels/src/rod.rs` (unchanged). Everything under
-`research/vcds-data/` and `research/dumps/` is gitignored and never committed; no VIN/PII or
-proprietary label text beyond minimal format snippets is reproduced.
+`research/vcds-data/` and `research/dumps/` is gitignored and kept local.
 ```
 STRUC.rod [STRUC]: plaintext[3:8] = 9d 69 92 24 29 → 293,560 bytes inflated.
 ```

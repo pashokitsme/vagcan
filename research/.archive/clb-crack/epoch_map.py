@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """epoch_map.py -- segment reading-ecus.pcapng by b6 epoch, dump the b0..b5
 addressing burst that precedes each b6, and the diagnostic channel headers that
-follow. Clean-room interop research only.
+follow.
 """
 import sys
 from collections import defaultdict, Counter

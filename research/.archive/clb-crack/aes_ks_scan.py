@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """aes_ks_scan.py -- scan a process memory dump for live AES key schedules.
 
-Clean-room interop: recover the OLD-scheme per-epoch AES session key `K_epoch`
+Recover the OLD-scheme per-epoch AES session key `K_epoch`
 that the (VMProtect-packed) old x86 VCDS computes app-side and uses to XOR the
 b8/b7 link cipher. VMProtect hides CODE, not the live round-key material in
 memory: while VCDS talks to the car, each epoch's expanded AES key schedule sits
