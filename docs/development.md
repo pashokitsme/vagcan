@@ -82,12 +82,12 @@ Phase planning and execution use `@opengsd/gsd-core`, installed **externally** i
 
 ```sh
 # Interactive installer (choose Claude Code, Gemini CLI, or Codex and global install)
-npx -y @opengsd/gsd-core@latest
+bunx -y @opengsd/gsd-core@latest
 
 # Examples for a specific runtime:
-npx -y @opengsd/gsd-core@latest --claude --global
-npx -y @opengsd/gsd-core@latest --gemini --global
-npx -y @opengsd/gsd-core@latest --codex --global
+bunx -y @opengsd/gsd-core@latest --claude --global
+bunx -y @opengsd/gsd-core@latest --gemini --global
+bunx -y @opengsd/gsd-core@latest --codex --global
 ```
 
 ## Commit & PR conventions
