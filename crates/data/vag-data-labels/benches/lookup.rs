@@ -2,9 +2,8 @@
 //! part-number -> label file (`resolve`, incl. REDIRECT chains) and
 //! (part_no, block, field) -> measurement name (`measurement`).
 //!
-//! Uses a synthetic label files sized like the reference VCDS install
-//! (~2,900 label files, ~3,700 REDIRECT rows, ~43k measurements) so the
-//! numbers are representative without shipping proprietary data.
+//! Uses a synthetically generated corpus sized to represent typical lookup
+//! scales (~2,900 label files, ~3,700 REDIRECT rows, ~43k measurements).
 //!
 //! Run: `cargo bench -p vag-data-labels --bench lookup`
 

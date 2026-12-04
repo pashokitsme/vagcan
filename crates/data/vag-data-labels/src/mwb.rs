@@ -72,7 +72,7 @@ mod tests {
 
 	#[test]
 	fn parses_text_id_and_code() {
-		// Exact rows from the decoded VW48 MWB section (not proprietary data).
+		// Sample rows from a decoded VW48 MWB section.
 		let text = "043439,4.\r\n043900,_5\r\n095490,23\r\n011809,B_\r\n";
 		let rows = parse_mwb(text);
 		assert_eq!(

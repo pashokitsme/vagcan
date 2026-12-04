@@ -555,7 +555,7 @@ mod tests {
 	use super::*;
 
 	/// Same synthetic 80-byte `.clb` fixture used in `clb.rs`'s tests
-	/// (TEA-CBC-encrypted with `KEY_CLB`, `w7 = 7`) — no proprietary data.
+	/// (TEA-CBC-encrypted with `KEY_CLB`, `w7 = 7`).
 	const FIXTURE_HEX: &str = "002738e02cf98f11742ee0b6f41102c2e55c4890aa526e2753a9263c7947f8b656f3467dc8f892f6c03a000a00202d7dc10402a81d837c41c4b66f69b6b50479e421595f5f5c20f4d6edd2d07b99000a";
 
 	fn hex_decode(s: &str) -> Vec<u8> {

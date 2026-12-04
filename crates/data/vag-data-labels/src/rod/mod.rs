@@ -893,7 +893,7 @@ mod tests {
 	/// Self-contained synthetic 94-byte `.rod` fixture: TEA-CBC-encrypted
 	/// (with `KEY_ROD` + the embedded `MT`/`KS` tables, `product = 0`) one
 	/// uncompressed `CMP` section and one zlib-compressed `MWB` section.
-	/// Reproducible from the embedded tables — not proprietary data.
+	/// Reproducible from the embedded tables.
 	const FIXTURE_HEX: &str = "5b434d505d0d0a80001000000ab75c46a2db4dfe23fd889ce32ef7e0280d0a5b2f434d505d0d0a5b4d57425d0d0a00002000001690c062e9b4ddca7d5e070d008f36c71d9b12ac9a75629c79da399231ecaaed810d0a5b2f4d57425d0d0a";
 
 	fn hex_decode(s: &str) -> Vec<u8> {

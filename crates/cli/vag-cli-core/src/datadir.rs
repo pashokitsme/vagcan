@@ -3,10 +3,9 @@
 //! **Nothing this tool reads lives in the checkout any more.** Every default
 //! used to be a path relative to the working directory — `catalogs/…` — which
 //! meant the tool worked from the repository root and quietly did nothing
-//! anywhere else, and after `cargo install` did nothing at all. It also meant
-//! that two kinds of file nobody may publish, one derived from a proprietary
-//! VCDS installation and one measured off somebody's own car, sat inside a
-//! repository one `git add` away from being shared.
+//! anywhere else, and after `cargo install` did nothing at all. Keeping
+//! external ODIS/VCDS diagnostic files and per-car records outside the
+//! checkout also ensures runtime state never sits inside the repository tree.
 //!
 //! So there is one directory, `~/.vagcan`, and [`vagcan_dir`] describes its
 //! shape. A path the user typed is used exactly as typed: a relative one is

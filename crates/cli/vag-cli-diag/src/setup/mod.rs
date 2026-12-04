@@ -1,9 +1,8 @@
 //! `vagcan setup` — the one command that makes this tool usable.
 //!
-//! Everything this tool knows about a car's control units comes from somebody
-//! else's data, and none of it may be redistributed. So it is not in this
-//! repository and never will be, and the price of that is a step somebody has to
-//! run once. This is that step.
+//! External ODIS/VCDS diagnostic files and per-car records live under
+//! `~/.vagcan/` rather than in the repository, so `vagcan setup` imports them
+//! offline once before car commands run.
 //!
 //! **Two sources now, so it is a choice rather than an argument.**
 //! [`source::choose`] asks which — a VCDS installation, an extracted

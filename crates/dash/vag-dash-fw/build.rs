@@ -18,8 +18,8 @@ fn main() {
 /// `vagcan dev dash build` runs, short of its read of the VCDS registry for
 /// units nothing has read yet, which a build script never does — and
 /// written back under `~/.vagcan/`. Nothing it produces lands in the
-/// checkout: it is derived from VW's data and describes one owner's car, and
-/// `AGENTS.md` says why that may not be committed.
+/// checkout: generated per-car plans and diagnostic data stay under
+/// `~/.vagcan/` (see `AGENTS.md`).
 ///
 /// Failing loud is the point. A `dash.toml` that is not there, a channel the
 /// car's variant does not declare — each stops the build with the generator's

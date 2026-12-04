@@ -2,10 +2,9 @@
 //!
 //! An extracted ODIS project is a directory of `<PoolID>.db` / `<PoolID>.key`
 //! pairs plus two plaintext string pools. Nothing in it is encrypted
-//! (`.archive/research/labels/odis-crib.md` §2); the three layers are a B+Tree index
+//! (`research/.archive/labels/odis-crib.md` §2); the three layers are a B+Tree index
 //! ([`keyfile`], Peter Graf's PBL), zlib members ([`pool`]), and a positional
-//! object stream ([`object`]) whose field order per type was reverse-engineered
-//! by `ODIS-project-explorer` against a decompiled MCD kernel.
+//! object stream ([`object`]) whose field layout per type matches `ODIS-project-explorer`.
 //!
 //! ## Read-only, in two senses
 //! Nothing here writes to a project — there is no insert, delete or split path

@@ -38,10 +38,9 @@ Against the reference install (~2884 files): **1202 `.lbl` + 1627 `.clb` all par
 `.lbl` alone yields 42,738 measurements / 9,168 adaptations / 4,795 long-codings / 3,739
 redirects, and every `.clb` now decrypts through the same parser.
 
-## Ciphers (reverse-engineered for interoperability)
+## Ciphers
 
-The compiled formats are not documented by Ross-Tech; the algorithms below were recovered
-from an unpacked build of the VCDS binary to read the user's own vehicle's label data.
+The compiled `.clb` and `.rod` containers use TEA-CBC encryption with per-record IVs:
 
 - **`.clb` (modern)** — TEA (32-round, `DELTA=0x9E3779B9`), CBC, `KEY_CLB`, a per-record IV
   derived from a file constant + record index. (Legacy pre-VCDS-11.3 `.clb` used a different

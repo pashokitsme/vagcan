@@ -1,9 +1,8 @@
 //! What the tool says when the data it needs has not been made yet.
 //!
-//! Nothing this tool reads ships with it. The label files are Ross-Tech's and
-//! cannot be redistributed, and a project's channels are read out of them or out
-//! of an ODIS project. So a fresh checkout is *expected* to be short of both,
-//! and the only question is whether it says so.
+//! External ODIS/VCDS diagnostic files and per-car records live under
+//! `~/.vagcan/` rather than in the repository, so a fresh install is
+//! *expected* to need `vagcan setup` before commands can name channels.
 //!
 //! **There are two shortages, and `setup` fixes both — in a different order.**
 //!

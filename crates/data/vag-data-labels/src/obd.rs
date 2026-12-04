@@ -2,8 +2,7 @@
 //!
 //! A VAG control unit exposes the legislated OBD-II parameters at
 //! `0xF400 + PID`: reading data identifier `F405` returns what OBD-II mode 01
-//! PID `05` would. The conversions are the public SAE J1979 ones, so this whole
-//! family is decodable without reverse-engineering anything.
+//! PID `05` would. The conversions follow the public SAE J1979 definitions.
 //!
 //! **Five of these rows were measured on this car; the other 27 are transcribed
 //! from SAE J1979.** The five were fitted blind by crossing a passive CAN
