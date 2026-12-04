@@ -13,7 +13,7 @@ documents are records of things that did **not** work. Tidying is the operation 
 likely to throw those away.
 
 So the core principle is: **nothing leaves without a destination.** Not deleted —
-moved. Research goes to `.archive/`, a one-shot tool becomes a subcommand, a fact goes
+moved. Research goes to `research/.archive/`, a one-shot tool becomes a subcommand, a fact goes
 to the file that owns that kind of fact. The only thing a cleanup pass may actually
 delete is code that no longer compiles into anything.
 
@@ -58,11 +58,11 @@ the file that survives a context reset **for that kind of fact**:
 |---|---|
 | a proven measurement — read address, scaling, unit | `~/.vagcan/data/<project>/measurements/<part number>.json` |
 | how something was proven, or refuted, and with what data | `research/<topic>.md` |
-| current state, milestones, what to do next | `todo/README.md` |
-| goal, stack, workflow | `CLAUDE.md` (`todo/GOAL.md` was folded into it) |
-| anything that risks the car | `CLAUDE.md` — it belongs there as a rule, not as an anecdote |
-| a rule the tool must obey forever | `CLAUDE.md` |
-| a path nobody should retry | `.archive/research/`, plus one line under "Dead and archived" |
+| current state, milestones, what to do next | `.planning/ROADMAP.md` (and legacy `todo/README.md`) |
+| goal, stack, workflow | `AGENTS.md` |
+| anything that risks the car | `AGENTS.md` — it belongs there as a rule, not as an anecdote |
+| a rule the tool must obey forever | `AGENTS.md` |
+| a path nobody should retry | `research/.archive/`, plus one line under "Dead and archived" |
 
 Rules for the writing itself:
 
@@ -75,7 +75,7 @@ Rules for the writing itself:
 
 ### Phase 3 — archive research, and re-check the refutation first
 
-Before moving a research file to `.archive/`, establish which it is:
+Before moving a research file to `research/.archive/`, establish which it is:
 
 - **A dead end that is still true** — archive it. It is what stops a future session
   paying for the same negative result twice. Keep the reasoning; a bare "does not
@@ -116,7 +116,7 @@ session repeats the experiment.
   skipped. `mwb.rs` is the worked example of failing it: exported from `lib.rs`,
   called by nothing but its own tests — and still not dead, because the MWB→TTTEXT
   name join it is held for is recorded as a live prediction
-  (`.archive/research/labels/label-linkage.md` §5, `todo/README.md`). Uncalled is half a case.
+  (`research/.archive/labels/label-linkage.md` §5, `todo/README.md`). Uncalled is half a case.
 - **The top level of the CLI is for commands used with the car in front of you.**
   That is the whole test: if it needs an adapter and a running vehicle, it is a
   top-level command. Everything that reads static files — a VCDS installation, a
@@ -129,7 +129,7 @@ session repeats the experiment.
   opens with it under START HERE), and it is what a car command that stopped for want
   of label data offers to run. The test `the_top_level_is_only_what_needs_a_car` in
   `crates/cli/vag-cli/src/main.rs` holds the denylist.
-- **Never simplify a data-driven path into a table in Rust.** `CLAUDE.md` forbids
+- **Never simplify a data-driven path into a table in Rust.** `AGENTS.md` forbids
   car-specific data in code, and cleanup is exactly when someone "tidies" a JSON
   lookup into a `match`. Cleanup should move data *out* of code, never in.
 - **Never remove a safety guard while consolidating.** `require_stationary` and the
@@ -138,7 +138,7 @@ session repeats the experiment.
 
 ### Phase 5 — re-verify the skills against the program
 
-The skills under `.claude/skills/` are documentation of a moving target, and they
+The skills under `.agents/skills/` are documentation of a moving target, and they
 fail in a way ordinary docs do not: an agent reading a stale skill runs a command
 that no longer exists, gets an error, and starts improvising. A wrong skill is worse
 than no skill.
@@ -169,7 +169,7 @@ keeps every other phase from decaying.
 
 ### Phase 6 — say what to do next, and why it is next
 
-End with a short ordered list. Each item names the goal from `CLAUDE.md` it moves,
+End with a short ordered list. Each item names the goal from `AGENTS.md` it moves,
 and says whether the car is needed — that single fact decides what can be done
 tonight. An item nobody can start without a drive belongs in its own section, not
 mixed in.
@@ -209,11 +209,10 @@ mixed in.
   read those rows through `need_rows!` and skip without them, so a machine without rows — and CI, always — never
   runs them. Restoring the rows on 2026-09-13 surfaced one that had gone stale behind the
   skip (its survey fixture predated the `asked` field).
-- **A superseded task file is a superseded design.** It goes to `.archive/specs/<subsystem>/`,
-  not to `tasks/done/` (nothing was done), with a row in `.archive/README.md` naming what
-  replaced it. Then sweep the links: markdown links from `todo/` gain the `../../.archive/…`
-  depth, links inside the moved file to live `todo/` files gain `../../../todo/…`, and code
-  comments that name the file by bare filename get the archive path.
+- **A superseded research or design note is kept with its reasoning.** Retired research moves
+  to `research/.archive/`, with a row in `research/.archive/README.md` naming what replaced it
+  (planning and task tracking live in `.planning/`; root `.archive/` was retired). Sweep any
+  relative markdown links and code comments to point at the new path.
 - **Code implementing a superseded design is flagged, not deleted, by a cleanup pass.**
   `sleep.rs` and `sleeptest` implement the archived `07-sleep`; both halves of "genuinely
   dead" are arguable (a caller exists; its reason was superseded by the owner's power
@@ -229,7 +228,7 @@ mixed in.
   status line names.
 - **Phase 1's gates include the two crates `--workspace` does not reach.** `research/dash/host`
   (fmt, clippy, tests) and `crates/dash/vag-dash-fw` (clippy) are not workspace members and CI
-  checks each; `CLAUDE.md` has the commands. Twice in two days a green workspace hid a red CI.
+  checks each; `AGENTS.md` has the commands. Twice in two days a green workspace hid a red CI.
 - **Scratch worktrees are checked before they are removed.** A `git worktree remove --force`
   of a prototype chained after its own `git status` took the prototype's uncommitted edits
   with it (a rendered variant the owner had already seen, so nothing of value). Read the
@@ -272,7 +271,7 @@ mixed in.
   stale hand-off branch, and the text that loaded lacked the 2026-09-26 rules. Phase 1 starts
   with `git fetch` and `git worktree add -b chore/cleanup-<date> .worktrees/cleanup-<date> origin/master`
   (dated: the last pass's worktree may still be there, merged and waiting for the owner's word).
-  Then diff `.claude/skills/cleanup/SKILL.md` against the loaded text before acting on it.
+  Then diff `.agents/skills/cleanup/SKILL.md` against the loaded text before acting on it.
 - **A reviewer's probe counts under the 2026-09-22 rule too.** The tool that found PR #12's
   window-edge bug (board and laptop 65 ms apart on a sample exactly 400 ms after the first moving
   one) was a review subagent's, and it lived in a copy of the tree under the scratchpad
@@ -373,8 +372,8 @@ Five things, and no more:
 1. Commits that move files and delete nothing of substance, each staged by path.
 2. `todo/README.md` accurate as of today's date, with the milestone table matching
    what the code actually does.
-3. New or moved files under `.archive/`, each still carrying its reasoning.
-4. Skills under `.claude/skills/` whose every command was just run against `--help`.
+3. New or moved files under `research/.archive/`, each still carrying its reasoning.
+4. Skills under `.agents/skills/` whose every command was just run against `--help`.
 5. The next-goals list from Phase 6, in the answer as well as in the file.
 
 ## Never
@@ -410,7 +409,7 @@ Five things, and no more:
 | "The doc says this path is refuted" | Check what refuted it. Once here it was our own bug. |
 | "`git add -A` is faster, everything is mine" | It was not, twice. Stage by path. |
 | "This guard is over-cautious for a read-only tool" | Read-only bounds what can be *changed* about a car, not what can be *provoked*. A sweep is a fuzz test of a diagnostic server. |
-| "I'll fold this JSON into a small table, it is cleaner" | That is the one thing `CLAUDE.md` forbids outright. |
+| "I'll fold this JSON into a small table, it is cleaner" | That is the one thing `AGENTS.md` forbids outright. |
 | "Tests were green before, no need to re-run" | The pass is judged by green after. Run them. |
 
 ## Red flags — stop

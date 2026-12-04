@@ -5,17 +5,19 @@ Cargo.lock
 .superpowers/
 # Agent worktrees + local harness state
 .claude/*
-# …except the project's own skills. Those are documentation of how this repo is
-# worked on, they go stale when the code moves, and a cleanup pass re-verifies
-# them against the binary — none of which works if they live only on one machine.
+# …except the project's own skills symlink (`../.agents/skills`). No trailing
+# slash: git only un-ignores a symlink when the pattern does not end with `/`.
 # The parent is `.claude/*` and not `.claude/`: git does not descend into an
 # excluded directory, so a negation under one never matches.
-!.claude/skills/
+!.claude/skills
 # …and the shared project settings, which carry the PostToolUse auto-rustfmt
-# hook (see CLAUDE.md → Formatting). It has to ship so every clone formats on
+# hook (see AGENTS.md → Formatting). It has to ship so every clone formats on
 # edit, not just this machine. Same `.claude/*`-not-`.claude/` rule as above:
 # re-including a single file under an excluded-by-glob parent works.
 !.claude/settings.json
+# Canonical multi-runtime agent directory — ignore local harness state, keep skills
+.agents/*
+!.agents/skills/
 
 # --- research working dir: exclude junk + third-party/proprietary content ---
 # Regenerable tooling state
@@ -62,7 +64,7 @@ vendor/vcds-*/
 
 # Drive recordings, where `vagcan watch --out drive.csv` leaves them: the shell
 # was standing in the checkout, so that is where the file landed. A recording is
-# one car's readings against a clock — the class of file CLAUDE.md keeps out of
+# one car's readings against a clock — the class of file AGENTS.md keeps out of
 # git — and it is never deleted, only kept somewhere git does not carry it.
 # Rooted (`/*.csv`, not `*.csv`) so a fixture a test needs is still trackable.
 /*.csv

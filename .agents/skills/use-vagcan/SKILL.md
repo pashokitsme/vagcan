@@ -139,7 +139,7 @@ A code stays a number when the chain cannot reach it, and `vagcan -v faults` say
 per code, on stderr: no ODX file of that name in the label files, or no file of its family
 carrying a fault catalogue. **That is not a failure to work around.** Naming a fault wrongly is
 the one thing this path refuses to do, and it has held at zero wrong answers across
-every check (`.archive/research/labels/fault-naming-hop.md`).
+every check (`research/.archive/labels/fault-naming-hop.md`).
 
 The first run against an installation recovers the encryption keys of the `.rod`
 catalogues, which costs about 95 s of every core per unit file. They are cached — in the
@@ -220,7 +220,7 @@ notice; before anything has been read, such a unit is skipped with a note.
   car and a cable adapter. `vagcan units --identify`, `faults --unit` and `watch` answer
   most questions with four reads a unit, or none.
 - **Never suggest adding a write service** — coding, adaptation, clearing faults,
-  flashing. `CLAUDE.md` forbids it outright.
+  flashing. `AGENTS.md` forbids it outright.
 - **Never hardcode a car's identifier, scaling or unit name into the code** to make a
   reading work. Those come from the catalogs, keyed by what the unit reports about
   itself.
