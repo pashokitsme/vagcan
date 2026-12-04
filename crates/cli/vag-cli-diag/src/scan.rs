@@ -18,12 +18,13 @@
 //!
 //! And the sweep carries [`Guard`]: the moment a unit that had been answering
 //! stops, or goes back on an identifier it already answered, the run ends. See
-//! [`crate::anomaly`]. The guard's witness — a known-good identifier re-read
-//! every so many requests — is `vagcan adaptations`' ([`crate::adaptations`]): it
-//! identifies the unit first, so its part number is known-good before the reads.
-//! `units --identify <unit>` and `sensors` run with `witness: None`, since nothing is
-//! established as known-good before an identification block is read, and the
-//! standard list is shorter than the witness's cadence.
+//! [`crate::anomaly`]. Both `vagcan adaptations` ([`crate::adaptations`]) and
+//! `vagcan units --identify <unit>` ([`crate::car::identification`]) probe
+//! `0xF187` (part number) first and seed it as their witness (`witness: Some(0xF187)`),
+//! re-reading it every [`anomaly::WITNESS_EVERY`] requests and confirming it via
+//! [`Guard::confirm`] at the end (including after `units --identify <unit>`'s
+//! guarded Mode-09 reads). Only `sensors` runs with `witness: None`, since the
+//! standard OBD-II parameter list is shorter than the witness's cadence.
 //!
 //! Read-only by construction: the only service issued is `0x22`, which the UDS
 //! client's allowlist already restricts us to.

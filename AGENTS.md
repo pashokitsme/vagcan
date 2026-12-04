@@ -126,10 +126,10 @@ the server. Read-only bounds what can be *changed* about a car, not what can be
   unit falls silent under the reads (`anomaly::Monitor`); never through the dash board —
   `--slcan`, or the board's `slcan` image, either of which makes the board a plain adapter,
   is the one exception. The allowlist holds
-  for every request it makes. Two gaps in that command today, not the pattern to copy: the
-  three OBD-II mode-09 identifiers (`F802`, `F804`, `F80A`) it reads after the block are
-  outside the guard, and it re-reads no witness, so a unit going back on an earlier answer is
-  not something the monitor can see. Never a blind sweep of the whole car — that command was
+  for every request it makes. `units --identify <unit>` probes `0xF187` as its witness,
+  re-reads it on the witness cadence and via `Guard::confirm`, and reads the three OBD-II
+  mode-09 identifiers (`F802`, `F804`, `F80A`) through `scan::scan_dids` under the same
+  `scan::Guard`. Never a blind sweep of the whole car — that command was
   removed on 2026-09-28 and does not come back.
 - **Anything that can change how a unit behaves is refused on a moving car** — checked
   by reading road speed, with "no answer" counted as moving.
