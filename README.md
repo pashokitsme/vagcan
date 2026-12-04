@@ -1,136 +1,181 @@
 # vagcan
 
 > **Under development, not battle-tested.** Commands and formats may change. Readings may be wrong. Reading a car can still make a control unit log a fault.
+>
+> **Read-only by design.** The UDS allowlist is strictly `0x10`, `0x19`, `0x22`, `0x3E`. Coding, adaptation writes, fault clearing, and flashing are not supported.
 
-A command-line diagnostics tool for VW, Audi, Škoda and SEAT cars, written in Rust.
+Command-line diagnostics tool and ESP32-C3 OLED dash for VW, Audi, Škoda, and SEAT cars, written in Rust.
+Talks to the car over a plain slcan USB-CAN adapter (`MKS CANable V2.0 Pro`) or the repository's ESP32-C3 dash over USB or BLE.
 
-It talks to the car through a plain CAN adapter: an `MKS CANable V2.0 Pro`, or an `ESP32` with the firmware from this repository.
+<img src="docs/assets/demos/watch.webp" alt="vagcan watch live telemetry and Braille chart" width="760">
 
-The tool is not designed for write operations: coding, adaptations, clearing faults and especially flashing are **not supported** (at the moment, at least).
+*Recorded against the built-in virtual car (`vagcan dev sim`).*
+
+### Try it in 30 seconds (no car or adapter needed)
+
+Start the built-in virtual car on a pseudo-terminal in one shell, then run any command against the printed port in another (see [`docs/virtual-car.md`](docs/virtual-car.md)):
+
+```sh
+# Terminal 1 — starts a synthetic virtual car and prints a /dev/ttysNNN port
+vagcan dev sim docs/demos/car.toml
+
+# Terminal 2 — talk to it exactly like a real USB-CAN adapter
+vagcan faults --device /dev/ttysNNN
+vagcan watch --device /dev/ttysNNN
+```
+
+### Architecture overview
+
+```mermaid
+flowchart LR
+  Car["VAG Vehicle (OBD-II CAN)"] --> Adapter["CANable 2.0 (slcan)"]
+  Car --> Dash["ESP32-C3 Dash (OLED + USB/BLE)"]
+  Adapter --> CLI["vagcan CLI (Read-Only UDS: 0x10 0x19 0x22 0x3E)"]
+  Dash --> CLI
+  ODIS["ODIS-Service Project"] --> Cache["~/.vagcan SQLite Cache (one source per run)"]
+  VCDS["VCDS Installation"] --> Cache
+  Cache --> CLI
+```
 
 ## Features
 
-### Reading the car
+### Vehicle commands
 
 | Command | What it does |
 |---|---|
 | `vagcan` | Shows where you stand: adapter, car data, what to type next |
 | `vagcan setup` | Reads an ODIS project or a VCDS installation, offline, in seconds |
-| `vagcan setup --list` | The sources on this machine: the VCDS installation, then each ODIS project's |
-| `vagcan setup --drop <SOURCE>` | Removes one source and everything it wrote. `SOURCE` is `odis`, `vcds` or an id from `--list` |
+| `vagcan setup --list` | Lists the sources on this machine: the VCDS installation, then each ODIS project |
+| `vagcan setup --drop <SOURCE>` | Removes one source and everything it wrote (`odis`, `vcds`, or an id from `--list`) |
 | `vagcan devices` | Lists USB-CAN adapters and dash boards on USB |
 | `vagcan info` | VIN, and the engine's and gearbox's part numbers and software versions |
-| `vagcan units` | The car's control units, named from your label files and earlier `--identify` runs. `--identify` makes each one name itself |
-| `vagcan adaptations <unit>` | One unit's adaptation channels and their current values, read only. No unit: pick one. `--all`: every unit that has them. Refused on a moving car; needs a cable adapter |
-| `vagcan faults` | Stored fault codes with VW's own text, in English where the run's source has it. `[faults] language = "de"` (or `en`, `ru`, …) in the config picks another of its languages. Under each code, its freeze frame: priority, aging counter and the unit's own conditions (engine speed, voltage, temperatures, …) from the ODIS project or the VCDS install; a code the source has no text for shows as its number, bytes nothing describes are shown raw |
-| `vagcan sensors` | Standard OBD-II readings. `--unit <unit>` outside 7E0–7E7: parked car and a cable adapter only |
-| `vagcan watch` | Live values from several units at once, with a chart of up to 6 channels. States show by name. `--out` records to CSV |
-| `vagcan measure` | Acceleration run timing from the car's own speed signal. `measure view` opens a saved run as a chart |
-| `--source odis\|vcds` | On the car commands and `dev dash build`/`edit`: which source names everything, for one run. One source per run, never mixed. Default: the ODIS project when there is one, else the VCDS installation |
-| `-v`, `-vv` | On any command. `-v`: where the data came from, why a row is unnamed or skipped, caveats, timings. `-vv`: also every request and answer on the bus. Data is on stdout, the rest on stderr |
+| `vagcan units` | Lists the car's control units from your label files and earlier `--identify` runs. `--identify` makes each unit name itself |
+| `vagcan adaptations <unit>` | Reads one unit's adaptation channels and current values (read-only). No unit: pick one. `--all`: every unit that has them. Refused on a moving car; requires a cable adapter |
+| `vagcan faults` | Stored fault codes with VW's own text (`[faults] language = "en"\|"de"\|"ru"\|...` picks the language) and decoded freeze frames (priority, aging counter, operating conditions). Undescribed codes show as numbers; unknown bytes show raw |
+| `vagcan sensors` | Standard OBD-II readings. `--unit <unit>` outside `7E0`–`7E7`: parked car and cable adapter only |
+| `vagcan watch` | Live values from several units at once, with a Braille chart of up to 6 channels. States show by name. `--out` records to CSV |
+| `vagcan measure` | Acceleration run timing from the car's own speed signal. `measure view` opens a saved run as an HTML chart |
+| `--source odis\|vcds` | On car commands and `dev dash build`/`edit`: picks which source names everything for one run. One source per run, never mixed. Default: ODIS when present, else VCDS |
+| `-v`, `-vv` | On any command. `-v`: data provenance, why a row is unnamed or skipped, caveats, timings. `-vv`: also every request and answer on the bus. Data goes to stdout, status and diagnostics to stderr |
 
-### Development commands – `vagcan dev`
+<img src="docs/assets/demos/faults.webp" alt="vagcan faults grouped DTCs and freeze frames" width="760">
+
+*`vagcan faults`: grouped fault codes with text and decoded freeze frames.*
+
+<img src="docs/assets/demos/measure.webp" alt="vagcan measure acceleration stopwatch" width="760">
+
+*`vagcan measure`: acceleration run timing (`ARMED` → `RUN` → `DONE`) from the car's speed signal.*
+
+<!-- MEDIA SLOT: measure-view-chart (see docs/media-checklist.md) -->
+
+<details>
+<summary>More CLI demos: info and units</summary>
+
+<p><img src="docs/assets/demos/info.webp" alt="vagcan info vehicle identity card" width="760"></p>
+<p><img src="docs/assets/demos/units.webp" alt="vagcan units control-unit table" width="760"></p>
+
+</details>
+
+### Development commands — `vagcan dev`
 
 | Command | What it does |
 |---|---|
-| `dev sniff` | Records the bus. Listen-only by default. Reports dropped frames if the adapter can tell |
-| `dev sim` | A virtual car on a pseudo-terminal: every car command runs against it as through a USB-CAN adapter. `--from` writes its profile from a recording, a capture or a `units.json`. See [docs/virtual-car.md](docs/virtual-car.md) |
-| `dev glossary` | Your own names for channels, in `~/.vagcan/names.csv` |
-| `dev recording` | Works on recorded drives: `discover` finds gear and mode channels, `dash` plays one on the dash panel |
-| `dev vcds` | Works on VCDS files: label lookup, name search, `.rod` decryption, log analysis |
-| `dev dash build` | Builds the dash configuration for one car, offline |
-| `dev dash edit` | Lays out the dash's pages in a browser, drawn by the board's renderer, from your car's channels. Save writes them into `dash.toml` once the build accepts them |
+| `dev sniff` | Records raw CAN frames. Listen-only by default. Reports dropped frames if the adapter can tell |
+| `dev sim` | Runs a virtual car on a pseudo-terminal: every car command runs against it through `--device`. `--from` generates a profile from a recording, capture, or `units.json`. See [`docs/virtual-car.md`](docs/virtual-car.md) |
+| `dev glossary` | Manages custom channel names in `~/.vagcan/names.csv` |
+| `dev recording` | Works on recorded drives: `discover` finds gear and mode channels, `dash` replays a recording on the dash panel in the terminal |
+| `dev vcds` | Works on VCDS files: label lookup, name search, `.rod` inspection, log analysis |
+| `dev dash build` | Builds the dash configuration (`plan.json`, `plan.rs`) for one car, offline |
+| `dev dash edit` | Browser layout editor drawn by the board's own renderer (WebAssembly), using your car's channels. Saving validates with `dev dash build` before updating `dash.toml` |
+
+<!-- MEDIA SLOT: dash-edit-ui (see docs/media-checklist.md) -->
 
 ### Where names and numbers come from
 
-- **ODIS-Service project** (the default when there is one): channels, byte layout, scaling and fault text for every control-unit variant.
-- **VCDS installation** (with no ODIS project, or `--source vcds`): channel names, fault text, and the channels of the units of every car `watch`, `measure` or `units --identify` has run with.
-- **Your own drives**: a scaling measured on a car overrides either.
-- A run reads one of the two sources, never both mixed: `--source odis|vcds` picks it.
+- **ODIS-Service project** (default when present): channels, byte layouts, scalings, and fault text for every control-unit variant.
+- **VCDS installation** (when no ODIS project is installed, or with `--source vcds`): channel names, fault text, and channels for the units of every car `watch`, `measure`, or `units --identify` has recorded.
+- **Own drives**: scalings measured on a car override either source.
+- **One source per run, never mixed**: `--source odis|vcds` switches it. Everything lives under `~/.vagcan/`; nothing car-specific is built into the tool.
 
-Everything lives under `~/.vagcan/`. Nothing about any car is built into the tool.
+### Dash display
 
-### Dash Display (implemented, assembled irl & tested)
+An ESP32-C3 board on the OBD-II port driving a 3.12″ 256×64 SSD1322 OLED. To build one for your car, see [Building the dash](#building-the-dash).
 
-An ESP32-C3 board on the OBD port that shows live values on a 3.12″ 256×64 OLED. To make one for your car, see [Building the dash](#building-the-dash).
+- **Pages & status strip**: values pages (up to 4 cells with label, value, unit, and optional `setpoint` deviation), fixed-scale chart pages, and a 0–60 / 0–100 / 0–150 km/h stopwatch. Every page shares a top status strip with title, battery voltage (`[strip]`, suppressed if shown as a cell or with `volts = false`), USB/BLE link icons, and the fault badge.
+- **Controls**: page with GPIO buttons (`[[button]]`) or the cruise-control stalk while cruise is off (`[stalk]`; `LIMIT` opens the stopwatch). Without physical input, `dashsim` or `dashcfg` switches pages and silences alarms.
+- **Alarms & drift**: channels accept `alarm_max`, `alarm_min` (with hysteresis), or setpoint `drift_percent`, monitored across all pages. An active alarm jumps to the channel's page, blinks the inverted cell, and holds for 2.5 s after recovery.
+- **Startup fault count**: 10 s after power-on, the board counts stored codes across engine, gearbox, gateway, and the gateway installation list (pausing during stopwatch or laptop `measure` runs). The strip shows a warning triangle and count (inverted when a fault is failing now, `?` if uncountable); `dashcfg` reports stored vs. failing totals.
+- **Safety & identity**: silent channels display dashes (no invented values). The board polls a unit only if its `F187` part number matches the built plan. Settings (brightness, active page, last run) survive reflashing a new `dash.toml`; `vagcan devices` and `dashcfg` show the active plan id.
+- **USB / BLE pass-through & adapter modes**: `vagcan` reads the car through the `dash` image over USB or BLE while the OLED keeps running. Sweeps (`units --identify <unit>`) are refused through the board; `vagcan --slcan …` switches the board into a plain slcan adapter for one command (ending when the command finishes or the laptop sleeps). Flash the `slcan` image for a dedicated plain adapter.
+- **Offline simulator & replay**: `just dashsim` mirrors the OLED over USB in a terminal; `vagcan dev recording dash <VIN> --log drive.csv` replays a recorded drive with alarms and `--press` page turns without hardware.
 
-- **Values page**: up to 4 cells, each with a label, a value and a unit.
-- **Chart page**: one channel shown large, with its recent history on a fixed scale.
-- **Status strip**: a line across the top of a page: its `title` in the middle, the battery voltage on the left (`14.2V`), the USB and BLE icons and the fault badge on the right.
-- **Strip voltage**: from the channel `[strip]` names. Off on a page with `volts = false`.
-- **No voltage twice**: a page that shows the voltage channel as a cell has none in its strip.
-- **Every page has the strip**, the stopwatch's too. A host connecting or the fault count arriving changes the strip, never the page under it.
-- **Pages** are set per car in `dash.toml` and switched with buttons on the board's pins (`[[button]]`) or with the cruise lever while cruise is off (`[stalk]`).
-- **No input**: with no `[stalk]` and no `next`/`previous` `[[button]]`, only `dashsim` or `dashcfg`'s `set page` turns the page. With no `[stalk]` and no `[[button]]` at all, only `dashsim` silences an alarm; otherwise it stays up until its channel answers in range again. The build says so.
-- **Alarms**: a `[[channel]]` in `dash.toml` may carry `alarm_max` and/or `alarm_min`, each with an optional off value (`alarm_max_off`, `alarm_min_off`; 5 % inside by default), or a drift alarm against its `setpoint` (`drift_percent`, `drift_off_percent`, `drift_hold_ms`, `drift_min_setpoint`). The board watches every such channel on every page. Past the bound, it shows the first values page with the channel (or its chart, its header inverted), every channel out on it inverted: blinking while the value is out, steady for the 2.5 s the page stays up after it is back at its off value. A press silences them until the value comes back. `alarm_priority` orders them (1 first); without it, the order in the file. The build's `bus:` lines estimate how busy the bus is with each page on screen; they refuse nothing.
-- **Specified values**: a channel paired with `setpoint` shows the difference from what its control unit asked for on a line of its own, under the number. [`docs/dash/dash-toml.md`](docs/dash/dash-toml.md) is the whole file format.
-- **Fault count**: once per start, 10 s in, the board counts the stored fault codes of the engine, the gearbox, the gateway and every unit the gateway lists. A listed id that shares a CAN id with a unit already asked is skipped, so the total can be lower than `vagcan faults`'.
-- **Fault badge**: a warning triangle and the number, in the strip left of the link icons, on every page. Inverted while a code is failing now. Hidden at 0.
-- **`?` on the badge**: no count — the gateway gave no list, the walk would pass 64 units, or no unit could be counted. The board's USB log says which; `dashcfg` shows `?`.
-- **`dashcfg`** shows the count as stored, failing now and how many units it is of: `9 stored, 1 failing now — 17 of 18 units counted`.
-- **The fault count waits** while the stopwatch is up, and while a laptop runs `vagcan measure` through the board. It goes on where it stopped.
-- **No invented numbers.** A channel that does not answer shows dashes.
-- **Part-number check**: the board polls a unit only if the part number the unit reports is the one the dash was built for.
-- **BLE**: `dashcfg` sets brightness and the active page. Settings are stored on the board. BLE is always on: no button, no pairing.
-- **Settings survive a new plan**: reflashed with a changed `dash.toml`, the board keeps brightness, the page and the last run. A page the new plan does not have becomes the first.
-- **Plan id**: `vagcan dev dash build` prints the plan's id. `vagcan devices` and `dashcfg` show the id of the plan the board runs.
-- **UDS over the USB cable**: on the `dash` image, `vagcan` reads the car through the board like through a CANable, and the panel keeps working. `vagcan devices` lists it as `dash image`.
-- **UDS over BLE**: the same with no cable, slower.
-- **Sweeps need a plain adapter**: through the board `units --identify <unit>` is refused, and `dev sniff` needs `--slcan`.
-- **`--slcan`**: `vagcan --slcan …` makes the `dash` image a plain slcan adapter for that run, with no reflash. The panel shows `SLCAN`, the bit rate and frame counters. It ends when that run ends.
-- **Laptop sleep ends it too**: a `--slcan` command running across a sleep gets no frames after it. Run it again.
-- **`slcan` image**: flashed instead of `dash`, the board is only an adapter.
-- **Power**: OBD pin 1, so the board is on only with the ignition.
-- **OLED**: an SSD1322 module (3.12″, 256×64) on the board's SPI pins. Brightness 0–255, set with `dashcfg`.
-- **`dashsim`**: shows the board's screen in a terminal over USB, with or without the OLED.
-- **Replay without the board**: `vagcan dev recording dash <VIN> --log drive.csv` plays a `watch --out` recording on the panel in the terminal, alarms included, and prints each alarm event. `--press 12.5` turns the page at 12.5 s, as `dashsim`'s press does. Piped, it prints the events only.
+Configuration reference: [`docs/dash/dash-toml.md`](docs/dash/dash-toml.md). Wiring, BOM, and power rules: [`docs/dash/hardware.md`](docs/dash/hardware.md).
+
+#### OLED renderer previews
+
+Pixel-accurate 4× previews rendered directly by `vag-dash-render` (`just dashsim --preview`):
+
+| Values page | Setpoint deviation | Boost chart |
+|---|---|---|
+| ![4-cell values page with status strip and fault badge](docs/assets/oled/values.png) | ![4-cell values page with actual vs specified setpoint deviation](docs/assets/oled/deviation.png) | ![Fixed-scale boost chart with setpoint deviation](docs/assets/oled/chart.png) |
+| **Alarm takeover** | **Stopwatch armed (`GO`)** | **`--slcan` adapter mode** |
+| ![Alarm takeover with inverted cell and failing fault badge](docs/assets/oled/alarm.png) | ![Stopwatch armed for 0-60 0-100 0-150 km/h](docs/assets/oled/stopwatch.png) | ![SLCAN adapter mode screen with bit rate and counters](docs/assets/oled/adapter.png) |
+
+<!-- MEDIA SLOT: dash-hero-in-car (see docs/media-checklist.md) -->
+<!-- MEDIA SLOT: dash-bench-setup (see docs/media-checklist.md) -->
+<!-- MEDIA SLOT: dash-oled-video (see docs/media-checklist.md) -->
 
 ## Roadmap
 
-Updated 2026-10-22 (unit names and numbers from the run's one source).
+Updated 2026-12-04 (repository consolidated, safety & CI hardened, contributor/hardware docs and demo pipeline added).
 
 **Done**
-- [x] Read the car: identity, units, faults, OBD-II sensors, live values, acceleration timing with html-report
+- [x] Read the car: identity, units, faults, OBD-II sensors, live values, acceleration timing with HTML report
 - [x] ODIS project as the main data source, with fault text from ODIS
 - [x] `setup` in about 4 s on an ODIS project
-- [x] `setup` in about 3 s cold on a VCDS installation, was about 5 min (845 s measured on a loaded machine) (2026-10-20): the `.rod` keys come from the file names, and the steps run on every core
-- [x] Dash reads the car: 13 channels from 2 units, values and chart pages; an alarm takes the screen and blinks the cell
+- [x] `setup` in about 3 s cold on a VCDS installation, down from ~5 min (2026-10-20): `.rod` keys derived from file names, parallel steps
+- [x] Dash reads the car: 13 channels from 2 units, values and chart pages; alarms take over the screen and blink the cell
 - [x] ESP32 board as a CAN adapter (`slcan`), tested on the bench
-- [x] UDS over BLE: read the car from a laptop without a cable (info, faults, watch and units on the car; measure started, a full run waits for the road)
+- [x] UDS over BLE: read the car from a laptop without a cable (`info`, `faults`, `watch`, `units` on the car; full `measure` run waits for the road)
 - [x] Replay a recorded drive on the dash panel, without the car
-- [x] `dev survey` removed (2026-09-28): the car's units are recorded by `watch`, `measure` and `units --identify`, and those three read a VCDS installation's channels for them the first time; `dev dash build` reads them offline
-- [x] Laptop reads the car through the dash while its screen keeps working (BLE passed on the car; the cable waits)
-- [x] Dash shows how far a channel is from what its control unit asked for, with a drift alarm
-- [x] OLED on the board: the dash draws on its own 3.12″ panel, in the car since 2026-09-30
-- [x] Page the dash with the cruise-control buttons while cruise is off; LIMIT opens the stopwatch (on the car, 2026-09-30)
+- [x] `dev survey` removed (2026-09-28): units recorded by `watch`, `measure`, and `units --identify`; `dev dash build` reads them offline
+- [x] Laptop reads the car through the dash while its screen keeps working (BLE passed on the car; cable waits)
+- [x] Dash shows setpoint deviation and triggers a drift alarm
+- [x] OLED on the board: 3.12″ panel running in the car since 2026-09-30
+- [x] Page the dash with cruise-control buttons while cruise is off; `LIMIT` opens the stopwatch (in the car, 2026-09-30)
 - [x] `vagcan faults` on the car with fault text from ODIS only
-- [x] Scalings and names from a VCDS install alone, without an ODIS project (built 2026-09-28; checked offline on the reference car, waits for a drive)
-- [x] 0–60 and 0–100 km/h stopwatch on the dash (works on the car, 2026-09-30; not yet compared with `vagcan measure`)
-- [x] Dash counts the car's stored fault codes once after start and shows the number with a warning triangle
-- [x] A project's sources listed and removed: `setup --list`, `setup --drop` (2026-10-20)
-- [x] Units with no label file of their own, such as the body control module, read from a VCDS install through its `ReDir.rod` (2026-10-20)
-- [x] `measure view` draws the speed in km/h, on old sessions too; it was 3.6 times low (2026-10-21)
-- [x] A virtual car, `dev sim`, and e2e cases of the commands against it: `just e2e` (2026-10-21)
-- [x] One VCDS installation per machine, for every car, in `~/.vagcan/vcds/`; projects are ODIS's alone; an older layout moves on its own (2026-10-21)
-- [x] `setup` and `faults` print in the shape of established tools: steps as lines under a heading, faults as a block per unit (2026-10-21)
-- [x] ODIS and VCDS independent: one source per run, never mixed; `--source`, `VAGCAN_SOURCE` or `[source] use` picks it (2026-10-21)
-- [x] `dev dash edit` saves `dash.toml` itself, checked by the dash build first; the rest of the file stays as written (2026-10-22)
-- [x] Unit names and numbers from the run's one source: ODIS's on an ODIS run, VCDS's on a VCDS run; a unit the source does not name goes by its id (2026-10-22)
-- [ ] Adaptation channels and their values, read only: `vagcan adaptations <unit>`, `--all` (built 2026-10-21, waiting for the car)
-- [ ] Freeze frames under each stored code in `vagcan faults`, from an ODIS project or a VCDS install alone (built 2026-10-21, checked offline on one recorded answer; waits for the car)
-- [ ] Page the dash with buttons on its pins
-- [ ] Dash status strip: the page's title, the battery voltage, the link icons and the fault badge across the top (built 2026-10-19, waiting for the car)
-- [ ] Alarms as keys of a channel: a maximum, a minimum and an off value for each, any number of them, an explicit priority; `[[alarm]]` removed (built 2026-10-19, waiting for the car)
-- [ ] Electrical consumption in watts in the dash's strip, beside the voltage (not started: needs derived channels, and the currents checked on the car)
+- [x] Scalings and names from a VCDS install alone, without an ODIS project (built 2026-09-28; checked offline, waits for a drive)
+- [x] 0–60 and 0–100 km/h stopwatch on the dash (works in the car, 2026-09-30; not yet compared with `vagcan measure`)
+- [x] Dash counts the car's stored fault codes once after start and shows the warning-triangle badge
+- [x] List and remove sources: `setup --list`, `setup --drop` (2026-10-20)
+- [x] Units without their own label file (such as BCM) read from a VCDS install through `ReDir.rod` (2026-10-20)
+- [x] `measure view` plots speed in km/h, including old sessions (2026-10-21)
+- [x] Virtual car (`dev sim`) and end-to-end test suite against it: `just e2e` (2026-10-21)
+- [x] Single machine-wide VCDS store in `~/.vagcan/vcds/` with automatic migration from older layouts (2026-10-21)
+- [x] Established-tool CLI output: grouped records, card/list shapes, cargo-style errors (2026-10-21)
+- [x] ODIS and VCDS strictly independent: one source per run via `--source`, `VAGCAN_SOURCE`, or `[source] use` (2026-10-21)
+- [x] `dev dash edit` saves `dash.toml` directly after verifying the build, preserving comments and alarms (2026-10-22)
+- [x] Unit names and numbers sourced exclusively from the active run's source (2026-10-22)
+- [x] Safety hardening: laptop moving-car check unified with firmware `guard::road_speed` (0 B firmware RAM delta) and `units --identify` Mode-09 reads routed through `scan::Guard` (2026-12-04)
+- [x] CI hygiene: excluded research crates (`roles-sweep`, `odis-dtc/dump`) checked in `just research-check` and CI; `just install` enforces embedded WASM build (2026-12-04)
+- [x] Documentation & visual pipeline: contributor guide, consolidated hardware guide, media checklist, OLED renderer previews, and reproducible Charm VHS synthetic terminal demos via `just demos` (2026-12-04)
+
+**Open**
+- [ ] Adaptation channels and their values, read-only: `vagcan adaptations <unit>`, `--all` (built 2026-10-21, waiting for the car)
+- [ ] Freeze frames under each stored code in `vagcan faults`, from an ODIS project or VCDS install alone (built 2026-10-21, checked offline; waits for the car)
+- [ ] Page the dash with physical buttons on its pins
+- [ ] Dash status strip: page title, battery voltage, link icons, and fault badge across the top (built 2026-10-19, waiting for the car)
+- [ ] Alarms as channel keys (`alarm_max`/`alarm_min`/off values/priority; `[[alarm]]` removed — built 2026-10-19, waiting for the car)
+- [ ] Electrical consumption in watts in the dash strip beside voltage (not started: needs derived channels and car current checks)
 
 Details: [`.planning/ROADMAP.md`](.planning/ROADMAP.md).
 
 ## Requirements
 
-- **Rust stable**, edition 2024.
-- **An slcan USB-CAN adapter.** Developed and tested mainly on `MKS CANable V2.0 Pro`. No driver is needed: the adapter shows up as a serial port.
-- **espflash**, to flash the dash board: `cargo install espflash --locked` (tested with 4.1.0).
-- **Diagnostic data**, for names and numbers instead of raw bytes: the **ODIS-Service project** for your car's platform, or a **VCDS installation**. See [Setting up](#setting-up). `vagcan setup` offers to download VCDS if you have neither.
+- **Rust stable**, edition 2024 (MSRV 1.85).
+- **An slcan USB-CAN adapter.** Developed and tested primarily on `MKS CANable V2.0 Pro`. No driver is needed: it enumerates as a serial port.
+- **`espflash`** (optional, for flashing the dash board): `cargo install espflash --locked` (tested with 4.1.0).
+- **Diagnostic data**, for names and scaled readings instead of raw bytes: an **ODIS-Service project** for your car's platform, or a **VCDS installation** (see [Setting up](#setting-up)). `vagcan setup` offers to download VCDS if you have neither.
 
 ## Tested on
 
@@ -141,36 +186,23 @@ Details: [`.planning/ROADMAP.md`](.planning/ROADMAP.md).
 
 ## Hardware
 
-This tool does **not** work over VCDS's `HEX-V2`, a `VNCI`, or any other diagnostic interface you may already have. Those do not pass CAN frames through as plain data, the way slcan adapters do.
+This tool does **not** work over VCDS's `HEX-V2`, a `VNCI`, or similar proprietary diagnostic interfaces — they do not expose raw CAN frames over slcan.
 
-**Supported adapters**
-- `MKS CANable V2.0 Pro`: works out of the box. Other CANable boards will probably work too.
-- `ESP32-C3 SuperMini + SN65HVD230 CAN transceiver`: needs soldering and the firmware from this repository.
+- **`MKS CANable V2.0 Pro`**: works out of the box (other CANable 2.0 slcan boards likely work too).
+- **`ESP32-C3 SuperMini` + `SN65HVD230` CAN transceiver**: requires soldering and the firmware from this repository.
 
-**Remove the 120 Ω termination jumper** if your adapter has one. The car's diagnostic port is already terminated.
+> **Remove the 120 Ω termination jumper or resistor** on your adapter/transceiver before connecting to a car. The vehicle's diagnostic CAN bus is already terminated at both ends (~60 Ω).
 
-**OBD-II wiring**
+**OBD-II quick pinout**
 
-| OBD-II pin | Adapter |
+| OBD-II pin | Signal |
 |---|---|
-| 6 | CAN-H |
-| 14 | CAN-L |
-| 5 or 4 | GND |
-| 16 or 1 | +12 V, only for standalone boards such as the dash |
+| 6 | `CAN-H` |
+| 14 | `CAN-L` |
+| 4 or 5 | `GND` |
+| 1 (or 16) | `+12 V` (pin 1 is ignition-switched, preferred for standalone dash boards) |
 
-**OLED wiring** (dash only; a 16-pin SSD1322 module set to 4-wire SPI)
-
-| Module pin | ESP32-C3 |
-|---|---|
-| 1 GND | `G` |
-| 2 VCC | supply, per the module |
-| 4 SCLK | `GPIO10` |
-| 5 SDIN | `GPIO8` (the board's blue LED; it flickers with the panel's data) |
-| 14 D/C | `GPIO0` |
-| 15 RES | `GPIO21` |
-| 16 CS | `GPIO20` |
-
-Module pins 3 and 6 stay free; 7–13 go to GND.
+Full BOM, 3.3 V transceiver wiring (`GPIO6`/`GPIO1`), SSD1322 `R6 → R5` 4-wire SPI mod (`GPIO0`/`GPIO8`/`GPIO10`/`GPIO20`/`GPIO21`), ESP32-C3 rev `v0.4` BLE caveat, bench safety rules, and enclosure notes live in **[`docs/dash/hardware.md`](docs/dash/hardware.md)**.
 
 ## Install
 
@@ -185,29 +217,30 @@ From a local clone:
 ```sh
 git clone https://github.com/pashokitsme/vagcan
 cd vagcan
-cargo install --path crates/cli/vag-cli
+just install    # or: cargo install --path crates/cli/vag-cli
 ```
 
-In a clone, [`just`](https://github.com/casey/just) runs the common tasks. `just` alone lists them:
+In a clone, [`just`](https://github.com/casey/just) runs every build, flash, and CI recipe (`just` lists all recipes):
 
-| command | does |
+| Command | Does |
 |---|---|
-| `just install` | installs `vagcan` |
-| `just vagcan …` | runs `vagcan` from the checkout |
-| `just plan <VIN>` | builds the dash configuration for a car, as `vagcan dev dash build <VIN>` |
-| `just fw-flash` | builds the dash firmware and flashes the board on USB |
-| `just fw-flash dash --no-default-features` | the same without BLE, for a board whose BLE does not start |
-| `just fw-flash oledtest` | the test picture on the OLED |
-| `just fw-run` | flashes and stays on the board's console |
-| `just fw-monitor` | the board's console |
-| `just fw-info` | the board's chip revision and MAC |
-| `just dashcfg` | the board's settings over BLE, from Terminal.app |
-| `just dashsim` | the board's screen in this terminal, over USB |
-| `just check` | everything CI checks |
+| `just install` | Installs `vagcan` with the embedded WASM dash editor renderer |
+| `just vagcan …` | Runs `vagcan` from the checkout |
+| `just plan <VIN>` | Builds the dash configuration for one car (`vagcan dev dash build <VIN>`) |
+| `just fw-flash` | Builds the dash firmware and flashes the ESP32-C3 board over USB |
+| `just fw-flash dash --no-default-features` | Same without BLE (for ESP32-C3 rev `v0.4` boards) |
+| `just fw-flash oledtest` | Flashes the OLED wiring test pattern |
+| `just fw-run` / `just fw-monitor` | Flashes with live console / attaches to the board's console |
+| `just fw-info` | Prints the board's chip revision and MAC |
+| `just dashcfg` | Configures the dash over BLE (run from Terminal.app on macOS) |
+| `just dashsim` | Mirrors the board's OLED in this terminal over USB (`--preview DIR` renders PNGs) |
+| `just fw-ram` | Checks ESP32-C3 static-RAM budget with and without BLE |
+| `just demos` | Renders the animated `.webp` terminal demos locally via Charm VHS (not run in CI) |
+| `just check` | Runs all 10 CI jobs (`fmt-check`, `clippy`, `test`, `e2e`, `no-std`, `host-check`, `research-check`, `fw-check`, `fw-ram`, `dead-code`) |
 
-The stopwatch is `vagcan measure`. A `vagcan-measure` an earlier install left there is removed by `cargo uninstall vag-cli-measure`.
+The stopwatch is `vagcan measure`. Remove an older standalone binary with `cargo uninstall vag-cli-measure`.
 
-`just fw-flash` finds the board by its USB id. With no board found, or several, set the port:
+`just fw-flash` auto-detects the board by its USB vendor id. With multiple boards or none found, specify the port:
 
 ```sh
 ESP_PORT=/dev/cu.usbmodem1101 just fw-flash
@@ -219,7 +252,7 @@ Run `vagcan` with no arguments to see what is connected and what to do next:
 vagcan
 ```
 
-Check that it found your adapter:
+Check that your adapter is detected:
 
 ```
 $ vagcan devices
@@ -227,29 +260,28 @@ path                           adapter  device
 /dev/cu.usbmodem206E37A148451  yes      CANable 2.0 (slcan)
 ```
 
-If nothing is listed while the adapter is plugged in, unplug it and plug it back in. It can appear on USB without the system creating a serial port for it.
+If nothing appears while the adapter is plugged in, unplug it and plug it back in — some USB-serial adapters enumerate without creating a serial port until replugged.
 
 ## Setting up
 
 ```sh
 vagcan setup                    # pick a source from a menu
-vagcan setup ~/Downloads/SK37X  # or give the path directly
+vagcan setup ~/Downloads/SK37X  # or pass the folder path directly
 ```
 
-`setup` reads one of two sources, once, offline. The car is not needed.
+`setup` reads one of two diagnostic sources once, offline. The car is not needed.
 
 ### An ODIS-Service project (preferred)
 
-ODIS-Service is VW's own diagnostic software for dealers. vagcan does not include its data and does not download it: you need your own copy.
+ODIS-Service is VW's dealer diagnostic software. `vagcan` does not ship or download ODIS data — provide your own local copy.
 
-- Its data comes as one **project per platform**, named like `SK37X`. `SK37X` covers every Octavia III, Karoq and Kodiaq.
-- A project describes every channel of every control-unit variant: where the value is in the reply and how to scale it. It has the fault text too.
-- A project alone is enough: `info`, `units`, `faults`, `watch`, `measure` and the dash all work from it.
-- It reads in seconds.
+- Data is organized as one **project per platform** (for example `SK37X` covers Octavia III, Karoq, and Kodiaq).
+- A single project describes channels, byte layouts, scalings, and fault text for every control-unit variant.
+- `info`, `units`, `faults`, `watch`, `measure`, and the dash all run from an ODIS project alone. It parses in seconds.
 
-1. Find your car's project in [the table of VW's projects](docs/odis-project-mapping.md).
-2. Extract that project's folder. It is the folder that holds `AStringData.data.gz` and the `.key` files.
-3. Read it:
+1. Find your platform's project name in [`docs/odis-project-mapping.md`](docs/odis-project-mapping.md).
+2. Extract that project folder (the folder containing `AStringData.data.gz` and the `.key` files).
+3. Index it:
 
    ```sh
    vagcan setup ~/Downloads/SK37X
@@ -257,47 +289,41 @@ ODIS-Service is VW's own diagnostic software for dealers. vagcan does not includ
 
 ### A VCDS installation
 
-For cars no ODIS project covers.
+For cars not covered by an ODIS project:
 
-- It has names and fault text, and the channels of the units of the cars `watch`, `measure` or `units --identify` records.
-- About 40 % of its unit files are locked to VCDS itself: a run that reads VCDS shows those units raw. An ODIS project describes them, in a run of its own.
-- It reads in about 3 s cold. The keys of VCDS's encrypted files come from their file names.
-- **A Russian-only VCDS gives fault text, but no measurement names.** `watch` then shows its channels by reading id. Read an English VCDS instead: `vagcan setup` with no path, then pick "Download VCDS". A second VCDS installation replaces the first.
-- **One installation serves every car.** It is saved once, in `~/.vagcan/vcds/`, and `setup` asks no name for it.
+- Provides measurement names, fault text, and channel scalings for the units of cars recorded by `watch`, `measure`, or `units --identify`.
+- Roughly 40 % of VCDS unit files are locked to VCDS itself; a VCDS-only run displays those units raw.
+- Parses in ~3 s cold (encrypted `.rod` section keys derive from file names).
+- **Use an English VCDS installation** for measurement names (a Russian-only install provides fault text, not measurement names). Run `vagcan setup` with no path and pick "Download VCDS", or download from <https://www.ross-tech.com/vcds/download/>.
+- **One installation serves every car** under `~/.vagcan/vcds/`; installing another replaces it.
 
-With VCDS alone, the channels come the first time `vagcan watch`, `vagcan measure` or
-`vagcan units --identify` runs with the car: it records which control units the car has and
-reads their channels from the installation. `vagcan dev dash build` does the same offline, for a
-car already recorded. Keep the installation: a unit the tool meets later — swapped, updated, or
-asleep the first time — is read from it.
+With VCDS alone, unit channels are indexed the first time `vagcan watch`, `vagcan measure`, or `vagcan units --identify` connects to the car (or offline during `vagcan dev dash build` for an already recorded car). Keep the installation folder so newly seen units can be indexed later:
 
 ```sh
 vagcan setup ~/vcds    # names and fault text
-vagcan watch           # with the car: records its units, reads their channels once
+vagcan watch           # with the car: records its units and indexes their channels once
 ```
-
-VCDS can be downloaded from <https://www.ross-tech.com/vcds/download/>, or fetched and unpacked automatically by `vagcan setup`.
 
 ### Both
 
-The first menu entry of `vagcan setup` reads both. They are independent sources: a run reads **one** of them for everything — channels, scalings, fault text, freeze frames, adaptations. Nothing of one fills a gap in the other; what the run's source does not describe is shown raw or as its number.
+The first menu entry of `vagcan setup` indexes both sources. They remain strictly independent: a run reads **one** source for everything (channels, scalings, fault text, freeze frames, adaptations) and never mixes fields between them.
 
-- An ODIS project is saved as a **project** in `~/.vagcan/data/<project id>/`, one per platform. `setup` asks what to call it when its folder name will not do.
-- A VCDS installation is saved in `~/.vagcan/vcds/`, one per machine, for every car.
-- A car command reads the car's ODIS project when there is one, otherwise the VCDS installation.
-- Data about one specific car is saved in `~/.vagcan/cars/<VIN>/`.
+- An ODIS project is stored in `~/.vagcan/data/<project id>/`, one per platform.
+- The VCDS installation is stored in `~/.vagcan/vcds/`, one per machine.
+- Car commands default to the car's ODIS project when present, otherwise VCDS.
+- Per-car data is stored in `~/.vagcan/cars/<VIN>/`.
 
-Pick the other source:
+Override the source:
 
-| For | Type |
+| Scope | Command / setting |
 |---|---|
-| one command | `vagcan --source vcds watch` |
-| a shell, or the firmware build | `export VAGCAN_SOURCE=vcds` |
-| every run | `[source] use = "vcds"` in `~/.vagcan/config.toml` |
+| One command | `vagcan --source vcds watch` |
+| One shell or firmware build | `export VAGCAN_SOURCE=vcds` |
+| Every run | `[source] use = "vcds"` in `~/.vagcan/config.toml` |
 
-The flag wins over `VAGCAN_SOURCE`, which wins over `config.toml`. A source asked for that is not set up is an error, never answered from the other one.
+Precedence: `--source` > `VAGCAN_SOURCE` > `config.toml`. Requesting a source that is not set up returns an error rather than falling back to the other.
 
-What `setup` prints, on stderr:
+Sample `setup` stderr output (`-v` adds per-step timings and paths):
 
 ```
 Read the VCDS installation at ~/vcds-en
@@ -310,74 +336,67 @@ Ready: fault text and scalings for every car.
   (use "vagcan faults" with the car connected)
 ```
 
-`-v` adds each step's time and path under it.
-
 ### Listing and removing sources
 
 | Command | What it does |
 |---|---|
-| `vagcan setup --list` | One row per source, the VCDS installation first: id, store (`vcds` or the project), kind, state, language, when read, channels, path. `-v` adds each cache, the version and the other counts |
-| `vagcan setup --drop vcds` | Removes the machine's VCDS installation, its rows and its log. Asks first |
-| `vagcan setup --drop odis` | Removes the current project's ODIS source and its rows. Asks first |
-| `vagcan setup --drop 3` | The same, by id from `--list`. An id the VCDS store and the project both have is refused: say `vcds` or `odis` |
-| `vagcan setup --drop 3 --yes` | Does not ask. Required without a terminal |
+| `vagcan setup --list` | Lists each configured source (`vcds` first, then projects): id, store, kind, state, language, timestamp, channels, path (`-v` adds cache details) |
+| `vagcan setup --drop vcds` | Removes the VCDS store, its rows, and log (prompts for confirmation) |
+| `vagcan setup --drop odis` | Removes the current project's ODIS source and rows (prompts for confirmation) |
+| `vagcan setup --drop <id>` | Drops a specific source by id from `--list` (use `vcds` or `odis` if an id exists in both stores) |
+| `vagcan setup --drop <id> --yes` | Skips confirmation (required when non-interactive) |
 
-- The list of sources is the `source` table in each `cache.sqlite`. Nothing else records it.
-- A VCDS installation an older vagcan read into a project moves to `~/.vagcan/vcds/` the first time a command runs. If two projects held one, the one read last is kept, and a note names the other.
-- After a drop, every command uses what the other sources wrote.
-- `stale` in `--list`: a relative path written by an older vagcan. Nothing resolves it; drop it by id.
-- `gone`: the folder is not on this machine any more. Its rows still work.
-- Reading the same folder again replaces its rows. It never adds a second source.
-- A second VCDS installation replaces the first.
+- Source metadata lives in each store's `cache.sqlite` `source` table.
+- Older per-project VCDS stores migrate automatically to `~/.vagcan/vcds/` on first run.
+- `stale` in `--list` marks a legacy relative path (drop by id); `gone` marks a moved folder whose cached rows still work.
+- Re-running `setup` on the same folder refreshes its rows in place without duplicating sources.
 
 ## Reading the car
 
 ```sh
 vagcan info               # VIN, engine, gearbox
-vagcan units --identify   # every control unit on the car's list, each naming itself
-vagcan faults             # stored fault codes with their text (after setup)
-vagcan adaptations 09     # one unit's adaptation channels and their values (parked)
+vagcan units --identify   # every control unit on the gateway list, each naming itself
+vagcan faults             # stored fault codes and freeze frames (after setup)
+vagcan adaptations 09     # one unit's adaptation channels and current values (parked, cable only)
 vagcan watch              # live values from several units at once
 ```
 
-A unit is named as `vagcan units` lists it: its request id, which always works, or its number, which works where the run's source numbers that unit (`vagcan faults --unit 01,713`, `vagcan watch --did 713:IDE00001`).
+Address a unit by its request id (always valid) or its VAG unit number when the active source numbers it (for example `vagcan faults --unit 01,713` or `vagcan watch --did 713:IDE00001`).
 
-**Through the dash board over BLE:** no cable needed. Add `--ble`: `vagcan` finds the board and says which one it uses, or asks when there are several. The ignition must be on. On macOS:
+**Through the dash board over BLE:** add `--ble` (ignition must be on). On macOS:
 
-- The terminal app needs Bluetooth permission: System Settings → Privacy & Security → Bluetooth.
-- A terminal inside another app (an IDE, an agent) may be stopped without a message. Run `vagcan --ble` and `dashcfg` from Terminal.app.
+- Grant Bluetooth access to your terminal in System Settings → Privacy & Security → Bluetooth.
+- Terminals embedded inside IDEs or agent tools may be terminated silently by macOS Bluetooth TCC — run `vagcan --ble` and `dashcfg` from Terminal.app.
 
-| `--device` | What it uses |
+| `--device` | Transport used |
 |---|---|
-| omitted | the one USB-CAN adapter or dash board on USB |
-| a serial path | that adapter, or that dash board on USB |
-| `ble` | the board over BLE; asks which when there are several |
-| `ble:<name>` | the board with that name, without asking |
+| omitted | The single USB-CAN adapter or dash board on USB |
+| serial path | That specific adapter or dash board on USB |
+| `ble` | Dash board over BLE (prompts if multiple are visible) |
+| `ble:<name>` | Specific dash board over BLE without prompting |
 
-`--ble` is short for `--device ble`.
-
-Add `--slcan` to use a dash board on USB as a plain adapter (`vagcan --slcan dev sniff`).
+`--ble` is shorthand for `--device ble`. Add `--slcan` to use a USB-connected dash board as a plain slcan adapter for one command (`vagcan --slcan dev sniff`).
 
 ```sh
 vagcan faults --ble
 ```
 
-**No car or adapter yet?** These work offline: `vagcan setup`, `vagcan dev vcds names <text>` to search the measurement names `setup` read (from VCDS, ODIS or both), and `vagcan dev recording …` to read a recorded drive.
+**No car or adapter yet?** Offline commands include `vagcan setup`, `vagcan dev sim`, `vagcan dev vcds names <text>`, and `vagcan dev recording …`.
 
 ## Building the dash
 
-The dash is built for one car: what it reads is fixed when the firmware is built. Do this in a clone of the repository, after [Setting up](#setting-up).
+The dash firmware compiles a car's channels and pages directly into the image. Run these steps from a local clone after [Setting up](#setting-up).
 
-**1. Read the car once.** With the car connected, run one of these. It records the car's control units in `~/.vagcan/cars/<VIN>/units.json`, which the dash build needs.
+**1. Record the car once.** Connect to the car and run either command to save its control units in `~/.vagcan/cars/<VIN>/units.json`:
 
 ```sh
 vagcan watch
 vagcan units --identify
 ```
 
-Without this record, the build stops with `no record of <VIN>'s control units`.
+Without `units.json`, `dev dash build` stops with `no record of <VIN>'s control units`.
 
-**2. Write `~/.vagcan/dash/<VIN>/dash.toml`.** The smallest one: one value on one page.
+**2. Write `~/.vagcan/dash/<VIN>/dash.toml`.** Minimal single-value example:
 
 ```toml
 vin = "<VIN>"
@@ -390,44 +409,43 @@ kind = "values"
 cells = ["01:IDE00025"]
 ```
 
-To find your car's channel ids: run `vagcan watch`, press `,`, set "Key at the end of each row" to shown. The Unit column is the control unit, the Key column is the channel id. Every key of the file: [`docs/dash/dash-toml.md`](docs/dash/dash-toml.md).
+To look up channel ids, run `vagcan watch`, press `,`, and toggle "Key at the end of each row". Full schema reference: [`docs/dash/dash-toml.md`](docs/dash/dash-toml.md).
 
-To lay out the pages in a browser instead: `vagcan dev dash edit <VIN>`. It opens on your `dash.toml`, or on no pages when there is none, and offers only channels the build accepts.
+Alternatively, lay out pages visually in a browser with `vagcan dev dash edit <VIN>` (requires `vagcan` built with `rustup target add wasm32-unknown-unknown`):
 
-- **Save** (Cmd-S or Ctrl-S) builds the plan from the new pages first. A refused build writes nothing; the page shows why.
-- A build that passes writes `dash.toml`, `plan.json` and `plan.rs`. It replaces the `[[page]]` tables, adds a `[[channel]]` for a new channel and changes labels. Comments, alarms and every other line stay as written.
-- A `dash.toml` changed on disk since the page opened is not overwritten: reload the page.
-- Save works from the address the command prints and opens: its `#t=` part is the key.
-- It needs a `vagcan` built after `rustup target add wasm32-unknown-unknown`.
+- **Save** (`Cmd-S` / `Ctrl-S`) validates with `dev dash build` first; a failed build writes nothing and shows why.
+- A passing build updates `dash.toml` (replacing `[[page]]` entries, adding new `[[channel]]` entries, updating labels while preserving comments and alarms) alongside `plan.json` and `plan.rs`.
+- External edits to `dash.toml` on disk are never silently overwritten — reload the page first.
+- Keep the `#t=` token in the opened URL; Save authenticates with it.
 
-**3. Check it.**
+**3. Verify the plan:**
 
 ```sh
 vagcan dev dash build <VIN>
 ```
 
-It prints one line per channel, or what it refused and why. Fix the file until it builds. With VCDS alone, the first run also reads the channels of the car's units from the installation.
+Prints each resolved channel or why a channel/page was refused. Fix `dash.toml` until the build passes.
 
-**4. Flash the board.** Plug the board into USB, then:
+**4. Flash the ESP32-C3 board over USB:**
 
 ```sh
 cargo install espflash --locked   # once
 just fw-flash
 ```
 
-| when | run |
+| Situation | Command |
 |---|---|
-| several cars under `~/.vagcan/dash/` | `VAGCAN_DASH_VIN=<VIN> just fw-flash` |
-| the board's BLE does not start | `just fw-flash dash --no-default-features` |
-| no board found, or several | `ESP_PORT=/dev/cu.usbmodem1101 just fw-flash` |
+| Several cars under `~/.vagcan/dash/` | `VAGCAN_DASH_VIN=<VIN> just fw-flash` |
+| Board BLE fails to start (rev `v0.4`) | `just fw-flash dash --no-default-features` |
+| Multiple boards or auto-detect misses | `ESP_PORT=/dev/cu.usbmodem1101 just fw-flash` |
 
-**5. Set the brightness.** With the board powered, over BLE:
+**5. Configure brightness over BLE** (from Terminal.app on macOS):
 
 ```sh
 just dashcfg
 ```
 
-At the `dash>` prompt:
+At the `dash>` prompt (`save` persists across power cycles):
 
 ```
 set brightness 128
@@ -435,43 +453,53 @@ save
 q
 ```
 
-`save` keeps the setting after power-off. On macOS, run it from Terminal.app: it needs Bluetooth access.
-
-| `dashcfg`, in a clone | connects to |
+| Command | Connects to |
 |---|---|
-| `just dashcfg` | the board named `vagcan-dash` |
-| `just dashcfg <name>` | the board with that Bluetooth name |
-| `just dashcfg --help` | nothing; lists the commands you can type once connected |
+| `just dashcfg` | Board named `vagcan-dash` |
+| `just dashcfg <name>` | Board with that Bluetooth name |
+| `just dashcfg --help` | Prints available interactive commands without connecting |
 
 ## Where files are stored
 
-Everything is in `~/.vagcan/`. Nothing is written to the checkout.
+Everything lives under `~/.vagcan/`. Nothing is written into the repository checkout.
 
 ```
 ~/.vagcan/
-  config.toml           settings: current project, source, name language, fault text language, favourites
-  names.csv             your own channel names (vagcan dev glossary)
+  config.toml           settings: current project, source, name language, fault language, favourites
+  names.csv             custom channel names (vagcan dev glossary)
   rod/                  VCDS .rod files and fault text
-  vcds/                 the VCDS installation, one per machine, for every car
-    cache.sqlite          label rows, channels and scalings from VCDS, and its source (vagcan setup --list)
+  vcds/                 machine-wide VCDS store, shared across cars
+    cache.sqlite          label rows, channels, scalings, and source metadata (vagcan setup --list)
     names.json            measurement names
-    odx-ids.json          which VW channel id each name is for
+    odx-ids.json          VW channel id mapping
     rod-keys.json         recovered .rod section keys
-    registry.json         which installation the channels were read from, and what came of each unit
-  data/<project id>/    one ODIS project per platform, e.g. SK37X
-    cache.sqlite          channels, scalings, fault text, and its source (vagcan setup --list)
-    names-odis.json       measurement names, from ODIS
-    measurements/         scalings measured on a car, one file per part number
-  cars/<VIN>/           data about one car
-    car.json              mass, tyre, measured road load
-    units.json            the car's control units, as each said what it is
+    registry.json         source installation and per-unit status
+  data/<project id>/    one ODIS project per platform (e.g. SK37X)
+    cache.sqlite          channels, scalings, fault text, and source metadata
+    names-odis.json       measurement names from ODIS
+    measurements/         scalings measured on a car (one file per part number)
+  cars/<VIN>/           per-vehicle records
+    car.json              mass, tyre size, measured road load
+    units.json            identified control units
     measures/             saved acceleration runs
-  dash/<VIN>/           the dash for one car
-    dash.toml             pages and channels, written by hand
-    plan.json, plan.rs    the dash configuration the firmware is built from, written by vagcan dev dash build
-    editor/               what vagcan dev dash edit serves; its next run rebuilds it
+  dash/<VIN>/           per-vehicle dash configuration
+    dash.toml             pages, channels, alarms, and buttons
+    plan.json, plan.rs    generated firmware plan (vagcan dev dash build)
+    editor/               assets served by vagcan dev dash edit (rebuilt each run)
 ```
 
-- **Safe to delete:** `rod/`, `vcds/`, and everything in `data/<project id>/` except `measurements/`. `vagcan setup` rebuilds them.
-- **Another location:** `VAGCAN_HOME=/absolute/path` is used instead of `~/.vagcan`.
-- **Tests never use `~/.vagcan`.** A test build's is a temporary directory.
+- **Safe to delete**: `rod/`, `vcds/`, and everything in `data/<project id>/` except `measurements/` (`vagcan setup` rebuilds them).
+- **Custom location**: set `VAGCAN_HOME=/absolute/path` to override `~/.vagcan`.
+- **Tests**: test builds always use a temporary directory and never touch `~/.vagcan`.
+
+## Documentation
+
+| Document | Covers |
+|---|---|
+| [`docs/development.md`](docs/development.md) | Rust 2024 / WASM / ESP32-C3 setup, excluded crates, `just` recipes, CI checks, and AI agent / external GSD workflow |
+| [`docs/dash/hardware.md`](docs/dash/hardware.md) | Supported CAN adapters, dash BOM, 120 Ω termination removal, OBD-II / ESP32-C3 / SSD1322 wiring, rev `v0.4` BLE caveat, bench safety, and CAD |
+| [`docs/dash/dash-toml.md`](docs/dash/dash-toml.md) | Complete `dash.toml` schema: channels, pages, setpoints, alarms, status strip, buttons, and cruise-stalk controls |
+| [`docs/virtual-car.md`](docs/virtual-car.md) | `vagcan dev sim` profile format, virtual-car flags, and end-to-end testing |
+| [`docs/odis-project-mapping.md`](docs/odis-project-mapping.md) | Platform-to-ODIS project lookup table (VW, Audi, Škoda, SEAT) |
+| [`docs/media-checklist.md`](docs/media-checklist.md) | OLED previews, `just demos` pipeline, `MEDIA SLOT` map, EXIF stripping, and real-car demo swap-in workflow |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | System architecture, UDS/ISO-TP layering, data sources, crate map, and dash firmware invariants |
