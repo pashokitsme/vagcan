@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 milestone: v0.4
 current_phase: 1
 current_phase_name: Repository Archive & Selective Clutter Cleanup
-status: executing
-stopped_at: Completed 01-01-PLAN.md
-last_updated: "2026-12-04T15:15:37.668Z"
+status: verifying
+stopped_at: Completed 01-02-PLAN.md
+last_updated: "2026-12-04T15:20:23.468Z"
 last_activity: 2026-12-04
 last_activity_desc: Roadmap created (5 phases, 21 requirements mapped)
-state_head: 1082452aaf6f8f3d3867839a16d4244efd3f267d
+state_head: fb375dedb6c0e85ba03c4510e968ec9f358b1b84
 progress:
   total_phases: 5
   completed_phases: 0
   total_plans: 2
-  completed_plans: 1
+  completed_plans: 2
 ---
 
 # Project State
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 Phase: 1 of 5 (Repository Archive & Selective Clutter Cleanup)
 Plan: 2 of 2 in current phase
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-04 — Roadmap created (5 phases, 21 requirements mapped)
 
 Progress: [░░░░░░░░░░] 0%
@@ -57,6 +57,7 @@ Progress: [░░░░░░░░░░] 0%
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | Phase 01 P01 | 3min | 3 tasks | 146 files |
+| Phase 01 P02 | 3min | 3 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -71,6 +72,7 @@ Recent decisions affecting current work:
 - [Init]: Close laptop `safety::road_speed_kmh` (J2) and `units --identify` Mode-09 guard gaps with 0 B ESP32-C3 static-RAM delta, and add `just research-check` to CI.
 - [Init]: Record reproducible Charm VHS `.tape` → animated `.webp` demos on synthetic `vag-uds-sim` fixtures with env override for real-car swap-in.
 - [Phase 01]: Protected research/.archive/clb-crack/* in .gitignore before consolidating .archive/research/ and deleting retired specs/, tasks/, and .venv/
+- [Phase 01]: Archived research/dash/{layout-editor,probes} into research/.archive/, updated Cargo.toml and orphans.py, and removed ~2.3 GB of allowlisted local clutter by explicit paths
 
 ### Pending Todos
 
@@ -91,6 +93,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T15:15:19.547Z
-Stopped at: Completed 01-01-PLAN.md
+Last session: 2026-12-04T15:20:23.455Z
+Stopped at: Completed 01-02-PLAN.md
 Resume file: None
