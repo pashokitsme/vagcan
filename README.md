@@ -7,7 +7,9 @@
 Command-line diagnostics tool and ESP32-C3 OLED dash for VW, Audi, Škoda, and SEAT cars, written in Rust.
 Talks to the car over a plain slcan USB-CAN adapter (`MKS CANable V2.0 Pro`) or the repository's ESP32-C3 firmware over USB or BLE.
 
-<img src="docs/assets/demos/watch.webp" alt="vagcan watch live telemetry and Braille chart" width="760">
+<p align="center">
+  <img src="docs/assets/demos/watch.webp" alt="vagcan watch live telemetry and Braille chart" width="760">
+</p>
 
 ## Try it without a car
 
@@ -29,21 +31,23 @@ vagcan watch --device /dev/ttysNNN
 - **Independent offline data sources:** reads either a VW ODIS-Service project (default) or a Ross-Tech VCDS installation — one source per run, never mixed, cached in SQLite under `~/.vagcan/`.
 - **ESP32-C3 OLED dash:** standalone 256×64 SSD1322 display with multi-page layouts, setpoint deviation charts, alarm takeovers, cruise-stalk paging, stopwatch, browser layout editor (`dev dash edit`), and USB/BLE passthrough.
 
-<img src="docs/assets/demos/faults.webp" alt="vagcan faults grouped DTCs and freeze frames" width="760">
+<p align="center">
+  <img src="docs/assets/demos/faults.webp" alt="vagcan faults grouped DTCs and freeze frames" width="760"><br>
+  <em><code>vagcan faults</code>: grouped fault codes with text and decoded freeze frames.</em>
+</p>
 
-*`vagcan faults`: grouped fault codes with text and decoded freeze frames.*
-
-<img src="docs/assets/demos/measure.webp" alt="vagcan measure acceleration stopwatch" width="760">
-
-*`vagcan measure`: acceleration run timing (`ARMED` → `RUN` → `DONE`) from the car's speed signal.*
+<p align="center">
+  <img src="docs/assets/demos/measure.webp" alt="vagcan measure acceleration stopwatch" width="760"><br>
+  <em><code>vagcan measure</code>: acceleration run timing (<code>ARMED</code> → <code>RUN</code> → <code>DONE</code>) from the car's speed signal.</em>
+</p>
 
 <!-- MEDIA SLOT: measure-view-chart (see docs/media-checklist.md) -->
 
 <details>
 <summary>More CLI demos: info and units</summary>
 
-<p><img src="docs/assets/demos/info.webp" alt="vagcan info vehicle identity card" width="760"></p>
-<p><img src="docs/assets/demos/units.webp" alt="vagcan units control-unit table" width="760"></p>
+<p align="center"><img src="docs/assets/demos/info.webp" alt="vagcan info vehicle identity card" width="760"></p>
+<p align="center"><img src="docs/assets/demos/units.webp" alt="vagcan units control-unit table" width="760"></p>
 
 </details>
 
@@ -52,7 +56,7 @@ vagcan watch --device /dev/ttysNNN
 Standalone 256×64 OLED layouts — live values, setpoint deviation, boost chart, alarms, stopwatch, and USB-CAN adapter mode:
 
 | Drive values | Setpoint deviation | Boost chart |
-|---|---|---|
+|:---:|:---:|:---:|
 | ![4-cell drive page with status strip and fault badge](docs/assets/oled/values.png) | ![Temperatures and actual vs specified boost deviation](docs/assets/oled/deviation.png) | ![Boost pressure chart from road drive](docs/assets/oled/chart.png) |
 | **Alarm takeover** | **Stopwatch armed (`GO`)** | **`--slcan` adapter mode** |
 | ![Alarm takeover with inverted coolant cell](docs/assets/oled/alarm.png) | ![Stopwatch armed for 0-60 0-100 0-150 km/h](docs/assets/oled/stopwatch.png) | ![SLCAN adapter mode screen with bit rate and counters](docs/assets/oled/adapter.png) |
