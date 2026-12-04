@@ -247,8 +247,8 @@ fn scope_globals(mut command: clap::Command, globals: &[clap::Arg], path: &str) 
 enum Command {
 	/// Read an ODIS project or a VCDS installation, once. Offline; it touches no car.
 	///
-	/// Their data is somebody else's and cannot ship with this tool: this reads it from
-	/// your copy. With no path it asks which, and can download VCDS.
+	/// Imports offline data from a local ODIS project or VCDS installation into
+	/// `~/.vagcan/`. With no path it asks which, and can download VCDS.
 	///
 	/// An ODIS project lands in `~/.vagcan/data/<id>/`, one per platform, named as the
 	/// project names itself; an ODIS project can be deleted afterwards. A VCDS
@@ -426,9 +426,9 @@ enum Command {
 
 	/// Read the standard OBD-II sensors a control unit exposes.
 	///
-	/// These ride the legislated parameter set mirrored at `F400 + PID`, so
-	/// their conversions are public and need no reverse engineering — and five
-	/// of them were independently confirmed against this car.
+	/// These ride the legislated parameter set mirrored at `F400 + PID`: their
+	/// conversions follow the public SAE J1979 standard, and five of them were
+	/// independently confirmed against the reference car.
 	///
 	/// They are only converted on the emissions-related units ISO 15765-4
 	/// addresses (0x7E0..0x7E7), and only where the answer is the width SAE

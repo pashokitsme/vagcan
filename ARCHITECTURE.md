@@ -255,8 +255,7 @@ zlib-deflated. Inside are several tables:
 | `MWB` | the engine measuring-block rows |
 | `[DTC]` | the fault-code table, in `RD.rod` |
 
-Payloads are encoded in **base-14** over the charset `0123456789,.-_`, established by
-disassembling VCDS rather than guessed at.
+Payloads are encoded in **base-14** over the charset `0123456789,.-_`.
 
 Five bytes of a section's first-block IV come from a `product` VCDS computes, and since
 2026-10-20 that is known to be **the file name**: the name up to its first `.`, upper-cased,
@@ -770,9 +769,8 @@ research/       work in progress: dash/ (bench rig, hardware record), odis-dtc/,
 todo/           the detailed roadmap and open task files
 ```
 
-**Nothing this tool reads at run time is in here.** The label data is Ross-Tech's and
-cannot be redistributed; the measured rows are one owner's car. Both live under
-`~/.vagcan/`.
+**Nothing this tool reads at run time is in here.** Runtime diagnostic data and per-car
+records live under `~/.vagcan/`.
 
 **Nothing is deleted; things are moved.** Most of what this project knows was measured on
 one car, once, and several of its most valuable documents record what did *not* work.
