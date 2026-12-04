@@ -13,7 +13,7 @@ This milestone consolidates the `vagcan` repository around a clean archive layou
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [ ] **Phase 1: Repository Archive & Selective Clutter Cleanup** - Protect ignored Ross-Tech files, move archived research into `research/.archive/`, retire root `.archive/`, and strip allowlisted local clutter
-- [ ] **Phase 2: Multi-Runtime Agent Consolidation & Git Hygiene** - Establish canonical `AGENTS.md` + `.agents/skills/` with thin wrappers, align repo references and `skill-commands.py`, and prune stale git metadata safely
+- [x] **Phase 2: Multi-Runtime Agent Consolidation & Git Hygiene** - Establish canonical `AGENTS.md` + `.agents/skills/` with thin wrappers, align repo references and `skill-commands.py`, and prune stale git metadata safely
 - [ ] **Phase 3: Lossless `todo/` to GSD Migration & Retirement** - Migrate all 17 `todo/` files into `.planning/`, `ARCHITECTURE.md`, and `research/.archive/`, then delete `todo/` with zero broken links
 - [ ] **Phase 4: Vehicle-Safety Fixes & CI Hygiene** - Close the `road_speed_kmh` multi-byte and `units --identify` Mode-09 safety gaps, wire excluded research crates into `just research-check` and CI, and land high-leverage hygiene fixes
 - [ ] **Phase 5: Documentation Overhaul & Visual Demo Pipeline** - Author contributor/hardware/media docs, generate `dashsim --preview` OLED visuals and Charm VHS animated `.webp` demos on synthetic fixtures, and overhaul `README.md`
@@ -94,7 +94,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Repository Archive & Selective Clutter Cleanup | 2/2 | In Progress | - |
-| 2. Multi-Runtime Agent Consolidation & Git Hygiene | 3/3 | In Progress | - |
+| 2. Multi-Runtime Agent Consolidation & Git Hygiene | 3/3 | Complete | 2026-12-04 |
 | 3. Lossless `todo/` to GSD Migration & Retirement | 0/TBD | Not started | - |
 | 4. Vehicle-Safety Fixes & CI Hygiene | 0/TBD | Not started | - |
 | 5. Documentation Overhaul & Visual Demo Pipeline | 0/TBD | Not started | - |
