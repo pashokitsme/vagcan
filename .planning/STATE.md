@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
 milestone: v0.4
-current_phase: 5
-current_phase_name: Documentation Overhaul & Visual Demo Pipeline
-status: complete
+status: Awaiting next milestone
 stopped_at: Completed 05-03-PLAN.md
-last_updated: "2026-12-04T19:49:00.000Z"
+last_updated: "2026-12-04T20:04:23.602Z"
 last_activity: 2026-12-04
-last_activity_desc: Completed Plan 05-03 (DOCS-05; README.md overhauled with visuals, quickstart, Mermaid, OLED gallery, media slots, synced Roadmap; AGENTS.md & media-checklist aligned; full just check + skill-commands.py green)
-state_head: f9f6a4b25f0669137a6a2875d4ddc7fac1d61f1b
+last_activity_desc: Milestone v0.4 completed and archived
+state_head: 8d907b7935b9e5addcc2f9de04522b746effc5b7
 progress:
   total_phases: 5
   completed_phases: 5
   total_plans: 13
   completed_plans: 13
+current_phase: 5
+current_phase_name: Documentation Overhaul & Visual Demo Pipeline
 ---
 
 # Project State
@@ -27,12 +27,10 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 ## Current Position
 
-Phase: 5 of 5 (Documentation Overhaul & Visual Demo Pipeline)
-Plan: 3 of 3 complete in current phase
-Status: Complete — Phase 5 complete (`README.md` overhauled, links/AGNT-05 audited, full `just check` + `skill-commands.py` green)
-Last activity: 2026-12-04 — Completed Plan 05-03 (DOCS-05; README.md overhaul, AGENTS.md/media-checklist alignment, full verification green)
-
-Progress: [██████████] 100%
+Phase: Milestone v0.4 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-12-04 — Milestone v0.4 completed and archived
 
 ## Performance Metrics
 
@@ -121,3 +119,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 Last session: 2026-12-04T19:49:00.000Z
 Stopped at: Completed 05-03-PLAN.md
 Resume file: None
+
+## Operator Next Steps
+
+- Start the next milestone with /gsd-new-milestone

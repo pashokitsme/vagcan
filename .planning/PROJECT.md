@@ -18,37 +18,37 @@ Safe, read-only, data-driven VAG diagnostics and live telemetry that works on an
 - ✓ Virtual car simulator on Unix PTY (`vag-uds-sim`, `vagcan dev sim`) and golden `trycmd` e2e test suite (`just e2e`, `tests/e2e/`) — existing
 - ✓ ESP32-C3 + SSD1322 256×64 OLED dash firmware (`vag-dash-fw`, `vag-dash-core`, `vag-dash-render`) with values/chart/stopwatch pages, alarms, cruise-stalk/button input, fault count badge, USB/BLE UDS forwarding with board-side `Guard`, and `--slcan` adapter mode — existing
 - ✓ Browser-based dash layout editor backed by embedded WebAssembly renderer (`vagcan dev dash edit`, `vag-dash-wasm`) and BLE configurator (`dashcfg`, `vag-dash-ble`) — existing
+- ✓ Root `.archive/` eliminated, archived research consolidated under `research/.archive/` with `.gitignore` protection, `research/dash/{layout-editor,probes}` archived, `orphans.py` skips `.archive`, and ~2.3 GB of allowlisted local clutter removed while preserving `research/{dumps,captures,logs,vcds-data}/` — v0.4 (Phase 1)
+- ✓ Canonical `AGENTS.md` + `.agents/skills/` established with `CLAUDE.md`/`GEMINI.md` and `.claude/skills` symlinks, `skill-commands.py` non-empty check, centralized `## Scope & third-party data (MANDATORY)` policy with scattered disclaimers purged across 87 files, and git worktrees/branches/stashes cleaned to `master` — v0.4 (Phase 2)
+- ✓ All 17 `todo/` files migrated losslessly into `.planning/{DECISIONS,HARDWARE-CHECKPOINTS,BACKLOG}.md`, `ARCHITECTURE.md`, and `research/.archive/README.md`, with `todo/` deleted and zero dead `todo/` or legacy root `.archive/` links repo-wide — v0.4 (Phase 3)
+- ✓ Laptop `safety::road_speed_kmh` unified with `vag_uds_client::guard::road_speed` (0 B ESP32-C3 static-RAM delta), `units --identify` Mode-09 DIDs (`F802`/`F804`/`F80A`) guarded via `scan::scan_dids`, `--while-driving` hint restricted to `NotStationary::Moving(_)`, `just research-check` wired in `justfile` & CI, live-PID `datadir.rs` check, `just install` WASM enforcement, `bench.sh` TTY reflash prompt, and full `just check` green — v0.4 (Phase 4)
+- ✓ Complete documentation suite (`docs/development.md`, `docs/dash/hardware.md`, `docs/media-checklist.md`), 6 OLED preview PNGs (`docs/assets/oled/`), reproducible Charm VHS + `vag-uds-sim` → `img2webp` demo pipeline (`docs/demos/`, `just demos`, 5 animated `.webp` demos in `docs/assets/demos/`), and overhauled `README.md` — v0.4 (Phase 5)
 
 ### Active
 
-- [ ] Eliminate root `.archive/`: move `.archive/research/` into `research/.archive/`, fix broken archive artifacts, and delete retired `.archive/specs/` and `.archive/tasks/` (preserving active history/decisions in GSD `.planning/`)
-- [ ] Audit and clean `research/` and stray local clutter: separate active research from `research/.archive/`, remove stale `.superpowers/`, `.playwright-mcp/`, build caches (`target/`, `.venv/`, `.DS_Store`), while preserving `research/dumps/` and `research/captures/`
-- [ ] Migrate and retire `todo/`: audit all 17 files under `todo/`, transfer open tasks, hardware verification checkpoints, owner decisions, and parked items into GSD (`.planning/`), and remove `todo/` completely so GSD is the single source of truth
-- [ ] Consolidate agent instructions and clean git state: make `AGENTS.md` + `.agents/` canonical (fixing broken `.Codex` bulk-rename artifacts), make `CLAUDE.md`/`GEMINI.md` thin wrappers/symlinks, update repo references, document GSD installation in dev-setup docs (without vendoring GSD in `.agents/`), prune stale worktrees and merged/agent branches, and triage the 2 old stashes
-- [ ] Fix critical safety, CI, and codebase-hygiene gaps surfaced by the audit: unify laptop `safety::road_speed_kmh` with `vag_uds_client::guard::road_speed` (J2 multi-byte bug), move `units --identify` Mode-09 DIDs (`F802`, `F804`, `F80A`) under `scan::Guard`, fix drifted witness docs, register `research/measure/roles-sweep` in `Cargo.toml` exclude + add research check recipe, and resolve high-priority `CONCERNS.md` items
-- [ ] Overhaul `README.md` and `docs/` with visual demos: make `README.md` welcoming and current, add a clear developer setup guide (including GSD), design media placement and a capture checklist for hardware photos/OLED video/UI screenshots, and author reproducible Charm VHS `.tape` terminal demos (`watch`, `faults`, `units`, `info`, `measure`) running on `vag-uds-sim` with a clean path to swap in real-car captures
+See [`.planning/BACKLOG.md`](BACKLOG.md) and [`.planning/HARDWARE-CHECKPOINTS.md`](HARDWARE-CHECKPOINTS.md) for the next milestone candidates (physical car verification, real hardware photos/videos swap-in, 29-bit CAN / newer-car support, `esp-hal` 1.x migration, `dash/21` & `dash/23`).
 
 ### Out of Scope
 
 - Any UDS write services (coding, adaptation writes, clearing DTCs, flashing) — strict read-only allowlist (`0x10`, `0x19`, `0x22`, `0x3E`) is mandatory and permanent
 - Hardcoding vehicle-specific DIDs, scalings, unit names, or part numbers in Rust code — all vehicle data must live under `~/.vagcan/`
-- Installing/vendoring `@opengsd/gsd-core` inside `.agents/` — keep GSD external and document installation in dev-setup docs instead
-- Deleting `research/dumps/` (~2.1 GB) or `research/captures/` — valuable local RE data explicitly preserved
-- Major new vehicle-protocol/firmware rewrites (29-bit CAN addressing overhaul, `esp-hal` 1.x / `esp-radio` migration, flash stopwatch run storage, strip wattage calculation) — captured in GSD backlog/future milestones rather than mixed into this repository cleanup, safety-fix, and documentation milestone
+- Installing/vendoring `@opengsd/gsd-core` inside `.agents/` — keep GSD external and documented in `docs/development.md`
+- Deleting `research/dumps/`, `research/captures/`, `research/logs/`, or `research/vcds-data/` — local research data preserved on disk
+- Resurrecting `USAGE.md` or running `just demos` in CI
 
 ## Context
 
-- **Repository history:** Developed extensively with Claude prior to this GSD onboarding. The codebase consists of 16 workspace crates (`crates/{uds,data,dash,cli}/`) plus 2 primary excluded crates (`crates/dash/vag-dash-fw`, `research/dash/host`) and several offline research crates.
-- **Codebase map:** Full brownfield analysis lives in `.planning/codebase/` (`STACK.md`, `INTEGRATIONS.md`, `ARCHITECTURE.md`, `STRUCTURE.md`, `CONVENTIONS.md`, `TESTING.md`, `CONCERNS.md`), mapped on 2026-12-04 at commit `05e10a9e`.
-- **Reference hardware:** Škoda Octavia III FL (2017, MQB, 1.8 TFSI, DQ200, VIN `XW8AD4NE9JH008917`), MKS CANable V2.0 Pro, ESP32-C3 SuperMini + SN65HVD230 + 3.12" 256×64 SSD1322 OLED.
-- **Working environment:** macOS Apple Silicon (M4), Rust Edition 2024, `just` task runner. All work in this session runs in the main git worktree (no separate worktree branches unless explicitly requested).
+- **Repository structure:** 16 workspace crates (`crates/{uds,data,dash,cli}/`) plus 4 excluded crates (`crates/dash/vag-dash-fw`, `research/dash/host`, `research/measure/roles-sweep`, `research/odis-dtc/dump`) and archived research under `research/.archive/`.
+- **Codebase map:** `.planning/codebase/` (`STACK.md`, `INTEGRATIONS.md`, `ARCHITECTURE.md`, `STRUCTURE.md`, `CONVENTIONS.md`, `TESTING.md`, `CONCERNS.md`), mapped 2026-12-04.
+- **Planning & tracking:** `.planning/{DECISIONS,HARDWARE-CHECKPOINTS,BACKLOG,MILESTONES,RETROSPECTIVE}.md` and `.planning/milestones/v0.4-*`.
+- **Working environment:** macOS Apple Silicon (M4), Rust Edition 2024, `just`, Charm VHS `0.12.1` + `img2webp`.
 
 ## Constraints
 
 - **Safety (Mandatory):** Never add write UDS services; keep allowlist strictly `0x10`, `0x19`, `0x22`, `0x3E`; guard every sweep with stationary checks, `anomaly::Monitor`, and cable-only enforcement; keep transmitting bench firmware behind `--features bench`.
 - **No car-specific data in code (Mandatory):** Everything read at runtime comes from `~/.vagcan/`, never relative checkout paths or hardcoded vehicle tables.
 - **Independent diagnostic sources (Mandatory):** ODIS and VCDS are independent sources — one source per run, never mixed, tested independently.
-- **CLI Output & Formatting (Mandatory):** Follow `rustc`/`cargo`/`git`/`gh` output shapes using `vag_cli_core::marks`; format with `rustfmt` (`hard_tabs = true`, `tab_spaces = 2`, `max_width = 150`, edition 2024); pass `just check` (including excluded crates `vag-dash-fw`, `research/dash/host`, and `just fw-ram`) before pushing.
+- **CLI Output & Formatting (Mandatory):** Follow `rustc`/`cargo`/`git`/`gh` output shapes using `vag_cli_core::marks`; format with `rustfmt` (`hard_tabs = true`, `tab_spaces = 2`, `max_width = 150`, edition 2024); pass all 10 recipes of `just check` before pushing.
 - **Firmware RAM Budget:** Any change touching `vag-dash-fw` or linked `no_std` crates must report static-RAM delta via `just fw-ram` (`ram-budget.sh`); growth > 1 KB requires justification.
 - **Git & Commits:** Conventional Commits with impersonal subjects and `Assisted-By:` trailer (never `Co-Authored-By:`). Work directly in the main worktree.
 
@@ -56,30 +56,18 @@ Safe, read-only, data-driven VAG diagnostics and live telemetry that works on an
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| Eliminate root `.archive/`; move `.archive/research/` → `research/.archive/` and delete `.archive/specs/` + `.archive/tasks/` | Keeps archived RE evidence next to active research while removing redundant root clutter; full history remains in git | — Pending |
-| Migrate `todo/` into `.planning/` (GSD) and delete `todo/` completely | Single source of truth for roadmap, open tasks, decisions, and hardware verification checkpoints | — Pending |
-| Consolidate on `AGENTS.md` + `.agents/` as canonical agent instructions (with `CLAUDE.md`/`GEMINI.md` as thin wrappers/symlinks) | Fixes broken `Claude → Codex` auto-replace artifacts and eliminates 123-ref drift across runtimes | — Pending |
-| Document GSD setup in dev-setup docs rather than installing GSD into `.agents/` | Avoids vendoring ~100+ upstream framework files while keeping contributor onboarding clear | — Pending |
-| Preserve `research/dumps/` and `research/captures/`, clean only build caches & stale `.superpowers/`/`.playwright-mcp/` | Reclaims clutter safely without losing irreplaceable RE dumps or vehicle captures | — Pending |
-| Use Charm VHS (`.tape` → GIF/MP4) against `vag-uds-sim` for initial CLI demos, with easy swap to real-car data | Reproducible, crisp terminal demos immediately without waiting for car access; ready to upgrade with real captures | — Pending |
-| Include critical safety & CI fixes from `CONCERNS.md` in this milestone | Closes real safety gaps (`safety.rs` multi-byte speed decode, unguarded `F802`/`F804`/`F80A`) alongside the cleanup | — Pending |
+| Eliminate root `.archive/`; move `.archive/research/` → `research/.archive/` and delete `.archive/specs/` + `.archive/tasks/` | Keeps archived research next to active research while removing redundant root clutter; full history remains in git | ✓ Good |
+| Migrate `todo/` into `.planning/` (GSD) and delete `todo/` completely without bulk-copying shipped specs | Single source of truth for roadmap, open tasks, decisions, and hardware verification checkpoints with zero dead links | ✓ Good |
+| Consolidate on `AGENTS.md` + `.agents/skills/` with relative symlinks for `CLAUDE.md`, `GEMINI.md`, and `.claude/skills` | Fixes `.Codex` corruption and guarantees single-file truth across runtimes | ✓ Good |
+| Centralize third-party/proprietary scope boundary exclusively in `AGENTS.md` and purge scattered disclaimers repo-wide (`AGNT-05`) | Keeps code, comments, and research notes purely technical across 87 cleaned files | ✓ Good |
+| Document `@opengsd/gsd-core` externally in `docs/development.md` rather than vendoring in `.agents/` | Avoids vendoring upstream framework files while giving clear onboarding steps | ✓ Good |
+| Preserve `research/{dumps,captures,logs,vcds-data}/`, remove only allowlisted clutter without `git clean -X` | Reclaimed ~2.3 GB safely without touching local data corpora | ✓ Good |
+| Use Charm VHS + `vag-uds-sim` → `img2webp` animated `.webp` demos on 100% synthetic fixtures (`just demos`) with env overrides | Reproducible, crisp 1.91 MB visual showcase today with drop-in real-car swap path | ✓ Good |
+| Unify laptop `road_speed_kmh` with `guard::road_speed`, guard Mode-09 DIDs via second `scan_dids`, and add `just research-check` to CI | Closed both laptop safety gaps with 0 B ESP32-C3 static-RAM delta and brought all 10 `just check` recipes green | ✓ Good |
 
 ## Evolution
 
 This document evolves at phase transitions and milestone boundaries.
 
-**After each phase transition** (via `/gsd-transition`):
-1. Requirements invalidated? → Move to Out of Scope with reason
-2. Requirements validated? → Move to Validated with phase reference
-3. New requirements emerged? → Add to Active
-4. Decisions to log? → Add to Key Decisions
-5. "What This Is" still accurate? → Update if drifted
-
-**After each milestone** (via `/gsd-complete-milestone`):
-1. Full review of all sections
-2. Core Value check — still the right priority?
-3. Audit Out of Scope — reasons still valid?
-4. Update Context with current state
-
 ---
-*Last updated: 2026-12-04 after initialization*
+*Last updated: 2026-12-04 after v0.4 milestone completion*
