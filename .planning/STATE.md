@@ -94,13 +94,13 @@ Recent decisions affecting current work:
 - [Phase 03]: Cleaned all 192 todo/ and legacy root-archive comment references across 80 Rust files in crates/** strictly via comment-only edits and passed full repo-wide zero-hit, D-04, rustfmt, no_std, fw-check, unit test, e2e, and skill-commands.py verification
 - [Phase 04]: Unified laptop `safety::road_speed_kmh` with `vag_uds_client::guard::road_speed` (exact 4-byte PDU framing, 0 B ESP32-C3 static-RAM delta), routed `units --identify` Mode-09 DIDs (`F802`/`F804`/`F80A`) through a second `scan::scan_dids` sharing `&mut guard` + `guard.confirm` while keeping `stats.asked == 256`, gated `--while-driving` hint strictly to `NotStationary::Moving(_)`, aligned witness docs in `scan.rs` and `AGENTS.md`, and repaired `tests/levels.rs:527`
 - [Phase 04]: Excluded `research/measure/roles-sweep` in root `Cargo.toml`, wired explicit `just research-check` (`roles-sweep` + `odis-dtc/dump`) into `just fmt`, `just check`, and `.github/workflows/ci.yml` (`research` job), enforced `VAGCAN_DASH_WASM_REQUIRED=1` in `just install`, added `libc::kill(pid, 0)` live-PID skipping in `datadir::remove_stale_copies`, added TTY-guarded `[d]ash / [s]lcan / [N]o` reflash prompt in `research/dash/bench.sh`, and verified all 10 `just check` recipes (0 B `fw-ram` delta) + `skill-commands.py` 100% green
-- [Phase 05]: Rendered 6 curated 1032x264 OLED previews via `just dashsim --preview` into `docs/assets/oled/` and authored `docs/media-checklist.md`, `docs/development.md` (with external `npx -y @opengsd/gsd-core@latest` install), and `docs/dash/hardware.md` (DOCS-01, DOCS-02, DOCS-03)
+- [Phase 05]: Rendered 6 curated 1032x264 OLED previews via `just dashsim --preview` into `docs/assets/oled/` and authored `docs/media-checklist.md`, `docs/development.md` (with external `bunx -y @opengsd/gsd-core@latest` install), and `docs/dash/hardware.md` (DOCS-01, DOCS-02, DOCS-03)
 - [Phase 05]: Installed Charm VHS 0.12.1 (`ttyd 1.7.7`), built 100% synthetic `docs/demos/` pipeline (`car.toml`, schema v6 `mkfixture.py`, `common.tape`, 5 tapes, `run-demos.sh` using VHS composited MP4 -> `ffmpeg` -> `img2webp -q 75 -m 4`), wired local-only `just demos`, and rendered all 5 verified animated `.webp` demos into `docs/assets/demos/` (1.91 MB total; DOCS-04)
 - [Phase 05]: Overhauled `README.md` with hero `watch.webp`, 30s `vagcan dev sim` quickstart, Mermaid `flowchart LR` architecture overview, inline + `<details>` CLI demos, 6-image OLED gallery, 5 `MEDIA SLOT` anchors, dated `2026-12-04` Roadmap, and full `docs/` links; aligned `AGENTS.md` and `docs/media-checklist.md`; verified 0 broken links/policy/VIN leaks and all 10 `just check` recipes + `skill-commands.py` 100% green (DOCS-05)
 
 ### Pending Todos
 
-None yet.
+- [2026-12-04] [docs] Replace synthetic SIM demos with real-car captures and fill missing media slots — [todo file](.planning/todos/pending/2026-12-05-replace-synthetic-sim-demos-with-real-car-captures-and-fill.md)
 
 ### Blockers/Concerns
 
