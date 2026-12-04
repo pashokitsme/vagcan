@@ -11,7 +11,7 @@ Show
 
 Type "vagcan measure --quiet --marks 0-60,0-100"
 Enter
-Wait+Screen@15s /DONE/
+Wait+Screen@18s /DONE/
 Sleep 2.5s
 Type "q"
 Sleep 600ms

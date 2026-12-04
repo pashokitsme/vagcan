@@ -14,6 +14,6 @@ Enter
 Wait+Screen@10s /Engine speed/
 Sleep 400ms
 Type "g"
-Sleep 9.5s
+Sleep 11s
 Type "q"
 Sleep 600ms
