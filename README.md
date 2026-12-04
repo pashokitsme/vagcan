@@ -11,7 +11,7 @@ Talks to the car over a plain slcan USB-CAN adapter (`MKS CANable V2.0 Pro`) or 
 
 *Recorded against the built-in virtual car (`vagcan dev sim`).*
 
-### Try it in 30 seconds (no car or adapter needed)
+## Try it without a car
 
 Start the built-in virtual car on a pseudo-terminal in one shell, then run any command against the printed port in another (see [`docs/virtual-car.md`](docs/virtual-car.md)):
 
