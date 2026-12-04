@@ -11,12 +11,12 @@
     {
       "number": "2",
       "name": "Multi-Runtime Agent Consolidation & Git Hygiene",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "number": "3",
       "name": "Lossless `todo/` to GSD Migration & Retirement",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "number": "4",
@@ -32,7 +32,7 @@
   "next": {
     "command": "/gsd-progress --next",
     "label": "Advance to the next step",
-    "reason": "Phase 2 of 5 · executing"
+    "reason": "Phase 3 of 5 · executing"
   },
-  "updated_at": "2026-12-04T16:07:12.813Z"
+  "updated_at": "2026-12-04T17:22:24.492Z"
 }

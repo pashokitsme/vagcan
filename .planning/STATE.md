@@ -4,16 +4,16 @@ milestone: v0.4
 current_phase: 3
 current_phase_name: Lossless todo/ to GSD Migration & Retirement
 status: executing
-stopped_at: Completed 03-01-PLAN.md
-last_updated: "2026-12-04T17:12:30.000Z"
+stopped_at: Completed 03-02-PLAN.md
+last_updated: "2026-12-04T17:22:25.058Z"
 last_activity: 2026-12-04
-last_activity_desc: Completed Plan 03-01 (GSD-01..03 extracted losslessly into .planning/, ARCHITECTURE.md, and research/.archive/README.md)
-state_head: 8b12e6ea72c413c187506f87e6920fe5aa986d32
+last_activity_desc: Completed Plan 03-02 (retired todo/, aligned AGENTS.md, README.md, cleanup/SKILL.md, and 44 research/** files)
+state_head: 76e3ab8b37b49421b3af468967d748134d756602
 progress:
   total_phases: 5
   completed_phases: 2
   total_plans: 8
-  completed_plans: 6
+  completed_plans: 7
 ---
 
 # Project State
@@ -28,18 +28,18 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 3 of 5 (Lossless `todo/` to GSD Migration & Retirement)
-Plan: 1 of 3 complete in current phase
-Status: Executing — Plan 03-01 complete, ready for Plan 03-02 (`todo/` deletion and doc/research link sweep)
-Last activity: 2026-12-04 — Completed Plan 03-01 (`GSD-01`, `GSD-02`, `GSD-03`)
+Plan: 2 of 3 complete in current phase
+Status: Executing — Plan 03-02 complete, ready for Plan 03-03 (`crates/**` Rust comment link sweep)
+Last activity: 2026-12-04 — Completed Plan 03-02 (`todo/` deletion and doc/skill/research link sweep)
 
-Progress: [███████░░░] 75%
+Progress: [█████████░] 88%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 6
-- Average duration: 5.8 min
-- Total execution time: 0.6 hours
+- Total plans completed: 7
+- Average duration: 6.0 min
+- Total execution time: 0.7 hours
 
 **By Phase:**
 
@@ -47,10 +47,10 @@ Progress: [███████░░░] 75%
 |-------|-------|-------|----------|
 | 01 | 2/2 | 6 min | 3 min |
 | 02 | 3/3 | 21 min | 7 min |
-| 03 | 1/3 | 8 min | 8 min |
+| 03 | 2/3 | 15 min | 7.5 min |
 
 **Recent Trend:**
-- Last 5 plans: 3min, 8min, 11min, 2min, 8min
+- Last 5 plans: 8min, 11min, 2min, 8min, 7min
 - Trend: steady
 
 *Updated after each plan completion*
@@ -64,6 +64,7 @@ Progress: [███████░░░] 75%
 | Phase 02 P02 | 11min | 3 tasks | 36 files |
 | Phase 02 P03 | 2min | 3 tasks | 1 files |
 | Phase 03 P01 | 8min | 3 tasks | 5 files |
+| Phase 03 P02 | 7min | 3 tasks | 64 files |
 
 ## Accumulated Context
 
@@ -83,6 +84,7 @@ Recent decisions affecting current work:
 - [Phase 02]: Purged scattered policy/redistribution/interop disclaimers across 36 files (AGNT-05) while keeping centralized scope rule exclusively in AGENTS.md; logged pre-existing levels.rs:527 failure to deferred-items.md
 - [Phase 02]: Pruned 3 dead worktrees, cherry-picked 2e50a331 (§6c) onto master with updated research/.archive/ path, deleted 63 stale local branches leaving only master, and dropped both obsolete stashes
 - [Phase 03]: Extracted all 40 verbatim owner decisions + 14 task-embedded decisions into .planning/DECISIONS.md, folded permanent dash invariants into ARCHITECTURE.md, consolidated 36 hardware checkpoints into .planning/HARDWARE-CHECKPOINTS.md, captured backlog into .planning/BACKLOG.md, and merged negative results + command history into research/.archive/README.md (leaving todo/ intact for Plan 03-02)
+- [Phase 03]: Retired all 17 todo/ files via git rm -r todo and aligned AGENTS.md, README.md, .agents/skills/cleanup/SKILL.md, and all 44 research/** files to .planning/ and research/.archive/ while keeping research/dash/host/target/ absent
 
 ### Pending Todos
 
@@ -102,6 +104,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T17:12:30.000Z
-Stopped at: Completed 03-01-PLAN.md
+Last session: 2026-12-04T17:22:24.998Z
+Stopped at: Completed 03-02-PLAN.md
 Resume file: None
