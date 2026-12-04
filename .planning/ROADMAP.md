@@ -45,12 +45,12 @@ Plans:
   3. `python3 research/tools/skill-commands.py` scans `.agents/skills/*/SKILL.md` with a non-empty match assertion (failing loudly if 0 files match) and passes against `vagcan`, and stale `CLAUDE.md`/`.claude/` references across `justfile`, CI, `ram-budget.sh`, `ARCHITECTURE.md`, `docs/`, and `crates/` comments are updated.
   4. `git worktree list` reports zero prunable worktrees, the 42 merged `worktree-agent-*` branches and verified squash-merged PR branches are deleted, and both unmerged branches (`feat/rod-shifted-poc`, `fix/vcds-file-ladder`) and old stashes (`stash@{0}`, `stash@{1}`) have explicit owner-verified dispositions.
   5. Scattered refusal language, "clean-room interop", "legal / policy" caveats, "no proprietary data" fixture notes, and "may not be redistributed" / "no reverse engineering" disclaimers are removed across `crates/**`, `setup.sh`, `.gitignore`, `ARCHITECTURE.md`, `research/new-cars/`, and `research/.archive/`, with all tests passing and scope boundaries centralized exclusively in `AGENTS.md`.
-**Plans**: 2/3 plans executed
+**Plans**: 3/3 plans executed
 
 Plans:
 - [x] 02-01-PLAN.md — Rebuild canonical `AGENTS.md` and `.agents/skills/` with `CLAUDE.md`/`GEMINI.md`/`.claude/skills` symlinks, `.gitignore` rules, `skill-commands.py` assertion, and tracked reference alignment
 - [x] 02-02-PLAN.md — Purge scattered refusal, interop, legal/policy, proprietary-fixture, and redistribution disclaimers repo-wide (`AGNT-05`) while keeping centralized policy in `AGENTS.md` and all tests passing
-- [ ] 02-03-PLAN.md — Prune 3 prunable worktrees, cherry-pick `2e50a331` (`fix/vcds-file-ladder`) onto `master`, delete all 63 stale local branches leaving only `master`, and drop obsolete stashes
+- [x] 02-03-PLAN.md — Prune 3 prunable worktrees, cherry-pick `2e50a331` (`fix/vcds-file-ladder`) onto `master`, delete all 63 stale local branches leaving only `master`, and drop obsolete stashes
 
 ### Phase 3: Lossless `todo/` to GSD Migration & Retirement
 **Goal**: Every owner decision, unverified hardware checkpoint, open task, and historical design record from `todo/` resides in its canonical `.planning/`, `ARCHITECTURE.md`, or `research/.archive/` destination, and `todo/` is completely deleted with zero dead links.
@@ -94,7 +94,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Repository Archive & Selective Clutter Cleanup | 2/2 | In Progress | - |
-| 2. Multi-Runtime Agent Consolidation & Git Hygiene | 2/3 | In Progress | - |
+| 2. Multi-Runtime Agent Consolidation & Git Hygiene | 3/3 | In Progress | - |
 | 3. Lossless `todo/` to GSD Migration & Retirement | 0/TBD | Not started | - |
 | 4. Vehicle-Safety Fixes & CI Hygiene | 0/TBD | Not started | - |
 | 5. Documentation Overhaul & Visual Demo Pipeline | 0/TBD | Not started | - |

@@ -19,7 +19,7 @@ Requirements for the repository consolidation, GSD migration, vehicle-safety/CI 
 - [x] **AGNT-01**: Canonical `AGENTS.md` is rebuilt cleanly from tracked `CLAUDE.md` with zero `.Codex`/`Codex Fable` bulk-rename corruption and updated project structure/workflow rules pointing to `.planning/` and `research/.archive/`
 - [x] **AGNT-02**: `CLAUDE.md` and `GEMINI.md` act as thin wrappers (`@./AGENTS.md` or verified symlinks) deferring to canonical `AGENTS.md`; `.agents/skills/` (`cleanup`, `use-vagcan`) is canonical with `.claude/skills -> ../.agents/skills`, `.claude/settings.json` (`PostToolUse` `rustfmt --edition 2024`) remains tracked and working, and `.gitignore` matches symlink/file rules cleanly (`!.claude/skills`, `.agents/*`, `!.agents/skills/`)
 - [x] **AGNT-03**: `research/tools/skill-commands.py` scans `.agents/skills/*/SKILL.md` with a non-empty match assertion (failing loudly if 0 files match), and tracked `CLAUDE.md`/`.claude/` references across `justfile`, `.github/workflows/ci.yml`, `ram-budget.sh`, `ARCHITECTURE.md`, `docs/`, and `crates/` comments are updated to canonical paths
-- [ ] **AGNT-04**: Git metadata is cleaned in the main worktree: 3 prunable worktrees are pruned, 42 merged `worktree-agent-*` branches and verified squash-merged PR branches are deleted, the 2 genuinely unmerged branches (`feat/rod-shifted-poc`, `fix/vcds-file-ladder`) are inspected with the owner to decide keep vs archive/delete, and the 2 old stashes (`stash@{0}`, `stash@{1}`) are inspected (`git stash show -p`) and triaged
+- [x] **AGNT-04**: Git metadata is cleaned in the main worktree: 3 prunable worktrees are pruned, 42 merged `worktree-agent-*` branches and verified squash-merged PR branches are deleted, the 2 genuinely unmerged branches (`feat/rod-shifted-poc`, `fix/vcds-file-ladder`) are inspected with the owner to decide keep vs archive/delete, and the 2 old stashes (`stash@{0}`, `stash@{1}`) are inspected (`git stash show -p`) and triaged
 - [x] **AGNT-05**: Centralized scope boundary & refusal-clutter purge: proprietary vendor data / non-redistribution / out-of-scope reverse-engineering rules live in **one** concise section of canonical `AGENTS.md` (`## Scope & third-party data (MANDATORY)`), and all scattered refusal language, "clean-room interop", "legal / policy" caveats, "not proprietary data", "may not be redistributed", and "no reverse engineering" disclaimers are removed across `crates/**`, `setup.sh`, `.gitignore`, `research/vcds-registry/.gitignore`, `ARCHITECTURE.md`, `research/new-cars/`, and `research/.archive/` (preserving technical facts and passing all CLI/unit tests)
 
 ### Lossless `todo/` → GSD Migration (`GSD`)
@@ -94,7 +94,7 @@ Which phases cover which requirements. Populated during roadmap creation.
 | AGNT-01 | Phase 2 | Complete |
 | AGNT-02 | Phase 2 | Complete |
 | AGNT-03 | Phase 2 | Complete |
-| AGNT-04 | Phase 2 | Pending |
+| AGNT-04 | Phase 2 | Complete |
 | AGNT-05 | Phase 2 | Complete |
 | GSD-01 | Phase 3 | Pending |
 | GSD-02 | Phase 3 | Pending |
