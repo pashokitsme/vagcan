@@ -558,7 +558,7 @@ bytes, `8B`, a type tag and a 4-byte little-endian value — tag `0B` an integer
 an enum text in `UStringData`. That layout is read off the bytes, not from any document; it is
 checked by what it yields: the gateway comes out as `0x710 → 0x77A`, and every pair seen on the
 reference car's own bus (`0x70C/776`, `0x70E/778`, `0x714/77E`, `0x715/77F`, `0x74A/7B4`,
-`0x74B/7B5`, `0x773/7DD`, `.archive/research/car/other-ecus.md` §1) is in the result. The scripts
+`0x74B/7B5`, `0x773/7DD`, `research/.archive/car/other-ecus.md` §1) is in the result. The scripts
 live in the session scratchpad and are not committed.
 
 *Result.* All 54 base variants in the project carry a UDS id pair (two of them — brake `0x7E4`,
@@ -891,6 +891,6 @@ marked as such, or from ODIS's comparam specification (measured here).
 
 - [`code.md`](code.md) §1, §2, §4, §5, §8, §9 (and its summary rows A1–A6, B4, D1, D2, E1, F3, H1, J1) — the code side
 - [`labels.md`](labels.md) — the label data; `AGENTS.md` (safety, data rules, tech stack); `ARCHITECTURE.md` ("The USB cable")
-- `.archive/research/car/other-ecus.md` §1, §3 — the reference car's bus and gateway list
+- `research/.archive/car/other-ecus.md` §1, §3 — the reference car's bus and gateway list
 - `research/dash/can-bring-up.md` §4.3, §5, §5.1 — the board's hardware and the `0x17F00010` storm
 - Code, in `crates/`: `uds/vag-uds-transport/src/frame.rs`; `uds/vag-uds-can/src/{backend,slcan,isotp,filter}.rs`; `uds/vag-uds-client/src/{address,gateway,faultcount,uds_async}.rs`; `cli/vag-cli-core/src/{device,units}.rs`, `cli/vag-cli-core/src/bus/mod.rs`; `cli/vag-cli-diag/src/{faults,safety}.rs`; `data/vag-data-labels/src/odis/hash.rs`; `dash/vag-dash-fw/src/bin/dash.rs`, `dash/vag-dash-fw/ram-budget.sh`

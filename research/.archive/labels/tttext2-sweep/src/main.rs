@@ -1,6 +1,6 @@
 //! `TTTEXT2.ROD` — the 60-anchor, full-space key sweep, with a log.
 //!
-//! `.archive/research/labels/tttext2.md` §4.2 prescribes it: the file is *shifted* (a
+//! `research/.archive/labels/tttext2.md` §4.2 prescribes it: the file is *shifted* (a
 //! per-file XOR over the first-block IV, §3.3), so deflate byte 0 — the
 //! searcher's anchor — is destroyed, the multiplicative reduction of `iv[3..8]`
 //! is invalid, and the only route is every legal anchor against the full 2⁴⁰

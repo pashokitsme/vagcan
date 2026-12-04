@@ -80,7 +80,7 @@ text. This unlocks the modern (MQB) measurement/DTC/adaptation definitions the
    (e.g. "Engine Speed", "RPM", "Coolant Temperature", ranges).
 
 ## Deliverable
-Write findings + any working decoder to this `.archive/research/clb-crack/` directory:
+Write findings + any working decoder to this `research/.archive/clb-crack/` directory:
 - `FINDINGS.md` — what the format is, the algorithm/key, how confident, what's left.
 - `decoder.py` (or note why not achievable) + a couple of decoded sample outputs.
 Do NOT modify the `crates/` production code. This is research only.

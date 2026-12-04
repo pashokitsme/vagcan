@@ -7,7 +7,7 @@ text in there. Every number below was measured, and the commands that produced i
 in §8. The loader this established is `crates/data/vag-data-labels/src/odis/loaders/dtc.rs`;
 the walk is `Project::faults` in `odis/mod.rs`.
 
-Read `.archive/research/labels/odis-format.md` §1 and §3 first — the pools, the
+Read `research/.archive/labels/odis-format.md` §1 and §3 first — the pools, the
 positional stream, and the four ways the community reference misreads it. Nothing here
 was transcribed from that reference; the field order was read off the bytes.
 
@@ -59,7 +59,7 @@ its own table of ~500 codes and there are 402 of them. Shared-data (`.sd`) pools
 tables too — `BL_BCM.sd` is where the body control module's codes are — which is why a
 variant's table is reached through its layer's index rather than by scanning its own pool.
 
-(`todo/README.md` used to say 329,268 `DTC_*` objects. That was a count of names in the
+(An earlier roadmap note used to say 329,268 `DTC_*` objects. That was a count of names in the
 ASCII pool; the object count is 291,346. Both are the same data.)
 
 ---
@@ -95,7 +95,7 @@ What varies across all 291,346, and what does not:
   7: 88, 8: 2, 9: 519}`. It is the fault *priority* VW's tools show: the reference car's
   brake fault 297 is level 2 and VCDS printed `Приоритет неисправности: 2` for it; the
   body control module's fault 531 is level 6 and the extended-data record the unit
-  returned for it opens `06` (`.archive/research/car/whole-car-survey.md` §2.3). Recorded
+  returned for it opens `06` (`research/.archive/car/whole-car-survey.md` §2.3). Recorded
   in the cache as `level`, not interpreted — two agreements are evidence, not a decoder.
 - **The flag at `1a` is 0 on every object.**
 - **The text id at `1b` equals the display code on 291,290 objects.** The 56 that differ:
@@ -277,7 +277,7 @@ so it does not pretend to.
 ## 7. `faults --from` on the reference car, before and after
 
 > **2026-09-28:** `faults --from` and `dev survey` were removed with
-> `feat/units-without-survey` (`.archive/tasks/done/label-lookup/03`). The two runs below cannot be repeated
+> `feat/units-without-survey` (PR #18, retired to git history). The two runs below cannot be repeated
 > by that command; the recorded results stand as recorded, and `reference-survey.py` and
 > `reference-survey.jsonl` are kept as their record.
 

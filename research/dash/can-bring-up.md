@@ -11,7 +11,7 @@ hub, which nobody has checked yet.
 **State, 2026-09-13, the bench.** **The board is an adapter, proven on the bench.** The
 `slcan` image speaks slcan on the USB console and `vagcan --device` drives it like the
 CANable (§9) — the exclusive adapter mode, mode 2, of
-`todo/dash/14-one-bus-three-clients.md`. §9.4: frames cross the pair whole in both
+`ARCHITECTURE.md` ("The dash" — one-bus scheduler design). §9.4: frames cross the pair whole in both
 directions, a listen-only board acknowledges nothing, and 3,726 frames/s for 12 s
 arrived with `F00` — twice, the second time with the host's reader stopped for 2 s.
 Not proven: the controller-FIFO overrun path (`take`, §9.1), which no bench run
@@ -20,7 +20,8 @@ overflowed.
 **State, 2026-09-13.** **The dash reads the car.** With the replaced transceiver,
 `dash` on the reference car answered `7E0`/`7E1` and the panel (through `dashsim`
 on the laptop) showed coolant 51 °C, boost 0.99 bar, oil 42.0 °C, gearbox 39 °C —
-live, four channels, two units, both pages. `todo/dash/05`'s "done when" is met; the
+live, four channels, two units, both pages. The first car bring-up milestone's "done when"
+(retired to git history) is met; the
 physical OLED on the carrier is the next item. One polish note from the run: page 0
 reports `value_shrunk: true` (a value did not fit at full size), page 1 nothing.
 
@@ -36,7 +37,7 @@ end of §5.3: `rxwatch` built with the `ack` feature (Normal mode), then `dash`.
 the whole remaining fault (§5.3); everything else is proven. Below, the trail.
 
 **State, 2026-09-04, evening.** The firmware polls the car for real
-(`todo/dash/05`), it has been flashed and run on the reference car, and **no
+(the first car bring-up milestone, retired to git history), it has been flashed and run on the reference car, and **no
 control unit answered**. Two firmware defects were found and fixed on the way.
 The third cause was found the same evening and it is not on the board: **the
 home-made OBD plug**, whose CAN pins had come loose in solder-warped plastic and
@@ -288,7 +289,7 @@ rebuild; the cluster's warning cleared with the fuse). Then, in order:
   Ignition on, engine running, first insertion: **0 frames in 60 s.**
   Plug out and back in: **3106 frames/s, every one `0x17F00010`**, zero
   errors. That id is the gateway's network-management heartbeat
-  (`.archive/research/car/other-ecus.md`), 2 Hz when something acknowledges it.
+  (`research/.archive/car/other-ecus.md`), 2 Hz when something acknowledges it.
   3106/s is the gateway retransmitting it back-to-back because nobody does —
   and 0 → 3106 across one re-seating says the contact at the socket comes
   and goes.
@@ -415,7 +416,8 @@ Everything after 5.2 either narrowed the fault or ruled out a way around it.
    in place of the fake.** Same SO-8, same pinout, 3.3 V, no divider, no wiring
    change. This is what the reviewer who got a working board did. Another blue
    module from the marketplace is the same lottery.
-2. **The CANable's own transceiver, which is what `todo/dash/05` designed in the
+2. **The CANable's own transceiver, which is what the first car bring-up milestone
+   (retired to git history) designed in the
    first place** ("the CANable stays — as the transceiver, not as a bridge"). The
    MKS CANable V2.0 Pro carries an **ADM3050E**, isolated, logic side at the
    STM32's 3.3 V, so `GPIO6 → TXD` and `RXD → GPIO1` connect directly with a
@@ -473,7 +475,7 @@ Read the two together:
 | no traffic at all | anything | the CANable is not on the bus — fix that before believing anything else |
 | the car's traffic, **no `7E0`** | timeouts | **the board's frames never reach the pair.** ESP → module → cable. This is the owner's hypothesis and this is how it is confirmed |
 | `7E0` **and** `7E8`/`7E9` | timeouts | the frames go out and the units answer, but the board loses the reply — firmware, and the filter did not do its job |
-| `7E0` **and** `7E8`/`7E9` | values on the panel | done; `todo/dash/05` closes |
+| `7E0` **and** `7E8`/`7E9` | values on the panel | done; first car bring-up milestone closes |
 | `7E0`, no answers | timeouts | the bus carries our request and no unit replies — addressing, ignition state, or gateway routing, not the physical layer |
 
 **Watch the CANable itself.** It dropped off USB twice during the bench session,

@@ -42,7 +42,7 @@ it is not. It is in the corpus, machine-readable, and blocked only by the missin
 specific car's measurement.
 
 Companion to `rod-labels.md` (§4.0c, §5), `label-linkage.md` (§3), `mux.md`, `tttext2.md`.
-Reproduction scripts: `.archive/research/labels/scaling-audit/` (`glyphs.py`, `audit.py`).
+Reproduction scripts: `research/.archive/labels/scaling-audit/` (`glyphs.py`, `audit.py`).
 
 ---
 
@@ -223,8 +223,8 @@ $BIN vcds rod $V/TTDOP.rod --dump /tmp/rodwork/ttdop     # DOP.bin  2,722,454 B
 $BIN vcds rod $V/MUX.rod   --cache catalogs/rod-iv-cache.json --dump /tmp/rodwork/mux
 $BIN vcds rod $V/EV_TCMDQ200021.rod --dump /tmp/rodwork/gbx   # MWB.bin  11,220 B
 
-python3 .archive/research/labels/scaling-audit/glyphs.py   # selftest vs table 531
-python3 .archive/research/labels/scaling-audit/audit.py    # all of §1–§4
+python3 research/.archive/labels/scaling-audit/glyphs.py   # selftest vs table 531
+python3 research/.archive/labels/scaling-audit/audit.py    # all of §1–§4
 ```
 
 `glyphs.py` is a faithful port of `crates/vag-data-labels/src/glyphs.rs`; the audit reads only the

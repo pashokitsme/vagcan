@@ -34,7 +34,7 @@ making the ODIS reader robust to a newer converter version.
 A `.rod` section is TEA-CBC; its first-block IV is built from the section tag and a per-file
 `product` term. In a **shifted** file VCDS XORs the finished IV with an 8-byte **runtime
 global** — skipped for the tag `CMP` and when another runtime value is ≤ 999,999 — so every
-section after `[CMP]` opens only with that mask (sourced: `.archive/research/labels/tttext2.md`
+section after `[CMP]` opens only with that mask (sourced: `research/.archive/labels/tttext2.md`
 §3.3a, `VCDS-arm64-unpacked.exe` at `0x140033b38`–`0x140033b84`). The mask is
 not in the file (no slack bytes, `tttext2.md` §3.3), is redrawn per file (7,375 distinct
 `D[0:2]` over 7,830 files, birthday-level collisions only, `tttext2.md` §11.1), and the
@@ -155,9 +155,9 @@ that command was removed on 2026-09-28, owner.)
 
 The archive already concluded the mask is a runtime value, filled outside the file and skipped
 for the `CMP` tag, so it cannot be computed from the file (sourced:
-`.archive/research/labels/tttext2.md` §3.3a, §6.2b, §8 item 6). To confirm nothing had changed
+`research/.archive/labels/tttext2.md` §3.3a, §6.2b, §8 item 6). To confirm nothing had changed
 and that (b) is truly closed, a **short static look only** was taken at the archived binary
-`.archive/research/clb-crack/bin/VCDS-arm64-unpacked.exe` (PE ARM64, ImageBase `0x140000000`)
+`research/.archive/clb-crack/bin/VCDS-arm64-unpacked.exe` (PE ARM64, ImageBase `0x140000000`)
 with `r2` 6.2.0 — about 10 minutes of the 30-minute box, no crack attempted, no code produced.
 
 **Measured here:** the value the IV routine (near the site the archive names) mixes in is loaded
@@ -266,7 +266,7 @@ The reader is `crates/data/vag-data-labels/src/odis/`. Read here. Its assumption
 1. **The object stream is positional — fixed field order per type code, no tags, no lengths**
    (sourced: `crates/data/vag-data-labels/src/odis/object.rs:1`). The field orders were
    derived from one MCD schema and verified on **one** converter version (26.1.0,
-   ODX 2.0.1; `.archive/research/labels/odis-crib.md` §2). **This is the main risk:** a newer
+   ODX 2.0.1; `research/.archive/labels/odis-crib.md` §2). **This is the main risk:** a newer
    project built by a different converter that reordered or inserted a field in a type on the
    read path would misparse silently — "read a field of the wrong width and everything after it
    is garbage that still parses" (sourced: `object.rs:1`).
@@ -390,14 +390,14 @@ analysis + code for the assembler; needs a car: no to decode, yes to confirm an 
 **In-repo (primary — this project's own code, data and research):**
 - `research/vcds-registry/README.md` — the `RM.rod` registry; §6, §6a the shifted regime and the
   three-install comparison; the classic global tables.
-- `.archive/research/labels/tttext2.md` — the shifted-IV regime: §3.3a (the mask is a VCDS
+- `research/.archive/labels/tttext2.md` — the shifted-IV regime: §3.3a (the mask is a VCDS
   runtime value, not present in the file), §6.2b/§12 (per-file crack cost), §11.1 (mask redrawn
   per file).
-- `.archive/research/labels/fault-naming-hop.md` — §10 (a unit's `[DTC]` selects `RD.rod` rows),
+- `research/.archive/labels/fault-naming-hop.md` — §10 (a unit's `[DTC]` selects `RD.rod` rows),
   §10.4/§10.5 (file resolution; the file-less BCM), §12 (`vagcan faults --labels`).
-- `.archive/research/labels/odis-crib.md` — §2, what an ODIS project is (converter 26.1.0,
+- `research/.archive/labels/odis-crib.md` — §2, what an ODIS project is (converter 26.1.0,
   ODX 2.0.1, pool shapes).
-- `.archive/research/labels/odis-format.md` — §8.2/§8.3, the parser's open questions and what a
+- `research/.archive/labels/odis-format.md` — §8.2/§8.3, the parser's open questions and what a
   second project would test.
 - `docs/odis-project-mapping.md` — VW's S42 project→vehicle table (165 projects); the platform
   codes in §2.2 and the two cautions.
@@ -412,7 +412,7 @@ analysis + code for the assembler; needs a car: no to decode, yes to confirm an 
   SK37X variants.
 - `~/.vagcan/data/SK37X/{cache.sqlite,sources.json}` — the imported ODIS project (§2.1).
 - The three VCDS installs under `vendor/vcds-{en,ru}/UDS_EV` and `~/vcds-en/UDS_EV`.
-- `.archive/research/clb-crack/bin/VCDS-arm64-unpacked.exe` — the archived build behind §1.3(b)
+- `research/.archive/clb-crack/bin/VCDS-arm64-unpacked.exe` — the archived build behind §1.3(b)
   and the offline PoC in `rod-mask-direct.md`.
 
 **Analysis scripts written here** (session scratchpad, each reads only `census_installs.json`

@@ -9,19 +9,19 @@ This overturns the standing conclusion that "scaling is live-only" and that "the
 holds no read identifier". Both rested on two mistakes, now corrected:
 
 1. The `MWB` row's leading number was read as a **text-id** (a name pointer). It is a
-   **row number** into `RM.rod`. `.archive/research/labels/label-linkage.md` §3's counting
+   **row number** into `RM.rod`. `research/.archive/labels/label-linkage.md` §3's counting
    argument ("the per-ECU code has no per-ECU degree of freedom") fails at its premise: the
    per-ECU freedom is *which row the unit selects*.
 2. `TTTEXT`'s per-record cipher key was thought unknown. It is `srand(record id)` — the same
    generator (`glyphs.rs::TableAlphabet::for_key`) we reversed for `RD.rod` in
-   `.archive/research/labels/fault-naming-hop.md` §11. It was simply never tried on the name table.
+   `research/.archive/labels/fault-naming-hop.md` §11. It was simply never tried on the name table.
 
 Found by cross-checking a VW ODIS project (which declares the whole chain per variant) against
 the VCDS files as a large known-plaintext crib, 2026-09-27/28. **ODIS was the oracle only** —
 none of its data is needed at run time or shipped. In vagcan: the exact `TTTEXT` read
 (2026-09-28, `label-lookup/02` phase 1); the registry, as `setup`'s step 5 (2026-09-28, §7).
 
-Companion to `.archive/research/labels/` (read `label-linkage.md`, `tttext-codec.md`,
+Companion to `research/.archive/labels/` (read `label-linkage.md`, `tttext-codec.md`,
 `fault-naming-hop.md` first). This file is the forward-looking record; the archive keeps the
 reasoning those files were right and wrong about, each now cross-referenced here.
 
@@ -148,7 +148,7 @@ shifted section will search for hours (§6).
 ## 6. Not done, and the limits
 
 - **Shifted-IV files: ~41% of the corpus (63/542 matched variants here).** The IV mask is a
-  runtime global inside VCDS, not derivable offline (`.archive/research/labels/tttext2.md`
+  runtime global inside VCDS, not derivable offline (`research/.archive/labels/tttext2.md`
   §3.3a); opening one is hours of brute force per file. None of the reference car's 15 units is
   shifted. The 63 blocked variants of this project (`scratch/out/plan.json`, `reachable: false`)
   are mostly newer blocks: the ESC `Brake1ESCMQB37CLASS` (6) and late MK100 `IPB`/`OMG`, the EPS
@@ -356,7 +356,7 @@ version (checked against the 25.12 data).
 
 ## 7. Next — implementation (its own branch, reviewed)
 
-**Built 2026-09-28**: [`.archive/tasks/done/label-lookup/02-vcds-registry.md`](../../.archive/tasks/done/label-lookup/02-vcds-registry.md)
+**Built 2026-09-28**: PR #15 (VCDS registry build 2026-09-28; original task brief retired to git history)
 has what landed, the acceptance on the reference car and what is left.
 
 1. **Done 2026-09-28** (`label-lookup/02` phase 1): **read `TTTEXT` with
@@ -378,17 +378,17 @@ has what landed, the acceptance on the reference car and what is left.
 
 ## 8. What this refutes in the archive (each marked in place)
 
-- `.archive/research/labels/tttext-codec.md` §5 ("key is not a function of the record id") and
+- `research/.archive/labels/tttext-codec.md` §5 ("key is not a function of the record id") and
   §6 ("numeric class unbroken") — **both wrong**: the key is `srand(record id)`.
-- `.archive/research/labels/label-linkage.md` §3 — the premise ("`MWB` id is a text-id") is
+- `research/.archive/labels/label-linkage.md` §3 — the premise ("`MWB` id is a text-id") is
   wrong; it is a registry row number, and the row is the per-ECU degree of freedom.
-- `.archive/research/labels/scaling-audit.md` / `rod-labels.md` §4.0c — "`(DID → scaling)` not
+- `research/.archive/labels/scaling-audit.md` / `rod-labels.md` §4.0c — "`(DID → scaling)` not
   in the corpus / scaling live-only": **wrong**, it is in `RM.rod`.
-- `.archive/README.md` "Do not look for a stored scaling in the label corpus" — **reversed.**
+- `research/.archive/README.md` "Do not look for a stored scaling in the label corpus" — **reversed.**
 - `catalogs`/`names.json` — the shipped name catalog differs from the exact read in 1,870 of
   14,736 entries (1,153 digits/punctuation, 685 letter misreads, 32 unrelated); item 1 fixes it.
 
-`.archive/tasks/roadmap-history.md` is dated history and is left as written; the dated status
+The retired roadmap history (in git history) is dated history and is left as written; the dated status
 that superseded it points here.
 
 ---

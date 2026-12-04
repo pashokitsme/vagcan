@@ -10,7 +10,7 @@ running sweep for the machine's ten cores.
                                         [--out blob.bin]
 
 A *classic* section needs only `iv[3:8]` — `iv[0:3]` comes from the tag. A
-*shifted* one (`.archive/research/labels/tttext2.md` §3.3) additionally needs the
+*shifted* one (`research/.archive/labels/tttext2.md` §3.3) additionally needs the
 deflate anchor, because its `iv[0:3]` is masked: `iv[0]` and `iv[1]` are read
 back off the zlib magic, and `iv[2]` off the anchor.
 """

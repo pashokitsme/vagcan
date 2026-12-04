@@ -1,5 +1,6 @@
 //! One framed UDS request, or one subscription, to the dash over BLE — a bench
-//! check of the board's side of `todo/dash/16`, not the product transport.
+//! check of the board's side of `ARCHITECTURE.md` ("BLE, always on" / framed UDS over BLE),
+//! not the product transport.
 //!
 //! ```text
 //! bleuds 7E0 7E8 22F190                         # one Request, print the Answer

@@ -13,7 +13,7 @@ measurement into a human value. **Merges** `rod-measurement-feasibility.md`,
 
 Data lives under `research/vcds-data/` (local symlinks to a VCDS install:
 `STRUC.rod` + `TTTEXT.ROD` + the engine `EV_ECM18TFS0208V0906264H.rod`) and
-`.archive/research/clb-crack/samples/` (local samples). Tooling in `.archive/research/clb-crack/`.
+`research/.archive/clb-crack/samples/` (local samples). Tooling in `research/.archive/clb-crack/`.
 
 ---
 
@@ -26,7 +26,7 @@ value + unit), **(3)** the human name (via a `TTTEXT` join).
 - The `.rod` **TEA-CBC is cracked**; the per-record `product`/IV blocker is now **DEFEATED
   OFFLINE, no runtime dump** — a DEFLATE dynamic-Huffman-header oracle + Kraft pruning +
   full-inflate confirmation recovers the 5 IV bytes (~1 min, multithreaded Rust cracker
-  `.archive/research/clb-crack/rod_crack/`; python ref `rod_crack_prep.py`). `STRUC.rod` **fully
+  `research/.archive/clb-crack/rod_crack/`; python ref `rod_crack_prep.py`). `STRUC.rod` **fully
   inflates** (293,560 bytes, valid Adler-32); the same method unblocks `TTTEXT.ROD` and all
   engine `MWB`/`INC`/`DTC`. **This refutes the prior "needs a runtime dump" conclusion for the
   crypto layer.**
@@ -91,7 +91,7 @@ fn `+0x33758`) confirms the derivation:
 > this was known, kept as the record.
 
 The full IV construction (`crates/vag-data-labels/src/rod.rs::rod_block0_iv` ≡
-`.archive/research/clb-crack/decrypt_modern.py::rod_block0_iv`, identical logic):
+`research/.archive/clb-crack/decrypt_modern.py::rod_block0_iv`, identical logic):
 ```
 seed = tag[0:3]  ||  product_bytes[0:5]                 (8 bytes)
 s[i]  = (seed[i] + KS[(m*(i+2)) & 0xff]) & 0xff          m = tag[1]
@@ -120,13 +120,13 @@ force tractable (where a blind `2^40` full-inflate search was infeasible):
    tail bytes** — over/under-subscribe. Only a true 5-tuple survives to a full inflate.
 
 ### 1.3 Tooling & result
-- `.archive/research/clb-crack/rod_struc_decode.py` — pure-Python reference: DFS over the 5 bytes with
+- `research/.archive/clb-crack/rod_struc_decode.py` — pure-Python reference: DFS over the 5 bytes with
   incremental-Kraft pruning (`--selftest` validates the deflate parser against the known-good
   VW48 `MWB` section). Correct but slow (~120k nodes/s).
-- `.archive/research/clb-crack/rod_crack/` — standalone multithreaded **Rust** brute-forcer (isolated:
+- `research/.archive/clb-crack/rod_crack/` — standalone multithreaded **Rust** brute-forcer (isolated:
   own empty `[workspace]`, not a workspace member). Header oracle + `miniz_oxide` inflate
   confirmation across all cores.
-- `.archive/research/clb-crack/rod_crack_prep.py` — preps `crack_input.bin` for a given file+tag and
+- `research/.archive/clb-crack/rod_crack_prep.py` — preps `crack_input.bin` for a given file+tag and
   re-inflates with a recovered 5-byte guess.
 
 **Proof (STRUC.rod, `[STRUC]` section):**
@@ -271,7 +271,7 @@ data-format unknowns, no crypto and no dump on the path.
 ### 4.0 Capture lever (runtime crib) — TRIED, EXHAUSTED for scaling
 
 Mined `research/captures/reading-ecus.pcapng` for a runtime `(DID → raw → value)` crib to
-sidestep STRUC/DOP (tool: `.archive/research/clb-crack/extract_uds.py`, built on the recovered `b8`/`b7`
+sidestep STRUC/DOP (tool: `research/.archive/clb-crack/extract_uds.py`, built on the recovered `b8`/`b7`
 link cipher — `link_cipher.py`/`usbpcap.py`). Decoded fully: **763 request / 457 response** blocks
 over **66 channels**. Classification:
 - **43** channels are `TesterPresent` keep-alives (no data).
@@ -295,7 +295,7 @@ The live capture above was taken (`research/dumps/capture-w-logs.pcapng`, 318 s,
 + VCDS ADVMB logs `logs-engine.CSV` / `logs-dsg.CSV`; local captures) and
 mined end-to-end: decode the link cipher → per-DID raw time-series → align to the logged
 engineering values by curve shape → least-squares fit. Tooling:
-`.archive/research/clb-crack/measure_{series,ttp,final}.py` (the last brute-forces every DID×interpretation×
+`research/.archive/clb-crack/measure_{series,ttp,final}.py` (the last brute-forces every DID×interpretation×
 CSV-measurement fit); `usbpcap.py` gained per-frame timestamps (`with_time`, a `t` field).
 
 Decoded, per channel (link keystream verified — response padding decrypts to a constant `0xffff`):
@@ -332,7 +332,7 @@ with a tight-cadence log**. It was taken — `research/dumps/coolant-rpm-speed.{
 trace + 77 s VCDS ADVMB log, **single ECU Engine 01 `8V0 906 264 H`**, local capture) —
 and it delivers the wide rev: `IDE00405` (RPM) spans **784 → 3807 /min** (a genuine double-rev), speed
 `IDE00075` 0 → 14 km/h (a clean drive-away), coolant `IDE00025` 99 → 104 °C. Tooling:
-`.archive/research/clb-crack/measure_{coolant,fit,overlay,channels,probe}.py`.
+`research/.archive/clb-crack/measure_{coolant,fit,overlay,channels,probe}.py`.
 
 Decode (channel census `measure_channels.py`): the **two TP-crib channels carry exactly 7 frequently
 polled single-frame RDBI DIDs** `{7410,7419,7444,7450,7458,A03B,A0EF}` (~62–65 samples each) plus
@@ -368,7 +368,7 @@ angle-family DIDs.
 
 ### 4.0c Supervised STRUC × crib attack — DONE, DID-in-STRUC REFUTED (the big negative)
 
-The M3 lever (`todo/README.md` §M3): cross the decoded `STRUC` table with the capture crib's **real
+The M3 lever (M3, retired; see `.planning/DECISIONS.md`): cross the decoded `STRUC` table with the capture crib's **real
 valid DIDs** to locate the `read_id` field. Ran end-to-end; the result is a clean, multiply-confirmed
 **negative** — the read DID is **not stored in `STRUC` at all**:
 
@@ -758,7 +758,7 @@ record+44 : u32  name length
 record+56 : inline CP1251 name bytes (NUL-padded)
 ```
 Scanning every occurrence of the tag dword and reading `(len, name)` yields the resident set.
-Reusable tool: **`.archive/research/clb-crack/rod_name_harvest.py`**.
+Reusable tool: **`research/.archive/clb-crack/rod_name_harvest.py`**.
 
 **Harvest (records / unique names):**
 
@@ -800,7 +800,7 @@ unnecessary.**
 ## 6. Reproduction
 
 ```
-cd .archive/research/clb-crack
+cd research/.archive/clb-crack
 # Rust cracker (once): cargo build --release --offline --manifest-path rod_crack/Cargo.toml
 .venv/bin/python rod_crack_prep.py prep   <file.rod> <TAG>        # -> crack_input.bin
 ./rod_crack/target/release/rod_crack                              # -> prints plaintext[3:8] hex
@@ -813,7 +813,7 @@ cd .archive/research/clb-crack
 # heap name harvest from a local dump:
 .venv/bin/python rod_name_harvest.py <dump.dmp>
 ```
-Cipher/IV facts cross-checked with `.archive/research/clb-crack/decrypt_modern.py` (`rod_block0_iv`,
+Cipher/IV facts cross-checked with `research/.archive/clb-crack/decrypt_modern.py` (`rod_block0_iv`,
 `rod_section_cipher`) and `crates/vag-data-labels/src/rod.rs` (unchanged). Everything under
 `research/vcds-data/` and `research/dumps/` is local-only.
 ```
@@ -825,7 +825,7 @@ STRUC.rod [STRUC]: plaintext[3:8] = 9d 69 92 24 29 → 293,560 bytes inflated.
 ## 5. The numbers inside STRUC and TTDOP (2026-08-02)
 
 The per-table digit substitution is broken — by row order, not by cribs; the method and
-its evidence are in `.archive/research/car/whole-car-survey.md` §3 and the decoder is
+its evidence are in `research/.archive/car/whole-car-survey.md` §3 and the decoder is
 `crates/vag-data-labels/src/glyphs.rs`. Applying it to the two structure tables settles what
 they hold.
 

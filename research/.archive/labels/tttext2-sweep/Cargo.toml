@@ -1,7 +1,7 @@
 # Standalone research driver for the `TTTEXT2.ROD` anchor sweep.
 #
 # NOT a workspace member (own empty `[workspace]`, like
-# `.archive/research/clb-crack/rod_crack/`): it is analysis tooling, it is CPU-heavy, and
+# `research/.archive/clb-crack/rod_crack/`): it is analysis tooling, it is CPU-heavy, and
 # nothing shipped depends on it.
 #
 # It deliberately compiles the *shipped* decoder and key search rather than a

@@ -8,7 +8,7 @@ Cross-checked against `research/VCDS-RUS/Code-RUS.dat` (the Russian translation 
 file) and against `research/VCDS-25.12.0/`. The decoder is
 `crates/vag-data-labels/src/codes.rs`.
 
-Read `.archive/research/car/whole-car-survey.md` §3 first — this file finishes what it started and
+Read `research/.archive/car/whole-car-survey.md` §3 first — this file finishes what it started and
 **supersedes two of its statements**, listed in §6.
 
 ---
@@ -24,7 +24,7 @@ Read `.archive/research/car/whole-car-survey.md` §3 first — this file finishe
 | Did a known fault code produce its known text? | **Yes** — `B1168 F2` → "Steering Angle Sensor: Not Initialized" — §3.2 | very high |
 | Can `vagcan faults` name what this car reports? | **No — one hop still missing** — §4 | high, and it is a clean negative |
 | Does it finish the `RD.rod` chain? | **The naming half, yes** — §5 | high (47/48 against an 8.2 % baseline) |
-| Is the missing hop still missing? | **No — closed, and the command ships** — §7 | see `.archive/research/labels/fault-naming-hop.md` §11–§12 |
+| Is the missing hop still missing? | **No — closed, and the command ships** — §7 | see `research/.archive/labels/fault-naming-hop.md` §11–§12 |
 
 The headline is §3 together with §4. The file is completely open, including the eight
 characters per record that the previous pass wrote off as lost — but its keys are **ISO/SAE
@@ -289,7 +289,7 @@ plausible wrong answer.
 
 ## 7. What it took to wire this into `vagcan faults` — done
 
-**Step 1 below is closed and the command ships.** `.archive/research/labels/fault-naming-hop.md` found the
+**Step 1 below is closed and the command ships.** `research/.archive/labels/fault-naming-hop.md` found the
 hop and it is not the one this section guessed at: the join is `UDS_EV/RD.rod`'s `[DTC]`
 registry, keyed by the raw VW number in decimal, with the row chosen by the unit's own
 `.rod` and the row's fields read through a substitution the table key generates

@@ -7,9 +7,9 @@ yet found against the `TTTEXT` substitution**, where a single ODIS project more 
 doubles the recovered name catalog and lands the first blow on the numeric class that
 `tttext-codec.md` §6 recorded as unbroken.
 
-Companion to `.archive/research/labels/rod-labels.md` (the container) and
-`.archive/research/labels/tttext-codec.md` (the cipher, read §1 and §6 first). The pilot script is
-`.archive/research/labels/odis_crib.py`. Working data — the ODIS project, the decoded `[TXT]`
+Companion to `research/.archive/labels/rod-labels.md` (the container) and
+`research/.archive/labels/tttext-codec.md` (the cipher, read §1 and §6 first). The pilot script is
+`research/.archive/labels/odis_crib.py`. Working data — the ODIS project, the decoded `[TXT]`
 section, the recovered names — is kept locally.
 
 ---

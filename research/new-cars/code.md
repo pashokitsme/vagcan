@@ -1,7 +1,7 @@
 # New cars — assumptions in the code (2026-09-28)
 
 > Later the same day, `survey.rs` was removed with `dev survey` (`feat/units-without-survey`,
-> `.archive/tasks/done/label-lookup/03`); the `survey.rs:…` citations below are against `db40ed6` and no
+> PR #18, retired to git history); the `survey.rs:…` citations below are against `db40ed6` and no
 > longer resolve. The units a car has are recorded by `watch`, `measure` and `units --identify`
 > (`vag-cli-core/src/units.rs`) instead.
 
@@ -190,7 +190,7 @@ that exists — the gateway list plus `F187` looked up in the label files (`addr
   `vag-cli/src/main.rs:1013`, `faults.rs:442`, `survey.rs:445`, `faultcount.rs:204`.
 - Bit `n`, least significant first, is the unit at request `0x700 + n` (`gateway.rs:77-100`).
   The archive's reading is narrower: the bitmap is "indexed by request-id low byte", and the
-  `0x700 +` is the 11-bit rule applied on top (`.archive/research/car/other-ecus.md` §3,
+  `0x700 +` is the 11-bit rule applied on top (`research/.archive/car/other-ecus.md` §3,
   lines 171-181).
 - Bit 0 (`0x700`) is set on the reference car; `0x700` is where VCDS broadcasts TesterPresent
   and nothing answers (`other-ecus.md` lines 31-32). The walk asks it every time — one timeout

@@ -1,9 +1,9 @@
 # The shifted-`.rod` mask over a genuine interface — direct-path PoC
 
 **2026-10-25; crypto corrections and PoC 2026-10-26.** Target:
-`.archive/research/clb-crack/bin/VCDS-arm64-unpacked.exe` (PE ARM64, ImageBase
+`research/.archive/clb-crack/bin/VCDS-arm64-unpacked.exe` (PE ARM64, ImageBase
 `0x140000000`, sha256 `db94f060…07eab57`), static reference notes.
-Companion to `labels.md` §1.3 and `.archive/research/labels/tttext2.md` §3.3b.
+Companion to `labels.md` §1.3 and `research/.archive/labels/tttext2.md` §3.3b.
 
 No genuine interface or car was used. The evidence below is static observation of the shipped
 binary, synthetic protocol tests and offline decoding of a real ROD. It is not a live-link claim.
@@ -134,7 +134,7 @@ are the first protocol parameter to revisit.
 
 The binary carries a 609-byte DER `RSAPrivateKey` at **`0x140171a30`**, loaded by `FUN_140073248`.
 Its modulus begins `d32e7bbc…`; the existing extractor is
-`.archive/research/clb-crack/extract_rsa_key.py` (not a `scripts/` subdirectory).
+`research/.archive/clb-crack/extract_rsa_key.py` (not a `scripts/` subdirectory).
 
 The PoC accepts a local PKCS#1 or PKCS#8 PEM and requires RSA-1024. It does not embed that key,
 print the unwrapped session key, or write keys/masks into the checkout. Tests generate their own

@@ -15,7 +15,7 @@ Dropped on the way, on purpose:
 - **Survey and recording evidence** (`answered`, from `research/dumps/survey-*.jsonl` and
   `research/captures/*.csv`): one car's August reads, not data the command has for another car.
 - **Stand-in numbers** for the reference car's channels: a cell shows the board's dashes.
-- **Consumption in watts**: not a channel the build can resolve yet (`todo/dash/23`).
+- **Consumption in watts**: not a channel the build can resolve yet (`.planning/BACKLOG.md`, `dash/23` — derived consumption in watts).
 - **Saving into a claude.ai artifact's store**, and Google Fonts: the page talks to its own
   server only (a Content-Security-Policy of `default-src 'self'`).
 - **A "save to dash.toml" button**, at first: a complete file meant rewriting a commented,

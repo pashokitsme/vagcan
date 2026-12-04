@@ -4,9 +4,9 @@ VW's ODIS-Service ships each vehicle platform as a directory of binary files. Th
 what those files are, established on 2026-08-07/08 against project `SK37X`
 (472 files, 230 pool pairs) and implemented in `crates/vag-data-labels/src/odis/`.
 
-Companion to `.archive/research/labels/odis-crib.md` (which established that none of it is
+Companion to `research/.archive/labels/odis-crib.md` (which established that none of it is
 encrypted, and used the string pools against the `TTTEXT` cipher) and
-`.archive/research/labels/rod-labels.md` (the Ross-Tech container, and the drive that proved the
+`research/.archive/labels/rod-labels.md` (the Ross-Tech container, and the drive that proved the
 scalings this document cross-checks against).
 
 Two open-source references were read for the *algorithm* and neither was copied or

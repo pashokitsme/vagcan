@@ -4,14 +4,14 @@
 > ruled out here; the measurement registry is `RM.rod` (a sibling never opened in this line of
 > work). See [`research/vcds-registry/README.md`](../../../research/vcds-registry/README.md).
 
-One of the two files `.archive/research/labels/label-linkage.md` §5.5 named as the last places a **global
+One of the two files `research/.archive/labels/label-linkage.md` §5.5 named as the last places a **global
 measurement registry**, and with it the per-ECU read identifier, could still hide. It opens
 in under a minute, its record grammar falls out cleanly, and its seventeen fields all have
 identifiable roles. **None of them is a read identifier**, and the file's shape rules out
 its being a per-ECU registry at all.
 
-Companion to `.archive/research/labels/rod-labels.md` (§4.0c, §5) and `.archive/research/labels/label-linkage.md` (§2, §3,
-§5.5). `.archive/research/labels/tttext2.md` covers the other candidate and is not this work.
+Companion to `research/.archive/labels/rod-labels.md` (§4.0c, §5) and `research/.archive/labels/label-linkage.md` (§2, §3,
+§5.5). `research/.archive/labels/tttext2.md` covers the other candidate and is not this work.
 
 Working data: a VCDS 26.3 English installation at `~/vcds-en/` (read-only, never
 committed). Nothing under `crates/` was changed for this work.
@@ -314,7 +314,7 @@ vagcan vcds rod ~/vcds-en/UDS_EV/TTTEXT.ROD --dump /tmp/tttext
 ```
 
 The analysis is a few hundred lines of throwaway Python over the inflated blobs, done under
-a scratch directory and not added to `.archive/research/clb-crack`. The steps are small enough to
+a scratch directory and not added to `research/.archive/clb-crack`. The steps are small enough to
 restate: split each payload on the per-table separator; check the field count; derive glyph
 order from consecutive rows on field 5 and topologically sort it (`glyphs::digit_order`);
 then the membership counts of §4 and the four tests of §5. The checks worth re-running if

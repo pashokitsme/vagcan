@@ -3,7 +3,7 @@
 
 FOR: recovering names the dictionary attack cannot reach, by treating VW's own
 ODIS strings as the answer set rather than as vocabulary. Findings and the
-measured precision are in `.archive/research/labels/odis-crib.md`; it produced 18,842
+measured precision are in `research/.archive/labels/odis-crib.md`; it produced 18,842
 readings at >= 12 letters on project SK37X.
 
 IN: four paths, in this order —
@@ -27,7 +27,7 @@ Neither the ODIS data nor the output belongs in the checkout.
 
 
 The TTTEXT cipher is a per-record monoalphabetic substitution acting on three
-disjoint classes (.archive/research/labels/tttext-codec.md §1):
+disjoint classes (research/.archive/labels/tttext-codec.md §1):
 
   a-z and A-Z   permuted by one permutation, case preserved
   0-9 , . _ -   permuted among themselves, independently

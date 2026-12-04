@@ -75,7 +75,7 @@ The parsers already hand over the exact 8-byte blocks.
 Alternative to try first (cheaper): check open-source projects for a published modern key
 — VAG-Looker, PyVCDS, and forks — before doing the dynamic unpack.
 
-## Deliverables (in `.archive/research/clb-crack/`, gitignored)
+## Deliverables (in `research/.archive/clb-crack/`, gitignored)
 - `decoder.py` — `.clb`/`.rod` container parsers + working legacy decoder (self-test) +
   documented `block_decrypt()` hook for the modern cipher.
 - `ref/SVCdec.php` — reference legacy decoder, verbatim.

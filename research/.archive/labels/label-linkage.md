@@ -11,7 +11,7 @@ An attempt, using the first full offline VCDS installation plus the 16 measureme
 **proven on the car** (`catalogs/*.json`), to recover from VW's own label files what the car
 cannot tell us: **names** for our measurements, and — if it exists — the stored **scaling**.
 
-Companion to `.archive/research/labels/rod-labels.md`. That file records what is already refuted; this one
+Companion to `research/.archive/labels/rod-labels.md`. That file records what is already refuted; this one
 records what a fresh attack from the *known* end found. Read `rod-labels.md` §2, §3, §4.0c
 and §4.3 first.
 
@@ -90,7 +90,7 @@ real answer elsewhere in the space would have been lost with it. Fixed by flaggi
 overrun and rejecting the candidate.
 
 **Correction to an earlier draft of this section:** it claimed the standalone
-`.archive/research/clb-crack/rod_crack` "does not have the bug". That is wrong. Its bit reader does the
+`research/.archive/clb-crack/rod_crack` "does not have the bug". That is wrong. Its bit reader does the
 same unchecked `self.tail[i-6]` at `src/main.rs:34`. It never tripped here only because every
 section driven through it had a multi-kilobyte tail (`TTTEXT` 4,817,000 B, gearbox `MWB`
 4,560 B). Feed it a short section and it will panic identically. See §7 item 2.
@@ -272,7 +272,7 @@ a unit, a display class, or a structure. Which one cannot be settled without §2
 
 ## 4. Names (task 2) — NOT DELIVERED *at the time of writing*, and the reason is worth stating precisely
 
-> **Update:** superseded by `.archive/research/labels/tttext-codec.md`. `TTTEXT`'s codec was subsequently
+> **Update:** superseded by `research/.archive/labels/tttext-codec.md`. `TTTEXT`'s codec was subsequently
 > broken and `catalogs/names-uds.json` now exists — 17,009 names, keyed by text-id exactly
 > as this section prescribes (not by identifier, for the reason given below, which stands).
 > The `ENG######` lead at the end of this section is also settled there: it **is** the
@@ -316,7 +316,7 @@ matters because `vagcan analyse` proves `IDE00022 ↔ 7E9/380A` at `R² = 1.0000
 `text-id ↔ proven identifier` pair — the join this whole exercise is missing.
 
 Status of that lead *when written*: **suggestive, not established** — since settled as
-**established** by `.archive/research/labels/tttext-codec.md` §2 (four records solved blind all match the
+**established** by `research/.archive/labels/tttext-codec.md` §2 (four records solved blind all match the
 log's names). Of the 15 distinct `ENG######` numbers
 in our gearbox logs, 6 appear among the 43,781 text-ids the corpus references — against an
 18.2 % density baseline in that numeric window, so 40 % vs 18 %, `p ≈ 0.05` at `n = 15`. That
@@ -421,7 +421,7 @@ cargo run --release -p vagcan -- labels research/VCDS-25.12.0 \
         --odx EV_TCMDQ200021 --crack --iv-cache /tmp/ivcache.json
 
 # standalone cracker (avoids the crack.rs panic on tiny sections, §1.3)
-cd .archive/research/clb-crack
+cd research/.archive/clb-crack
 .venv/bin/python rod_crack_prep.py prep  <file.rod> <TAG>       # -> crack_input.bin
 ./rod_crack/target/release/rod_crack                            # -> plaintext[3:8]
 .venv/bin/python rod_crack_prep.py decode <file.rod> <TAG> <hex5>
@@ -437,7 +437,7 @@ is a naming slip worth knowing about):
 | `TTDOP.rod` | DOP | (cached `IV[3:8]` = `bc0a086cec`) | 2,722,454 B |
 | `EV_ECM18TFS0208V0906264A.rod` | MWB | `5a478e243d` | 11,979 B |
 
-Analysis was done with throwaway scripts under `/tmp`; nothing was added to `.archive/research/clb-crack`.
+Analysis was done with throwaway scripts under `/tmp`; nothing was added to `research/.archive/clb-crack`.
 The steps are small enough to restate: split each payload on its separator glyph, count
 fields, and count distinct non-separator glyphs per table id.
 

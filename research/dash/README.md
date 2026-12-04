@@ -1,8 +1,9 @@
 # research / dash — the ESP32 board, from the laptop's side
 
-Recon tooling for the dash subsystem (`todo/dash/`). What was proven on the
-hardware, and the landmines found doing it, is in
-[`.archive/tasks/done/dash/10-c3-recon.md`](../../.archive/tasks/done/dash/10-c3-recon.md).
+Recon tooling for the dash subsystem (`ARCHITECTURE.md` "The dash" /
+`.planning/HARDWARE-CHECKPOINTS.md`). What was proven on the hardware, and the
+landmines found doing it, is in [`research/dash/can-bring-up.md`](can-bring-up.md)
+(C3 bring-up record; original recon task retired to git history).
 
 The CAN side's own bring-up — what the first run on the car said, what has been
 proven good and what has not — is [`can-bring-up.md`](can-bring-up.md).
@@ -102,8 +103,9 @@ board running the bench image and says so as its last line: reflash `dash` or
 `slcan` before the board goes anywhere near a car.
 
 `usbflood.py` (here) floods the `dash` image's USB cable with 4095-byte framed
-requests for `todo/dash/17` §2 item 13; its docstring says what it takes and
-writes. It found three faults on 2026-09-22 (`can-bring-up.md` §9.14).
+requests for the USB 4095-byte flood stress check (`.planning/HARDWARE-CHECKPOINTS.md`);
+its docstring says what it takes and writes. It found three faults on 2026-09-22
+(`can-bring-up.md` §9.14).
 
 ## References
 

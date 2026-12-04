@@ -21,7 +21,7 @@ name = "bleecho"
 path = "src/bin/bleecho.rs"
 
 # One framed UDS request or subscription to the dash over BLE — the bench check
-# of the board's side of `todo/dash/16`.
+# of the board's side of `ARCHITECTURE.md` ("BLE, always on" / framed UDS over BLE).
 [[bin]]
 name = "bleuds"
 path = "src/bin/bleuds.rs"
