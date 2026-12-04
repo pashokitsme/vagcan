@@ -2,7 +2,7 @@
 
 > **Under development, not battle-tested.** Commands and formats may change. Readings may be wrong. Reading a car can still make a control unit log a fault.
 >
-> **Read-only by design.** The UDS allowlist is strictly `0x10`, `0x19`, `0x22`, `0x3E`. Coding, adaptation writes, fault clearing, and flashing are not supported.
+> **Read-only by design.** `vagcan` never changes anything on the car — no coding, adaptation writes, fault clearing, or flashing.
 
 Command-line diagnostics tool and ESP32-C3 OLED dash for VW, Audi, Škoda, and SEAT cars, written in Rust.
 Talks to the car over a plain slcan USB-CAN adapter (`MKS CANable V2.0 Pro`) or the repository's ESP32-C3 dash over USB or BLE.
@@ -30,7 +30,7 @@ vagcan watch --device /dev/ttysNNN
 flowchart LR
   Car["VAG Vehicle (OBD-II CAN)"] --> Adapter["CANable 2.0 (slcan)"]
   Car --> Dash["ESP32-C3 Dash (OLED + USB/BLE)"]
-  Adapter --> CLI["vagcan CLI (Read-Only UDS: 0x10 0x19 0x22 0x3E)"]
+  Adapter --> CLI["vagcan CLI (Read-Only)"]
   Dash --> CLI
   ODIS["ODIS-Service Project"] --> Cache["~/.vagcan SQLite Cache (one source per run)"]
   VCDS["VCDS Installation"] --> Cache
