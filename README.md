@@ -118,6 +118,8 @@ Full parts list, wiring pinouts, SSD1322 SPI mod, and safety notes live in **[`d
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | System architecture, UDS/ISO-TP layering, data sources, crate map, and dash firmware invariants |
 | [`docs/media-checklist.md`](docs/media-checklist.md) | Demo generation (`just demos`), hardware capture specs, EXIF stripping, and `README.md` media slot map |
 
+Any questions about the project? Feel free to create an issue or reach out on Telegram: [@pashokitsme](https://t.me/pashokitsme).
+
 ## Roadmap
 
 Updated 2026-12-05.
@@ -143,4 +145,4 @@ Details: [`.planning/ROADMAP.md`](.planning/ROADMAP.md) · [`.planning/HARDWARE-
 
 Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE) — **non-commercial use only**. Free for personal, hobby, and educational use; commercial use and resale are not permitted.
 
-> Required Notice: Copyright pashokitsme (https://github.com/pashokitsme/vagcan)
+> Required Notice: Copyright Pavel Smirnov (https://github.com/pashokitsme/vagcan)
