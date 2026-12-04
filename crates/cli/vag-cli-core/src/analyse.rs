@@ -461,11 +461,9 @@ pub fn fit_all(
 
 /// Turn accepted fits into catalog rows.
 ///
-/// The row is named by the measurement's own `IDE` identifier, not by the
-/// string VCDS displayed. Two reasons: those strings are Ross-Tech's
-/// localised label text, which this project does not reproduce, and the
-/// architecture sources names from the label files anyway. What the car
-/// supplies is the scaling.
+/// The row is named by the measurement's own `IDE` identifier, not by a
+/// localised display string — display names are resolved from the active
+/// label source at runtime, while this catalog records the fitted scaling.
 pub fn to_catalog(fits: &[Fitted]) -> vag_data_labels::catalog::MeasurementCatalog {
 	use std::borrow::Cow;
 	use vag_data_labels::catalog::{MeasurementCatalog, MeasurementDef, ReadId, Scaling};

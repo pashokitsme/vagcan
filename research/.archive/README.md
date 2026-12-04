@@ -2,7 +2,7 @@
 
 This directory is the project's morgue-with-a-purpose. Nothing here is live code or
 current documentation; everything is research the project **finished with** but chose to
-keep as evidence — RE writeups whose findings are now implemented and shipped, or that
+keep as evidence — format and protocol notes whose findings are now implemented and shipped, or that
 ended as a recorded dead end. Superseded specs and finished task files were retired to
 git history when root `.archive/` was eliminated. The governing rule is that things are
 **moved, never rewritten** — a `git mv` preserves the document as it was written, so a
@@ -16,7 +16,7 @@ Do not edit the substance of anything under here. The only maintenance this dire
 takes is the kind that keeps it navigable: repairing a link a move broke, deleting build
 junk (`.DS_Store`, `__pycache__/*.pyc`, `target/`, `.venv/`), and this README.
 
-## RE writeups whose results shipped, plus three dead-end notes
+## Format and protocol notes whose results shipped, plus three dead-end notes
 
 The three top-level `.md` notes are the **HEX-clone cable** story. That cable is dead
 (crate and driver deleted); these are kept as negative results. The sub-directories
@@ -29,12 +29,12 @@ need to sit beside active work.
 | File | Question it answered | Verdict / where it lives now |
 |------|----------------------|------------------------------|
 | [`vag-hex-framing.md`](vag-hex-framing.md) | What is the clone cable's USB wire format? | Recovered in full: the plaintext `S/M` outer frame, the opcode vocabulary, and — later — the `b8`/`b7` diagnostic **link cipher** (a static position-dependent XOR keystream, *not* a block cipher). Authoritative as a negative result: the framing is known, but it only gets you to the ciphertext boundary. |
-| [`clone-crypto.md`](clone-crypto.md) | Can the per-epoch AES session key `K_epoch` that encrypts the diagnostic channel be recovered? | **No** by any offline route — the key is derived app-side inside VMProtect-packed `VCDS.exe`; static RE, replay-shortcut, memory-dump and crack-DLL routes are all exhausted. The recommendation there is the route the project actually took: **bypass the clone with a generic USB-CAN dongle.** |
+| [`clone-crypto.md`](clone-crypto.md) | Can the per-epoch AES session key `K_epoch` that encrypts the diagnostic channel be recovered? | **No** by any offline route — the key is derived app-side inside VMProtect-packed `VCDS.exe`; static analysis, replay-shortcut, memory-dump and crack-DLL routes are all exhausted. The recommendation there is the route the project actually took: **bypass the clone with a generic USB-CAN dongle.** |
 | [`vcds-rus-crack.md`](vcds-rus-crack.md) | What did the cracked VCDS-RUS build + its Auto-Scan give us? | The Auto-Scan ground truth (VIN, ECU part numbers) that became the **validation oracle** for `vagcan info`, plus the (since-deleted) minidumps that were the dynamic-attack material for `K_epoch`. |
 
 ### `labels/` — VW's label-file formats (findings shipped in `vag-data-labels`)
 
-How Ross-Tech's compiled label/measurement corpus is decoded, and the fault-naming chain.
+How the compiled VCDS label/measurement corpus is decoded, and the fault-naming chain.
 Everything here is implemented in [`../../crates/data/vag-data-labels`](../../crates/data/vag-data-labels)
 and cached by [`../../crates/data/vag-data-db`](../../crates/data/vag-data-db).
 
@@ -61,10 +61,10 @@ and cached by [`../../crates/data/vag-data-db`](../../crates/data/vag-data-db).
 | [`labels/odis-crib.md`](labels/odis-crib.md) | ODIS runtime data as a known-plaintext crib against the label ciphers. |
 | `labels/odis-project-mapping.md` | VW's `S42` project-name → vehicle table. Moved to [`../../docs/odis-project-mapping.md`](../../docs/odis-project-mapping.md) on 2026-09-13: it is reference for users, not research. |
 
-Alongside the notes are the RE scripts that produced them: `odis_crib.py`, and the
+Alongside the notes are the analysis scripts that produced them: `odis_crib.py`, and the
 sub-directories `rd-rod/` (the Python `.rod` reader — alphabet/codes/tables/solve/sweep),
 `scaling-audit/` (`audit.py`, `glyphs.py`), and `tttext2-sweep/` (a Rust IV sweep plus
-`rodread.py`/`textinspect.py`). These are RE tooling, not shipped code.
+`rodread.py`/`textinspect.py`). These are analysis scripts, not shipped code.
 
 ### `car/` — what the reference car answers
 
@@ -80,15 +80,15 @@ checkout.
 | [`car/whole-car-survey.md`](car/whole-car-survey.md) | Every control unit's answer to `vagcan survey` / `vagcan faults`, read live. |
 | [`car/gearbox-state.md`](car/gearbox-state.md) | Which raw identifiers carry engaged gear and selector position on the DQ200. |
 
-### `clb-crack/` — the `.clb`/`.rod` crack, RE scripts
+### `clb-crack/` — `.clb`/`.rod` format analysis scripts
 
-The reverse-engineering workbench that cracked the modern (MQB) label cipher — **TEA
+The format analysis workbench that characterized the modern (MQB) label cipher — **TEA
 (CBC, two hardcoded keys, per-record IV)** — recovered from an unpacked AArch64 VCDS
 build. The result is implemented in `vag-data-labels`. Read
 [`clb-crack/FINDINGS.md`](clb-crack/FINDINGS.md) (status) and
 [`clb-crack/INTEL.md`](clb-crack/INTEL.md) /
-[`clb-crack/INTEL-2-unpacked.md`](clb-crack/INTEL-2-unpacked.md) (how
-the unpacked binary broke it); [`clb-crack/NOTES-modern.txt`](clb-crack/NOTES-modern.txt)
+[`clb-crack/INTEL-2-unpacked.md`](clb-crack/INTEL-2-unpacked.md) (historical
+notes); [`clb-crack/NOTES-modern.txt`](clb-crack/NOTES-modern.txt)
 is the algorithm writeup. The many `.py` scripts, `rod_crack/` (Rust), and the binary
 fixtures (`crack_input.bin`, `rod_KS.bin`, `fixture_synthetic.*`) are the tooling and
 its inputs. This directory carries an untracked `.venv/` and `rod_crack/target/` when
@@ -113,7 +113,7 @@ These are recorded here precisely so no one spends the week again. Each is a con
 from the note cited, not a guess:
 
 - **Do not try to recover the clone cable's AES session key `K_epoch` offline.** Every
-  offline route (static RE, replay-shortcut, memory-dump, crack-DLL) is exhausted; the
+  offline route (static analysis, replay-shortcut, memory-dump, crack-DLL) is exhausted; the
   key is derived inside VMProtect-packed `VCDS.exe`
   ([`clone-crypto.md`](clone-crypto.md) §5). The project's answer is
   the generic USB-CAN dongle, not the clone.

@@ -152,10 +152,9 @@ mod tests {
 		format!("{id:06},{}\r\n", TableAlphabet::for_key(id).encipher(plain))
 	}
 
-	/// Invented records in the shapes of the research's four cribs: three names
-	/// with no tail, one with digits in it, and one whose tail is an `IDE`. The
-	/// cribs themselves are Ross-Tech's words; `vag-cli-diag`'s gated test reads
-	/// them from the installed table.
+	/// Synthetic records covering four record shapes: plain names, names with
+	/// digits, and a name with an `IDE` tail. `vag-cli-diag` has a separate
+	/// gated integration test against a local VCDS install.
 	const RECORDS: [(u32, &str); 4] = [
 		(910_231, "Invented Shaft Speed Probe,"),
 		(905_517, "Synthetic Wheel Speed Probe,"),

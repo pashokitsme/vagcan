@@ -1,7 +1,7 @@
 # ODIS as a crib against the label files — what it breaks, and what it does not
 
 VW's own ODIS-Service runtime data was examined on 2026-08-07 and tested as a source of
-known plaintext against the two ciphers in Ross-Tech's label files. The result splits
+known plaintext against the two ciphers in the VCDS label files. The result splits
 cleanly: it is **useless against the `.rod` container** and it is the **strongest lever
 yet found against the `TTTEXT` substitution**, where a single ODIS project more than
 doubles the recovered name catalog and lands the first blow on the numeric class that
@@ -10,7 +10,7 @@ doubles the recovered name catalog and lands the first blow on the numeric class
 Companion to `.archive/research/labels/rod-labels.md` (the container) and
 `.archive/research/labels/tttext-codec.md` (the cipher, read §1 and §6 first). The pilot script is
 `.archive/research/labels/odis_crib.py`. Working data — the ODIS project, the decoded `[TXT]`
-section, the recovered names — lives outside the repository.
+section, the recovered names — is kept locally.
 
 ---
 
@@ -37,9 +37,9 @@ with no search at all. Bytes 0–2 of `P1` are already pinned — `78 da` plus t
 header byte that `deflate_anchors` sweeps. Bytes 3–8 are *already-compressed* data: the
 Huffman header of the stream.
 
-Predicting them needs not the text but the exact output of Ross-Tech's deflate
-implementation on Ross-Tech's exact input. ODIS supplies VW's German text, not Ross-Tech's
-English labels, and even a byte-identical text under a different encoder produces different
+Predicting them needs not the text but the exact output of the VCDS deflate
+implementation on its exact input. ODIS supplies German text, not the English VCDS
+labels, and even a byte-identical text under a different encoder produces different
 bytes. There is no crib here.
 
 The tempting exception is `TTTEXT.ROD`, whose content genuinely *is* VW's global ODX text
@@ -192,5 +192,4 @@ first digits recovered by any means.
 3. Resolve the ambiguous 9,551 by requiring the letter permutation to be consistent with a
    neighbouring record already solved — records with adjacent ids often share a text.
 
-Nothing from this analysis belongs in the checkout. The ODIS data is VW's exactly as the
-label files are Ross-Tech's, and the recovered names are derived from both.
+Derived outputs from this analysis stay local under `~/.vagcan/`.

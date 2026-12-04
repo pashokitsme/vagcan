@@ -6,9 +6,9 @@ A second, DIFFERENT build was found and is NOT packed:
 - `bin/VCDS-arm64-unpacked.exe` — PE32+ **AArch64** (native ARM64 Windows build),
   overall entropy **6.20** (normal), 2729+ readable strings, standard named sections
   (`.text` 0x1551bc @ VMA 0x140001000, `.rdata` @ 0x140157000, `.data` @ 0x1401ba000).
-  `objdump` reads it as `coff-arm64` and disassembles it: `objdump -d` works.
+  `objdump` reads it as `coff-arm64`.
 
-This binary is the authoritative, tractable RE target for the modern `.clb`/`.rod`
+Historical reference build for the modern `.clb`/`.rod`
 cipher. It directly references the label files in cleartext strings:
 `.\UDS_EV\`, `.rod`, `.\UDS_EV\STRUC.ROD`, `.\UDS_EV\Chassis.clb`, `Chassis.clb`,
 `redir.rod`, `%sTTText-%s.ROD`. It also imports `CryptAcquireContextA` / `CryptGenRandom`
@@ -17,9 +17,8 @@ cipher. It directly references the label files in cleartext strings:
 `bin/VCDSLoader.exe` (x86, entropy 7.55) is just a launcher/updater — NO `.clb`/`.rod`
 or crypto strings — ignore it for the crack.
 
-## What to do with the unpacked ARM64 binary
-1. Disassemble with `objdump -d bin/VCDS-arm64-unpacked.exe` (AArch64). Optionally
-   `pip install capstone` for scripted disassembly (Capstone supports ARM64).
+## Historical analysis notes (unpacked ARM64 build)
+1. Target architecture: AArch64 (`bin/VCDS-arm64-unpacked.exe`).
 2. Find the routine that opens `.clb` / `.rod` (xref the format strings above:
    `Chassis.clb`, `.rod`, `STRUC.ROD`). Its file-read → buffer-transform is the decoder.
 3. Identify the 64-bit block cipher recovered structurally in FINDINGS.md (CBC, fixed key,

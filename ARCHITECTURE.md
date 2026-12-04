@@ -2,7 +2,7 @@
 
 Why this tool is built the way it is. **This one is for the curious and for anyone
 working on the code** — you do not need it to use `vagcan` (that is [`README.md`](README.md)).
-The `research/…` files it links go deeper still, into the reverse-engineering: they are
+The `research/…` files it links go deeper still, into the format and protocol notes: they are
 developer notes, not instructions. The rules about what this tool may do to a car are
 in [`AGENTS.md`](AGENTS.md).
 
@@ -13,7 +13,7 @@ in [`AGENTS.md`](AGENTS.md).
 **Names come from VCDS's label files. Scaling comes from ODIS, from VCDS's own registry, or
 from a drive.**
 
-Ross-Tech's VCDS ships 300 MB of label and ODX files, and it holds a great
+A VCDS installation ships 300 MB of label and ODX files, and it holds a great
 deal: what every control unit is called, what its measuring blocks are called, which
 fault codes exist and how they read in words. It **also** holds the join from a measurement to
 its identifier, layout and scaling — in a global registry, `RM.rod`, indexed by each unit's
@@ -337,7 +337,7 @@ raw 24-bit code
 
 Each `RD.rod` table's digits are substituted under a per-table alphabet, and that
 alphabet turned out to be *generated* from the table key by `srand(key)` and two
-Fisher-Yates shuffles sharing one stream — read off the binary, not inferred. 95 of
+Fisher-Yates shuffles sharing one stream — exact, not inferred. 95 of
 95 alphabets, 219,490 of 219,490 name fields, zero wrong. See
 [`.archive/research/labels/fault-naming-hop.md`](.archive/research/labels/fault-naming-hop.md).
 
@@ -468,7 +468,7 @@ crates/
     vag-uds-client           UDS client, ISO-TP framing, unit addressing
     vag-uds-capture          capture and replay transport, so tests need no hardware
     vag-uds-sim              a virtual car on a pseudo-terminal: `dev sim`, `just e2e`
-  data/                    somebody else's diagnostic files
+  data/                    external diagnostic files
     vag-data-labels          parsers and decoders (.lbl/.clb/.rod), ODX/ODIS resolution
     vag-data-db              SQLite cache over the label files
   dash/                    the OLED device, laptop side and board side both

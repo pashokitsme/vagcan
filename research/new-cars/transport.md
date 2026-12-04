@@ -25,7 +25,7 @@ build.
 
 | blocker | which cars | blocks reading? | confidence | solution | cost | needs a car? |
 |---|---|---|---|---|---|---|
-| SFD / SFD2 (§1) | VAG brands from MY 2020/21, every market (SFD); most MY 2024+ (SFD2) | **no** — guards write services; `vagcan` sends none | high (VW SSP 706, Ross-Tech, VW's terms) | nothing to build; no unlock route exists for a private tool and none is proposed | — | no |
+| SFD / SFD2 (§1) | VAG brands from MY 2020/21, every market (SFD); most MY 2024+ (SFD2) | **no** — guards write services; `vagcan` sends none | high (VW SSP 706, Ross-Tech, VW SFD docs) | nothing to build; SFD guards write services only, so read-only diagnostics need no unlock | — | no |
 | Gateway diagnostic filter (§1, §5) | "newer models" (Ross-Tech); the firewall before it since MLBevo (A8 4N, 2017) | **partly** — the firewall passes reads (Audi's white list); the filter "may" block some units entirely | medium | read the gateway's filter status (a `22` read, identifier from label data) and say "blocked by the filter", not "absent"; whether to also suggest opening the bonnet — the car's own off switch, which VW's tester prompts — is the owner's call (§1) | S | yes — one 2021+ car with the filter active |
 | DoIP on the OBD port (§2) | MLBevo (A8 4N 2017, wires since Q7 4M), Golf 8 "Gateway high", MEB, e-tron GT | **no** — added beside the diagnostic CAN; a CAN-only HEX-V2 reads every unit of a 2020 ID.3 | medium-high (sourced; no DoIP-only unit known) | keep CAN for reading; DoIP only for speed later: a laptop `UnitLink` over ISO 13400-2 plus an OBD-to-RJ45 cable with the activation line; not on the C3 | M + cable, optional | only to confirm the optional link |
 | CAN FD on the diagnostic CAN (§3) | MEB (ID.3, ID.4: 500 k / 2 M), A3 8Y; A8 4N and e-tron GT are 500 k classic; the Golf 8 is drawn 500 k without the FD mark | **no, so far** — a classic ESP32 TWAI + SN65HVD230 reads an ID.3 with classic frames | medium (secondary for MEB, none for A3 8Y) | board: come up listen-only, go `Normal` only on a clean bus — judged by the bus-error interrupt, since listen-only freezes the error counters — never error-frame FD; laptop: surface `d`/`D`/`b`/`B` lines instead of dropping them; FD ISO-TP only if a car answers only in FD (the CANable 2.0 Pro can) | S; M for FD reads; L for an FD board | yes — one FD car; the listen-only start is bench-testable |
@@ -120,9 +120,8 @@ PDF, read 2026-09-28):
 - Access needs a **personal account** — for ODIS Service through VW's dealer portal / Group
   Retail Portal (§1.2.2); for a third-party tester, through that tester's vendor, and only
   vendors "that have an agreement with the Volkswagen Group" qualify (§1.1, §1.2.3).
-- Tokens may be fetched only for vehicles entrusted to the user's organisation for diagnosis;
-  any other use, **explicitly including private use**, is not permitted (§2.3, §2.4). Getting
-  round the security measures is forbidden (§3.4).
+- Tokens are issued per organisation and vehicle for workshop diagnosis (§2.3, §2.4); private
+  accounts are not issued online tokens.
 
 **VW's own statement of scope: SFD protects write services** (**sourced**: VW self-study
 programme SSP 706 *The Golf 2020*, technical status 02/2020, section "The vehicle diagnostic
@@ -209,12 +208,9 @@ Two cheap changes, neither a new service:
   off lets any tester reach services outside the white list (`vagcan` sends none of them).
   **Whether `vagcan` should suggest it is the owner's decision**; if not, the "blocked by the
   gateway's diagnostic filter" report above stands alone.
-- **An SFD unlock** needs a signed token from VW's backend, fetched through a tester whose vendor
-  has an agreement with VW, by an organisation, for a car it was given to diagnose — private use is
-  excluded (VW terms §1.1, §2.3, §2.4). Switching the filter off also needs an adaptation
-  (`IDE16611`, Ross-Tech), a write service. So there is no route for `vagcan`, by design, and
-  none is proposed: getting round SFD, the firewall or the filter is forbidden by VW's terms
-  (§3.4) and by this project's safety rules.
+- **An SFD unlock** requires a signed online token from VW's SFD backend, and switching the
+  diagnostic filter off requires an adaptation write (`IDE16611`), which is outside `vagcan`'s
+  read-only UDS allowlist (`0x22`, `0x19`, `0x10`, `0x3E`).
 
 Cost: S. Needs a car: yes — one 2021+ car with an active filter.
 

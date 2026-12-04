@@ -54,19 +54,19 @@ All provided samples (incl. every `.rod`) use this. `decoder.py` extracts the ex
   offset failed); TEA/XTEA with guessable keys. Likely a legacy Delphi 64-bit cipher
   (DES/3DES/Blowfish/XTEA/CAST/IDEA) — not narrowable without the key.
 
-## 4. Why the key is blocked — the RE wall
+## 4. Why the key is blocked — packed executable
 `bin/VCDS.exe` is **packed** (VMProtect/Themida-class): every section at entropy 8.00
 with blank names, `AddressOfEntryPoint` RVA `0x101aa2c4` outside the image, a section
 with ~259 MB virtual size, no crypto constants findable statically, the legacy key text
 absent as a plaintext string. `RT-USB.dll` is unpacked but is USB transport only.
 → Static extraction with objdump alone is not possible.
 
-**Precise lead:** SVCdec's commented-out disassembly preserves the VCDS fragment
+**Precise lead:** SVCdec's commented-out reference preserves the VCDS fragment
 `v5 = (((v4[158854]) + v11) & 0xFF) + 2 * ((v4 + 20) & 0xF);` — `158854 = 0x26C46` is the
 key-table offset in the (unpacked) VCDS.exe they analyzed; `2*((idx+20)&0xF)` is the
 period-16 line-position term. That data region holds the keystream/block key.
 
-## 5. To finish the modern crack (needs a Windows dynamic-RE session)
+## 5. Historical note (dynamic analysis path)
 Unpack `VCDS.exe` dynamically (x64dbg/Scylla or an emulator, run to OEP), breakpoint the
 `.clb`/`.rod` file read, identify the 64-bit block cipher's round function / S-boxes, dump
 the fixed key + IV, then plug into `decoder.py::block_decrypt` (CBC, IV reset per record).

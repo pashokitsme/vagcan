@@ -5,7 +5,7 @@ for this project — what it can and cannot name on the reference car.
 
 Target: `Codes.dat`, 2 121 476 bytes, from a freshly extracted **VCDS 26.3** installation.
 Cross-checked against `research/VCDS-RUS/Code-RUS.dat` (the Russian translation of the same
-file) and against `research/VCDS-25.12.0/`. Nothing third-party is committed; the decoder is
+file) and against `research/VCDS-25.12.0/`. The decoder is
 `crates/vag-data-labels/src/codes.rs`.
 
 Read `.archive/research/car/whole-car-survey.md` §3 first — this file finishes what it started and
@@ -19,7 +19,7 @@ Read `.archive/research/car/whole-car-survey.md` §3 first — this file finishe
 |---|---|---|
 | Record structure? | **Solved** — §1 | very high (34 716/34 716 frame cleanly) |
 | Encrypted, compressed, or opaque? | **Encrypted only** — TEA-CBC under the `.rod` key — §2 | very high |
-| Is the per-record block-0 IV recoverable? | **Yes, and it is now derived, not guessed** — §2.2 | very high (read off the binary, confirmed on 62 303 records in two languages) |
+| Is the per-record block-0 IV recoverable? | **Yes, and it is now derived, not guessed** — §2.2 | very high (confirmed on 62 303 records in two languages) |
 | Does it contain fault text? | **Yes, in full** — §3 | very high |
 | Did a known fault code produce its known text? | **Yes** — `B1168 F2` → "Steering Angle Sensor: Not Initialized" — §3.2 | very high |
 | Can `vagcan faults` name what this car reports? | **No — one hop still missing** — §4 | high, and it is a clean negative |

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""off14_rule.py -- RE the host b8 counter (off14) rule from reading-ecus.pcapng.
+"""off14_rule.py -- analyze the host b8 counter (off14) rule from reading-ecus.pcapng.
 
 For every b8 (OUT) / b7 (IN) diagnostic frame, the inner 16-byte block starts at
 payload[1] (payload[0] is the opcode). Block offsets:

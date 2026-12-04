@@ -32,8 +32,7 @@ Usage
 -----
     rod_name_harvest.py <dump.dmp> [--min-len 1] [--cyrillic-only] [--out names.txt]
 
-NOTE: minidumps are PII (contain VIN/telemetry). Do NOT commit dumps or their
-raw output. This script is the reusable method; run it against your own dump.
+NOTE: minidumps contain VIN/telemetry; run this script against local dumps only.
 """
 import sys, os, mmap, struct, argparse
 

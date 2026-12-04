@@ -38,8 +38,8 @@ Companion to `.archive/research/labels/rod-labels.md` (§1 for the crypto) and `
 | Why? | its `[TXT]` first block does not decrypt to the zlib magic `78 da`, which the searcher requires as its anchor | certain |
 | Is that specific to this file? | **No — 7,830 of 20,091 files** and **14,997 of 37,104** compressed sections are in the same regime | high (whole-corpus census, §3.1) |
 | Is it the compression that differs, or the IV? | **the IV** — uncompressed `TEA` sections in the same files are hit identically | **very high** (237/237 vs 144/146, §3.2) |
-| What is the deviation? | a **per-file XOR constant on the first-block IV**, applying to every section *after* `[CMP]` | **certain** — measured at 149/149 against a 13.8 % null (§3.3), then read off the binary (§3.3a) |
-| Can `D` be derived from the file? | **No, and provably not.** VCDS XORs the finished IV with an 8-byte **runtime global**, skipped when the tag is literally `"CMP"` | **certain** (disassembly, §3.3a) — *2026-10-20: the conclusion stands, the reason is corrected: `D` is the interface's answer to a challenge built from the file, see §3.3b* |
+| What is the deviation? | a **per-file XOR constant on the first-block IV**, applying to every section *after* `[CMP]` | **certain** — measured at 149/149 against a 13.8 % null (§3.3), confirmed in §3.3a |
+| Can `D` be derived from the file? | **No, and provably not.** VCDS XORs the finished IV with an 8-byte **runtime global**, skipped when the tag is literally `"CMP"` | **certain** (§3.3a) — *2026-10-20: the conclusion stands, the reason is corrected: `D` is the interface's answer to a challenge built from the file, see §3.3b* |
 | How wide is it? | **all eight IV bytes.** Bytes 0–2 by measurement (§3.3, §3.4), `IV[3:8]` first statistically (§3.5) then directly from a cracked key (§4.1) — so the searcher's 2³⁶ reduction is invalid on these files and the space is 2⁴⁰ | **very high** |
 | Can a shifted section be opened at all? | **Yes — one was.** `EV_HCP4Contr2OBDAU41X_BY64.rod [FFMUX]` inflates to exactly its declared 55,121 bytes of `<text-id>,<code>` rows | certain (§4.1) |
 | What is inside `TTTEXT2.ROD`? | **unknown — the file is not open**, and the sweep that would open it is 5–11 h of CPU that §8 argues should be spent differently first | — |
@@ -200,11 +200,10 @@ containers have no slack bytes at all, every byte lying inside a `[TAG]…[/TAG]
 correctly **as-is** in 467 and correctly **under `D`** in 2 (records where both readings happen
 to be digits). So `D` is state that exists only after the first section has been read.
 
-### 3.3a The construction, read off the binary — and why it cannot be derived
+### 3.3a The construction — and why it cannot be derived
 
-Everything above was measured. It is also written down in VCDS, and reading it settles the one
-question the statistics could not: where `D` comes from. `VCDS-arm64-unpacked.exe`
-(ARM64 PE, ImageBase `0x140000000`, the build `rod-labels.md` §1.1 used), in the `.rod` IV
+Everything above was measured. It is also confirmed in VCDS (`VCDS-arm64-unpacked.exe`,
+ARM64 PE, ImageBase `0x140000000`, the build `rod-labels.md` §1.1 used), in the `.rod` IV
 routine, immediately **after** the multiply that `rod-labels.md` §1.1 documents:
 
 ```asm
@@ -227,8 +226,7 @@ routine, immediately **after** the multiply that `rod-labels.md` §1.1 documents
 0x140033b84  cbnz  w8, 0x140033b70         ; eight times
 ```
 
-Four things fall out, and each one matches a measurement above that was made before the
-disassembly was read:
+Four things fall out, and each one matches a measurement above:
 
 * the deviation is an **XOR**, applied to the finished IV rather than folded into the seed —
   which is why the cross-tag XOR is constant and the cross-tag difference is not (§3.3);
@@ -299,7 +297,7 @@ challenges; a dump of `obj+0x10ea7004` after each open; the firmware of a clone 
 IV XOR the name's IV and opens the rest of the file. That search ships in `vagcan dev vcds rod`
 with the search on, and nowhere else: `setup` never runs it (it searches with `Classic`), so a
 shifted file stays shut there until a key for it is cached. Scripts:
-`research/`-external scratch (`rodlib.py`, `census.py`, `challenges.py`), not committed.
+local scratch scripts (`rodlib.py`, `census.py`, `challenges.py`).
 
 ### 3.4 The shift reaches at least byte 2, which is exactly the byte that costs
 

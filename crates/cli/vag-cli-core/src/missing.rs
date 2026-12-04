@@ -38,8 +38,7 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-/// Where a VCDS installation comes from. This project cannot ship the data:
-/// it is Ross-Tech's, and all the label files are derived from their product.
+/// Download URL for a user-supplied VCDS installation (see `vagcan setup`).
 pub const VCDS_DOWNLOAD: &str = "https://www.ross-tech.com/vcds/download/";
 
 /// How a car's scalings are got, in the order a person types it.

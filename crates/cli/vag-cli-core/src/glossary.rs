@@ -333,7 +333,7 @@ mod tests {
 			},
 		)
 		.unwrap();
-		// Invented records: the text table's words are Ross-Tech's.
+		// Synthetic test records.
 		std::fs::write(
 			project.names(),
 			r#"{"000017": "Invented flap position", "000081": "Status", "910231": "Invented Shaft Speed Probe"}"#,

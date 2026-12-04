@@ -453,9 +453,8 @@ fn copy_file_with(copy: impl FnOnce(&Path, &Path) -> std::io::Result<u64>, from:
 /// `dash.toml`, and the `plan.json` and `plan.rs` `vagcan dev dash build` writes
 /// from it.
 ///
-/// Keyed by VIN like `cars/`, because a plan is for one car — it carries the
-/// part numbers the firmware checks itself against — and it is never in the
-/// checkout, because everything in it is derived from VW's data.
+/// Keyed by VIN like `cars/`, because a plan is per-car runtime output — it
+/// carries the part numbers the firmware checks itself against.
 pub fn dash_dir(vin: &str) -> anyhow::Result<PathBuf> {
 	Ok(vagcan_dir()?.join("dash").join(car_folder(vin)?))
 }
@@ -465,8 +464,8 @@ pub fn dash_dir(vin: &str) -> anyhow::Result<PathBuf> {
 /// was made from is unchanged). The layout of its `dash.toml` is answered from the file itself,
 /// at the moment the page asks, and is not kept here.
 ///
-/// Beside the plan and not in the checkout, for the plan's reason: `channels.json` is the
-/// project's label data resolved for one car. Everything in it is rebuilt by the next run.
+/// Stored beside the plan: `channels.json` is the resolved channel list for
+/// one car, rebuilt on the next run.
 pub fn dash_editor_dir(vin: &str) -> anyhow::Result<PathBuf> {
 	Ok(dash_dir(vin)?.join("editor"))
 }

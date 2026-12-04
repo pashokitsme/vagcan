@@ -17,8 +17,8 @@ find the layout again.
 - **One source per answer.** The ODIS project and the VCDS installation are two
   independent sources. Answer from one and say which. Never fill a gap in one with a row
   from the other. When both have it, give the two answers side by side.
-- **The data is somebody else's.** Never copy rows, names or fault text from here into
-  the repository.
+- **Keep runtime data local.** Do not copy extracted rows or label text from `~/.vagcan`
+  into the repository (see `AGENTS.md`).
 
 ## The tree
 

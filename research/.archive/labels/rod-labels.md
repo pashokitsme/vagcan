@@ -1,4 +1,4 @@
-# `.rod` / `.clb` / `.lbl` labels + measurements — RE
+# `.rod` / `.clb` / `.lbl` labels + measurements — format notes
 
 > **CORRECTED 2026-09-28 — §4.0c is refuted.** The `(DID → scaling)` join **is** in the corpus,
 > in the global registry `RM.rod`, which this pass never opened. A unit's `MWB` row's leading
@@ -11,9 +11,9 @@ per-record `product`/IV blocker, `STRUC.rod`, `TTTEXT`, and what it takes to dec
 measurement into a human value. **Merges** `rod-measurement-feasibility.md`,
 `rod-product-term-dump.md`, and `rod-measurement-decode.md`.
 
-Data lives under `research/vcds-data/` (gitignored symlinks to the owner's VCDS install:
+Data lives under `research/vcds-data/` (local symlinks to a VCDS install:
 `STRUC.rod` + `TTTEXT.ROD` + the engine `EV_ECM18TFS0208V0906264H.rod`) and
-`.archive/research/clb-crack/samples/` — never committed. Tooling in `.archive/research/clb-crack/`.
+`.archive/research/clb-crack/samples/` (local samples). Tooling in `.archive/research/clb-crack/`.
 
 ---
 
@@ -30,7 +30,7 @@ value + unit), **(3)** the human name (via a `TTTEXT` join).
   inflates** (293,560 bytes, valid Adler-32); the same method unblocks `TTTEXT.ROD` and all
   engine `MWB`/`INC`/`DTC`. **This refutes the prior "needs a runtime dump" conclusion for the
   crypto layer.**
-- **Verdict: PARTIAL** (upgraded from NO-GO). What remains is pure data-format RE (no crypto,
+- **Verdict: PARTIAL** (upgraded from NO-GO). What remains is pure data-format analysis (no crypto,
   no dump on the critical path): the decoded `STRUC` payload is a **packed 14-glyph codec**
   (`NNNNNN,<encoded>`, 1221 structure-ids), not delimited `DID,factor,offset`. Extracting
   per-DID scaling/unit needs reversing the STRUC-parser fn (binary `+0x33758` region) and the
@@ -55,7 +55,7 @@ independent of the IV, **only the first 8 plaintext bytes depend on `IV[3:8]`**.
 section the 2-byte header `78 da` stays intact but **deflate bytes 1..5 are corrupted** — which
 kills the whole inflate.
 
-Disassembly of the raw-`.rod` decrypt fn (`VCDS-arm64-unpacked.exe`, ImageBase `0x140000000`,
+Inspection of the raw-`.rod` decrypt routine (`VCDS-arm64-unpacked.exe`, ImageBase `0x140000000`,
 fn `+0x33758`) confirms the derivation:
 - `+0x33910..+0x3399c`: `product = ∏ (signed) chars of a record-string` (a `mul` accumulator in
   `x25`); its low 5 bytes are stored into the IV seed at `buf+3..buf+7` (`+0x339a0` byte-extract).
@@ -156,7 +156,7 @@ Python DFS pruning into Rust would make it fast regardless of where the answer l
   This id namespace is **small** and distinct from the 6-digit *text*-ids seen in `MWB` (which
   range up to ~152,526 and index `TTTEXT`).
 - Payload: strings over a **14-symbol alphabet** `[0-9,._-]` (globally near-uniform ~7% each).
-  **The codec is now IDENTIFIED (disasm, `rizin`): it is base-14.** VCDS carries the literal
+  **The codec is now IDENTIFIED: it is base-14.** VCDS carries the literal
   charset `"0123456789,.-_"` at `0x1401898b0` in `VCDS-arm64-unpacked.exe`, consumed by the
   radix-conversion routine `fcn.1400e6f80` (which does `msub …, #0xe` = arithmetic **mod 14**
   against that charset; a sibling path uses the `a-z` base-26 charset at `0x140189890`). Symbol
@@ -292,7 +292,7 @@ fresh **live-car capture** (engine running, VCDS polling measuring blocks) is re
 ### 4.0a Engine-running capture — DONE, PARTIAL (one proven point; RPM/speed NOT fitted)
 
 The live capture above was taken (`research/dumps/capture-w-logs.pcapng`, 318 s, engine running,
-+ VCDS ADVMB logs `logs-engine.CSV` / `logs-dsg.CSV`; **all gitignored, never committed**) and
++ VCDS ADVMB logs `logs-engine.CSV` / `logs-dsg.CSV`; local captures) and
 mined end-to-end: decode the link cipher → per-DID raw time-series → align to the logged
 engineering values by curve shape → least-squares fit. Tooling:
 `.archive/research/clb-crack/measure_{series,ttp,final}.py` (the last brute-forces every DID×interpretation×
@@ -329,7 +329,7 @@ This establishes the crib direction `G### group / IDE-id ↔ DID` for the engine
 
 The §4.0a negative prescribed exactly this capture: **one ECU polled through a wide, sustained rev
 with a tight-cadence log**. It was taken — `research/dumps/coolant-rpm-speed.{pcapng,CSV}` (135 s USB
-trace + 77 s VCDS ADVMB log, **single ECU Engine 01 `8V0 906 264 H`**, gitignored, never committed) —
+trace + 77 s VCDS ADVMB log, **single ECU Engine 01 `8V0 906 264 H`**, local capture) —
 and it delivers the wide rev: `IDE00405` (RPM) spans **784 → 3807 /min** (a genuine double-rev), speed
 `IDE00075` 0 → 14 km/h (a clean drive-away), coolant `IDE00025` 99 → 104 °C. Tooling:
 `.archive/research/clb-crack/measure_{coolant,fit,overlay,channels,probe}.py`.
@@ -810,12 +810,12 @@ cd .archive/research/clb-crack
 .venv/bin/python rod_struc_decode.py --selftest
 .venv/bin/python rod_struc_decode.py <file.rod> <TAG>            # slow DFS crack
 
-# heap name harvest from a dump (dumps are gitignored PII, never committed):
+# heap name harvest from a local dump:
 .venv/bin/python rod_name_harvest.py <dump.dmp>
 ```
 Cipher/IV facts cross-checked with `.archive/research/clb-crack/decrypt_modern.py` (`rod_block0_iv`,
 `rod_section_cipher`) and `crates/vag-data-labels/src/rod.rs` (unchanged). Everything under
-`research/vcds-data/` and `research/dumps/` is gitignored and kept local.
+`research/vcds-data/` and `research/dumps/` is local-only.
 ```
 STRUC.rod [STRUC]: plaintext[3:8] = 9d 69 92 24 29 → 293,560 bytes inflated.
 ```

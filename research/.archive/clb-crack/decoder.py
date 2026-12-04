@@ -3,7 +3,7 @@
 decoder.py -- Ross-Tech VCDS .clb / .rod container tooling.
 
 Status (see FINDINGS.md):
-  * CONTAINER FORMAT for both .clb and .rod: fully reverse-engineered. Working here.
+  * CONTAINER FORMAT for both .clb and .rod: fully documented. Working here.
   * LEGACY .clb cipher (pre-MQB): position-dependent byte keystream cipher, fully
     documented and implemented here (this is the SVCdec algorithm; keystream = the
     Ross-Tech "How to Copy and Paste" help text). Validated by round-trip below.

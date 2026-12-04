@@ -11,8 +11,8 @@ scalings this document cross-checks against).
 
 Two open-source references were read for the *algorithm* and neither was copied or
 linked: Peter Graf's **PBL** (`pblkf.c`, MIT) for the `.key` B+Tree, and
-**`ODIS-project-explorer`** (a community Python tool RE'd against a decompiled
-MCD-Kernel, no licence file) for the object schema. §3 is the part that matters most:
+**`ODIS-project-explorer`** (a community Python reference for the MCD-Kernel object
+schema). §3 is the part that matters most:
 four things the second of those gets wrong or leaves out, each of which reads as a
 working parse right up until it does not.
 
@@ -357,7 +357,7 @@ so the file is worth keeping rather than re-earning.
 A survey line recorded what *answered* and never what was *asked*. Reading absence as
 refusal is only valid for a sweep that covered everything, the sweep covered 3% of the
 identifier space, and the resulting figure was wrong by a factor of thirty — in the
-direction that makes somebody else's data look bad. A survey now writes an `asked` field
+direction that makes the source data look bad. A survey now writes an `asked` field
 (the spans it swept, `0102-0104` or a bare `F187`), `plan::Answered::saw` returns `None`
 outside it, and a file without the field supports no verdict at all. The first version of
 that fallback assumed the older files were full sweeps; this measurement is what refuted
@@ -448,7 +448,7 @@ Two consequences for §4.1, which was written before this was known:
 1. **The door units were never a project data gap.** The claim that `SK37X` does not
    describe them was reached by querying the *cache*, which only holds what `readings()`
    produced. A reader that returns an empty list on a failure it cannot distinguish from
-   absence will produce exactly this kind of wrong conclusion about somebody else's data.
+   absence will produce exactly this kind of wrong conclusion about the source data.
 2. **The undeclared-identifier count is now smaller** and needs re-measuring after a
    re-import; the doors alone contributed 49 of it.
 

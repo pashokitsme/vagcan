@@ -188,7 +188,7 @@ failed. Any one of these suffices:
 ### 5.6 Mapping to the observed evidence
 1. **Two structurally different VCDS binaries** — old packed x86 (VMProtect), new unpacked ARM64
    → §5c/§5d: a loader for the packed x86 build has no valid target in the ARM64 build.
-2. **The address probe** — RE addresses derived from the *unpacked ARM64* image didn't line up
+2. **The address probe** — addresses derived from the *unpacked ARM64* image didn't line up
    against the *old packed x86* running process → §5a/§5c firsthand.
 3. **"Hook error, then closes"** — textbook §5.3b failure: signature scan finds nothing → can't
    install → reports and exits rather than run unprotected.
@@ -201,8 +201,7 @@ directly and does not rely on host-process loaders.
 ### 5.7 Why this doesn't matter for `vagcan`
 `vagcan` never runs VCDS — no host binary to patch, no auth routine to satisfy. The `vag-hex`
 transport speaks the cable's own USB/serial protocol directly: no loader, no "hook error", no
-version coupling. Same RE skill, aimed at the cable protocol instead of someone else's protected
-binary.
+version coupling.
 
 ---
 
@@ -210,4 +209,4 @@ binary.
 - `archive/research/clone-crypto.md` — the encrypted-link crack, the dump memory-scan results, the full
   `vcds_hook.dll` characterisation, and the live probes.
 - `research/vag-hex-framing.md` — wire format + link cipher.
-- memory `[[vcds-cable-detect-re]]` — cable-detect RE + the cipher/auth facts.
+- memory `[[vcds-cable-detect-re]]` — cable-detect notes + the cipher/auth facts.

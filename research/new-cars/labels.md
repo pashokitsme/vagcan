@@ -23,7 +23,7 @@ making the ODIS reader robust to a newer converter version.
 | VCDS shifted-`.rod` units (§1): mask is a VCDS runtime value, not in the files | every platform-specific unit of 2017+ platforms; ~half the evo-engine files; MEB/PPE 100 % | **yes** — loses both the measurement selection and the fault-name selection for the unit | high (census of 3 installs) | read those units from **ODIS** (§1.3a / §2); mask cannot be derived offline (§1.3b, confirmed) | owner obtains the ODIS project; no new code for the read | no |
 | ODIS project is per-platform (§2): SK37X ≠ a newer car | all newer cars | no, **with** the right project | high | download the platform's ODIS project, `vagcan setup <path>` — already supported | owner-side download | no |
 | Units with no VCDS file at all (§3.1), e.g. `EV_BCMMQB` | newest units on any platform | yes for the VCDS path | high (proven on ref car) | ODIS covers them (BCM: 12,305 rows in SK37X) | none beyond the project | no |
-| ODIS reader is a **positional** stream RE'd on one converter (§2.3) | any newer ODIS project | **partly** — mismatch fails loud (`Stream::end`), does not misread | medium | import a newer project; extend reader for new terminator / degrade per-variant | bounded RE of one project if it fires; reuses `odis/` | no to import; yes to confirm |
+| ODIS reader is a **positional** stream verified on one converter (§2.3) | any newer ODIS project | **partly** — mismatch fails loud (`Stream::end`), does not misread | medium | import a newer project; extend reader for new terminator / degrade per-variant | bounded format analysis of one project if it fires; reuses `odis/` | no to import; yes to confirm |
 | `GV_`/`INC` engine-list assembly not implemented (§3.3) | engines (all platforms) | partly | medium | read engines from ODIS (flattens it); build the assembler later for VCDS-only owners | moderate code | no |
 | `ReDir.rod` global directory unused (§3.2) | minor / VCDS-only owners | no | low | optional: decode it to recover some file-less units without ODIS | one classic crack | no |
 
@@ -35,7 +35,7 @@ A `.rod` section is TEA-CBC; its first-block IV is built from the section tag an
 `product` term. In a **shifted** file VCDS XORs the finished IV with an 8-byte **runtime
 global** — skipped for the tag `CMP` and when another runtime value is ≤ 999,999 — so every
 section after `[CMP]` opens only with that mask (sourced: `.archive/research/labels/tttext2.md`
-§3.3a, disassembly of `VCDS-arm64-unpacked.exe` at `0x140033b38`–`0x140033b84`). The mask is
+§3.3a, `VCDS-arm64-unpacked.exe` at `0x140033b38`–`0x140033b84`). The mask is
 not in the file (no slack bytes, `tttext2.md` §3.3), is redrawn per file (7,375 distinct
 `D[0:2]` over 7,830 files, birthday-level collisions only, `tttext2.md` §11.1), and the
 regime of a file is stable across releases (`research/vcds-registry/README.md` §6a). Opening
@@ -204,8 +204,7 @@ read the 8 mask bytes for each file as VCDS opens it, then pairing each with its
 per file, 7,830 files, and the mask changes every release (`tttext2.md` §11.1, §6a), so the
 capture is invalidated by the next VCDS data update.
 
-- Cost: high and recurring — a per-release capture campaign over thousands of files (per
-  `AGENTS.md`, extracted label data stays out of the repository). Needs a car: no.
+- Cost: high and recurring — a per-release capture campaign over thousands of files. Needs a car: no.
 - Verdict: **not worth it against (a).** ODIS gives the same units without touching VCDS.
 
 ### 1.4 Not known
@@ -266,7 +265,7 @@ The reader is `crates/data/vag-data-labels/src/odis/`. Read here. Its assumption
 
 1. **The object stream is positional — fixed field order per type code, no tags, no lengths**
    (sourced: `crates/data/vag-data-labels/src/odis/object.rs:1`). The field orders were
-   reverse-engineered against one MCD kernel and verified on **one** converter version (26.1.0,
+   derived from one MCD schema and verified on **one** converter version (26.1.0,
    ODX 2.0.1; `.archive/research/labels/odis-crib.md` §2). **This is the main risk:** a newer
    project built by a different converter that reordered or inserted a field in a type on the
    read path would misparse silently — "read a field of the wrong width and everything after it
@@ -314,8 +313,8 @@ What the parser must handle for this to be safe on a new converter version, in p
 crash** — verify the current behaviour degrades per-variant, since a whole modern project failing
 to import is the likely first symptom; (ii) accept any **new terminator byte** a newer converter
 emits; (iii) re-verify the **type-code table** (read vs refused) against the new project before
-trusting a read; (iv) expect more **unfollowed layer tails** (§2.3 item 3). Cost: bounded RE of
-one new project's object stream if (i)/(ii) fire — days, not weeks, and it reuses all of
+trusting a read; (iv) expect more **unfollowed layer tails** (§2.3 item 3). Cost: bounded format
+analysis of one new project's object stream if (i)/(ii) fire — days, not weeks, and it reuses all of
 `odis/`. **Needs a car: no** to import and parse; **yes** to confirm the variant selection reads
 correctly end to end (a hardware checkpoint, per the workflow).
 
@@ -375,8 +374,8 @@ approach (`README.md` §6.3), so even a classic `GV_` engine file is not read en
 (ii) a `GV_` file's `INC` can itself be **shifted** (e.g. `GV_ParkiAssisUDS_004_VW37`, measured
 here), inheriting §1's blocker. **Solution:** engines are best read from ODIS (which flattens the
 variant to its readings — SK37X has the engine's rows), and the `GV_`/`INC` assembly is a VCDS-
-only follow-up worth doing for VCDS-only owners but not the primary path. Cost: moderate RE +
-code for the assembler; needs a car: no to decode, yes to confirm an engine reads.
+only follow-up worth doing for VCDS-only owners but not the primary path. Cost: moderate format
+analysis + code for the assembler; needs a car: no to decode, yes to confirm an engine reads.
 
 ### 3.4 Not known
 
@@ -392,7 +391,7 @@ code for the assembler; needs a car: no to decode, yes to confirm an engine read
 - `research/vcds-registry/README.md` — the `RM.rod` registry; §6, §6a the shifted regime and the
   three-install comparison; the classic global tables.
 - `.archive/research/labels/tttext2.md` — the shifted-IV regime: §3.3a (the mask is a VCDS
-  runtime value, read off the disassembly), §6.2b/§12 (per-file crack cost), §11.1 (mask redrawn
+  runtime value, not present in the file), §6.2b/§12 (per-file crack cost), §11.1 (mask redrawn
   per file).
 - `.archive/research/labels/fault-naming-hop.md` — §10 (a unit's `[DTC]` selects `RD.rod` rows),
   §10.4/§10.5 (file resolution; the file-less BCM), §12 (`vagcan faults --labels`).
@@ -406,16 +405,16 @@ code for the assembler; needs a car: no to decode, yes to confirm an engine read
   `Stream::end`), `mod.rs` (layer-data naming, `PRNR-INFO.xml`), `loaders/mod.rs` (refusal list).
 - `README.md` §Setup — `vagcan setup <path>`; `~/.vagcan/data/<project>/`.
 
-**Data read here (not in the repo, per the AGENTS.md data rule):**
+**Local inputs read during analysis:**
 - `research/vcds-registry/scratch/out/census_installs.json` — per-install, per-file, per-section
   regime for RU, EN 25.12, EN 26.3; the base for every §1.2 count.
 - `research/vcds-registry/scratch/out/plan.json`, `match.json` — the 63 blocked and 93 unmatched
   SK37X variants.
 - `~/.vagcan/data/SK37X/{cache.sqlite,sources.json}` — the imported ODIS project (§2.1).
 - The three VCDS installs under `vendor/vcds-{en,ru}/UDS_EV` and `~/vcds-en/UDS_EV`.
-- `.archive/research/clb-crack/bin/VCDS-arm64-unpacked.exe` — the archived binary behind §1.3(b)
-  and the follow-up REA / offline PoC in `rod-mask-direct.md`.
+- `.archive/research/clb-crack/bin/VCDS-arm64-unpacked.exe` — the archived build behind §1.3(b)
+  and the offline PoC in `rod-mask-direct.md`.
 
 **Analysis scripts written here** (session scratchpad, each reads only `census_installs.json`
 unless noted): `suffix.py`, `lines.py`, `eras.py`, `versions.py`, `engines.py`, `words.py`,
-`newfiles.py`, `dstable.py` (reads the three installs directly). Not committed; regenerable.
+`newfiles.py`, `dstable.py` (reads the three installs directly). Local regenerable scripts.

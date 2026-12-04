@@ -2,7 +2,7 @@
 //! engineering one — and their translation into this crate's [`Scaling`].
 //!
 //! This is the module the whole ODIS effort is for. `.archive/research/labels/rod-labels.md`
-//! §4.0c established that Ross-Tech's label files provably cannot supply a
+//! §4.0c established that per-unit `.rod` label files alone do not carry a
 //! measurement scaling, so every proven row in `vag_data_labels::catalog` had to be
 //! measured by driving the car. A `COMPU-METHOD` is that scaling, written down.
 //! The design's §1 records the cross-check that made it worth trusting: DID

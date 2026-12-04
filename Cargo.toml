@@ -7,7 +7,7 @@ members = [
   "crates/uds/vag-uds-client",
   "crates/uds/vag-uds-capture",
   "crates/uds/vag-uds-sim",
-  # data/ — somebody else's diagnostic files, parsed and cached.
+  # data/ — external diagnostic files, parsed and cached.
   "crates/data/vag-data-labels",
   "crates/data/vag-data-db",
   # dash/ — the OLED device. Its firmware is excluded (see below), not absent.

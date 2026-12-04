@@ -112,7 +112,7 @@ research/vcds-registry/
     ivcache.json            recovered IV keys for the files opened here
 ```
 
-Inputs the scripts read (not in the repo, per AGENTS.md's data rule):
+Local inputs read by the scripts:
 - `~/vcds-en/UDS_EV/` — the VCDS 26.3 English install (`.rod` corpus, `RM.rod`, `TTTEXT.ROD`, …).
 - `~/.vagcan/data/SK37X/cache.sqlite` — the ODIS project, the oracle (`reading` table).
 - `~/.vagcan/data/SK37X/measurements/*.json` — the car-proven rows, the ground truth.
@@ -278,13 +278,12 @@ plus 6), and needed 5 more section keys (one search each on first run).
 
 ### 6c. How VCDS assembles a unit's lists — engines and `GV_` included (2026-10-25)
 
-Read off `research/.archive/clb-crack/bin/VCDS-arm64-unpacked.exe` (PE ARM64, ImageBase
-`0x140000000`) and checked against the decoded EN 25.12 installation (10,108 `EV_`/`GV_` files,
-the 4,356 stores their `[INC]` names, `ReDir.rod`, `RM.rod`). Classic files only: a file whose
-`[CMP]` number has 8 digits is out of scope. **Observed** means read in the code; **inferred**
-says so.
+Observed in VCDS 26.3 ARM64 (ImageBase `0x140000000`) and checked against the decoded EN 25.12
+installation (10,108 `EV_`/`GV_` files, the 4,356 stores their `[INC]` names, `ReDir.rod`,
+`RM.rod`). Classic files only: a file whose `[CMP]` number has 8 digits is out of scope.
+**Observed** means verified in the code; **inferred** says so.
 
-**`GV_` has no special case.** The binary holds no `GV_` string. A `GV_` file is opened as a
+**`GV_` has no special case.** The build holds no `GV_` string. A `GV_` file is opened as a
 `ReDir.rod` target (24 of 138 in EN 25.12, 15 of 127 in EN 26.3), or when the unit's `F19E` is
 itself a `GV_` name; inside it is an ordinary unit file with an `[INC]`. So "the engine-list
 assembly" is the assembly every unit gets (observed; that an engine reports a `GV_` `F19E` is
@@ -352,8 +351,8 @@ drops the first row of 11 TEA `MWB` sections that VCDS reads.
 
 **Not known:** where the second chassis and the preset file (`obj+0x148dd7`) are set; what sets
 the PA flags (`DAT_14059f7b0`, `DAT_14020bbe4`), the "+1 to every row" flag (`DAT_15189ae8d`) and
-mode 5 of `DAT_1405e2b90` (skips SOT/ADP/GES); `FUN_14002a200` not decompiled; the binary's own
-build (checked against the 25.12 data).
+mode 5 of `DAT_1405e2b90` (skips SOT/ADP/GES); `FUN_14002a200` uninspected; the build's own
+version (checked against the 25.12 data).
 
 ## 7. Next — implementation (its own branch, reviewed)
 

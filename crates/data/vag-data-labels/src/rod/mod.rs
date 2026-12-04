@@ -827,7 +827,7 @@ pub fn decode_rod_with(data: &[u8], file: &str, cache: &mut IvCache, search: Sea
 	sections.iter().map(|framed| open_framed(framed, file, &regime, cache, search)).collect()
 }
 
-/// Building `.rod` files for tests, with no Ross-Tech data in them.
+/// Synthetic `.rod` file builder for unit tests.
 ///
 /// The tool only ever reads these files; a test that needs one writes it. Each
 /// section is framed as the real ones are, its first block under a chosen

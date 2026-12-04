@@ -6,7 +6,7 @@ Stage 2: parse the ADVMB CSV -> per-measurement (ide,name,unit,[(t,v)]).
 Stage 3: shape-align each DID x interpretation to each CSV measurement.
 Stage 4: least-squares fit raw->value, report residuals + R^2.
 
-Analysis-only. Dumps are gitignored; never committed.
+Analysis-only script for local captures.
 """
 import sys, os
 from collections import defaultdict, Counter

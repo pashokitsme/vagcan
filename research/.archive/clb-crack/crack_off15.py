@@ -123,7 +123,7 @@ def build_plaintext_frames(b8, b7):
                 continue
             ks, pci, sid, nreq, nrsp = ks_map[ck]
             dec = decrypt_link(b, ks)  # list[16], None where ks unknown
-            # off14 plaintext == cipher (KS14 = 0, per RE)
+            # off14 plaintext == cipher (KS14 = 0)
             plain = list(dec)
             plain[14] = b[14]
             frames.append((ck, direction, b, plain))

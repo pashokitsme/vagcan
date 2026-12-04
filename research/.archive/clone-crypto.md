@@ -12,7 +12,7 @@ session-key* problem.
 
 > **One-line status.** The clone speaks the **OLD (b6/b7-derived) scheme**, whose
 > per-ECU AES epoch key `K_epoch` is computed **app-side inside VMProtect-packed
-> `VCDS.exe`**. Every *offline* route (static RE, replay-shortcut, memory-dump, the crack
+> `VCDS.exe`**. Every *offline* route (static analysis, replay-shortcut, memory-dump, the crack
 > DLL) is exhausted; two *live* probes remain staged (full ordered replay; VMProtect
 > dynamic instrumentation on a real x86 host). The new unprotected build's RSA-OAEP
 > key-transport is a **different** scheme and does **not** apply to this cable.
@@ -167,7 +167,7 @@ cable's advancing state.
 - Cable hygiene: `FT_SetVIDPID(0x0403,0xFA24)` + FTDI init (8N1, 9600→19200→115200, DTR/RTS
   low, 1 ms latency) + join-worker-on-drop (clean `FT_Close`). Stable across runs.
 
-### 2.4 The static ceiling (UPDATE 2, offline agent B — static RE)
+### 2.4 The static ceiling (UPDATE 2, offline agent B — static analysis)
 - **RT-USB.dll** = verbatim stock FTDI FTD2XX (PDB `…d2xxdll…FTD2XX.pdb`, internal name
   `FTD2XX.dll`, full FT_* export surface, only `VID_0403&PID_6001`). Zero cable-protocol logic
   — the whole protocol is app-side in VCDS.exe. Dead end (confirmed).
@@ -187,7 +187,7 @@ cable's advancing state.
 
 ## 3. Offline routes exhausted
 
-### 3.1 Static RE — sealed (see §2.4). VMProtect entropy-8, no unpacked region.
+### 3.1 Static analysis — sealed (see §2.4). VMProtect entropy-8, no unpacked region.
 
 ### 3.2 Replay-shortcut — dead (see §2.2)
 The cable keeps advancing internal state; any non-exact replay desyncs. Only an **exact,
@@ -391,8 +391,8 @@ We have an unpacked **arm64** proxy but **no** unpacked x86 image. Tier 0 gets o
 analysis parity on the real target — to place the KDF VM entry, the x86 session counter, the
 set-key analogue). UNPACKS only; does **not** devirtualize. Recipe (link 4): launch under
 x32dbg+ScyllaHide → bp `VirtualAlloc`/`VirtualProtect` (or `Nt*`) to catch the unpack → find
-OEP (Delphi prologue `push ebp; mov ebp,esp`) → dump → **Scylla** rebuild IAT → load in
-IDA/Ghidra. Deliverable: `VCDS-x86-unpacked.exe`.
+OEP (Delphi prologue `push ebp; mov ebp,esp`) → dump → **Scylla** rebuild IAT → inspect
+statically. Deliverable: `VCDS-x86-unpacked.exe`.
 
 #### Tier A — HW-breakpoint the native AES keystream generator (cheap, try FIRST)
 **Hypothesis:** vendors virtualize the **KDF** but rarely the **bulk per-frame AES** (~100×

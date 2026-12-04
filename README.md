@@ -276,7 +276,7 @@ vagcan setup ~/vcds    # names and fault text
 vagcan watch           # with the car: records its units, reads their channels once
 ```
 
-**VCDS is Ross-Tech's software.** It is free from <https://www.ross-tech.com/vcds/download/>. `vagcan setup` can download and unpack an unmodified copy for you. The data is read from your copy, and nothing from it is built into the tool.
+VCDS can be downloaded from <https://www.ross-tech.com/vcds/download/>, or fetched and unpacked automatically by `vagcan setup`.
 
 ### Both
 

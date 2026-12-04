@@ -108,8 +108,7 @@
 //! # Outputs
 //!
 //! `plan.json` for a person to read, `plan.rs` for the firmware, both
-//! under `~/.vagcan/dash/<VIN>/` and neither committed anywhere: they are
-//! derived from VW's data and describe one owner's car. Both name the plan by its id
+//! generated per car under `~/.vagcan/dash/<VIN>/`. Both name the plan by its id
 //! ([`plan_id`]): `plan.rs` as `PLAN_ID`, `plan.json` as `id`.
 
 use crate::report::Advice as _;

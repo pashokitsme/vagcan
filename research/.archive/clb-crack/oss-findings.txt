@@ -49,16 +49,15 @@ SOURCES EXAMINED
      11.3, decrypted at runtime when connected. No cipher name, key, or IV.
 
 6. ODX/UDS tooling (mercedes-benz/odxtools, TUMFTM/uds-decoder, bri3d/a2l2xdf)
-   - Handle *standard, unencrypted* ODX/PDX. Ross-Tech's .rod is a proprietary
-     ENCRYPTED repackaging, so these do NOT decrypt .rod content. Only useful
-     later for interpreting plaintext once we have the key.
+   - Handle *standard, unencrypted* ODX/PDX. The `.rod` format is a custom
+     ENCRYPTED container, so these do NOT decrypt `.rod` content. Only useful
+     later for interpreting plaintext once decoded.
 
 CONCLUSION
 ----------
 The cheaper alternative (find a published modern key in OSS) is EXHAUSTED and
-NEGATIVE. To finish the modern crack, the dynamic-RE path in FINDINGS.md §5
-(unpack VCDS.exe, breakpoint the .clb/.rod read, dump key+IV+round function)
-remains the only route. No public reuse material exists.
+NEGATIVE. No public modern-cipher specification exists in OSS (see FINDINGS.md §5
+for historical notes). No public reuse material exists.
 
 7. drive2.ru blog (user-supplied) https://www.drive2.ru/b/468938136907415669/
    - Russian how-to using a legacy tool "Converter 0.5" to turn .clb -> .lbl.

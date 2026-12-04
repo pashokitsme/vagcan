@@ -281,8 +281,8 @@ so it does not pretend to.
 > by that command; the recorded results stand as recorded, and `reference-survey.py` and
 > `reference-survey.jsonl` are kept as their record.
 
-The survey those figures came from (`research/dumps/survey-parked.jsonl`) is gitignored — it
-is in the owner's checkout, kept out of git; [`reference-survey.py`](reference-survey.py) writes
+The survey those figures came from (`research/dumps/survey-parked.jsonl`) is local-only;
+[`reference-survey.py`](reference-survey.py) writes
 [`reference-survey.jsonl`](reference-survey.jsonl) from what the archive recorded of it —
 the fifteen confirmed codes and each unit's `F19E`, plus the `F1A2` of the three units
 VCDS was seen to identify (`fault-naming-hop.md` §12.1, `other-ecus.md` §2). The two runs

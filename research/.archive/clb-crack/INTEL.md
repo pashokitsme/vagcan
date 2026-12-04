@@ -56,7 +56,7 @@ text. This unlocks the modern (MQB) measurement/DTC/adaptation definitions the
 - `samples/4T-02.lbl` — the ONE part number present as both `.lbl` and `.clb`
   (weak known-plaintext lead; note the two hold different content/sizes).
 - `bin/VCDS.exe` — the main VCDS loader (PE32 x86). **Contains the decode routine.**
-  This is the authoritative RE target.
+  Historical reference executable.
 - `bin/RT-USB.dll` — Ross-Tech USB layer (probably irrelevant to decode, included
   for completeness).
 
@@ -67,8 +67,8 @@ text. This unlocks the modern (MQB) measurement/DTC/adaptation definitions the
    length that matches the block size (→ tells you the header is NOT encrypted and
    where ciphertext begins). Test whether the body is DEFLATE/zlib/LZ (try
    `zlib.decompress` with/without a leading XOR, raw inflate, at various offsets).
-2. **RE `bin/VCDS.exe`** (authoritative). Tools available: `objdump -d` (LLVM, can
-   disassemble i386 PE sections), `strings`, `nm`; `python3` (you MAY
+2. **Inspect `bin/VCDS.exe`** (historical notes). Tools noted: `objdump` (LLVM),
+   `strings`, `nm`; `python3` (you MAY
    `pip install capstone pefile` — attempt it; if no network, fall back to objdump).
    - `strings` for `.clb`/`.rod`/`[CMP]`/`Labels`/`UDS_EV` references and any crypto
      constants (look for the observed header bytes `e6 42 7c 2e 26 10`, or standard

@@ -26,7 +26,7 @@
 #include <fstream>
 #include <iostream>
 
-// ------- fill these from static RE (see PATH2 doc S B.1 / B.0) --------------------
+// ------- fill these from static offsets (see PATH2 doc S B.1 / B.0) ---------------
 static ADDRINT VM_ENTRY_RVA   = 0x00000000; // TODO: RVA of the KDF VM entry
 static ADDRINT VMP_SEC_LO_RVA = 0x00000000; // TODO: .vmp section start RVA
 static ADDRINT VMP_SEC_HI_RVA = 0x00000000; // TODO: .vmp section end   RVA

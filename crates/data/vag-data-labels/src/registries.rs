@@ -488,8 +488,7 @@ mod tests {
 	use super::*;
 	use crate::rod::testkit::{named, section};
 
-	// Every row below is invented — keys, identifiers, tables, records. The
-	// registries are Ross-Tech's and stay out of the repository.
+	// Synthetic test rows — keys, identifiers, tables, and records.
 
 	fn line(key: u32, fields: &str) -> String {
 		format!("{key:06},{}", TableAlphabet::for_key(key).encipher(fields))

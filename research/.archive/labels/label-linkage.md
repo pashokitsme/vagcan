@@ -15,7 +15,7 @@ Companion to `.archive/research/labels/rod-labels.md`. That file records what is
 records what a fresh attack from the *known* end found. Read `rod-labels.md` §2, §3, §4.0c
 and §4.3 first.
 
-Working data: `research/VCDS-25.12.0/` (the English install, read-only, never committed).
+Working data: `research/VCDS-25.12.0/` (local read-only English install).
 Nothing under `crates/` or `catalogs/*-NN.json` was modified for this work.
 
 ---

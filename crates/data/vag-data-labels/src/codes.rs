@@ -418,7 +418,7 @@ mod tests {
 		out
 	}
 
-	// The texts in these fixtures are invented: `Codes.dat` is Ross-Tech's.
+	// Synthetic fixture texts for round-trip parser tests.
 
 	#[test]
 	fn container_round_trips_and_keeps_the_first_eight_characters() {

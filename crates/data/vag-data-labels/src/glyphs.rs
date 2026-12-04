@@ -137,9 +137,8 @@ impl TableAlphabet {
 	/// The inverse of [`Self::decipher`]: what VCDS's writer does to a
 	/// plaintext.
 	///
-	/// The reader needs none of it. It is here so a test can build enciphered
-	/// records with the very generator the reader uses, and so needs no
-	/// Ross-Tech data to prove that reader right.
+	/// The reader needs none of it. Provided so unit tests can synthesize
+	/// self-contained enciphered records without external label files.
 	pub fn encipher(&self, text: &str) -> String {
 		text
 			.chars()

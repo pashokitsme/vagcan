@@ -818,9 +818,8 @@ mod tests {
 		read_row(&registry.row(1).unwrap())
 	}
 
-	// The rows below are invented, and so are their keys, unit ids, tables and
-	// records: the registry is Ross-Tech's. What a real row reads as is the
-	// gated test at the end, against the install on this machine.
+	// Synthetic test rows, keys, unit ids, tables, and records. Real registry
+	// rows are checked by the gated integration test at the end of this file.
 
 	#[test]
 	fn an_identity_row_reads_times_one_with_its_flags_layout_unit_and_name() {
@@ -1290,11 +1289,10 @@ mod tests {
 
 	// --- the reference car, when this machine has its private data ----------
 
-	/// The reference car's VCDS install, its section keys and its proven rows,
-	/// or why not. None of it is in the repository: the install is Ross-Tech's
-	/// (`~/vcds-en`, VCDS 26.3), the keys are what `setup` or `dev vcds rod`
-	/// recovered (`$VAGCAN_ROD_KEYS`, else the project's `rod-keys.json`), and
-	/// the rows are one owner's drives (`~/.vagcan/data/SK37X/measurements`).
+	/// Locate the local VCDS install (`~/vcds-en`), section key cache
+	/// (`$VAGCAN_ROD_KEYS` or `~/.vagcan/data/SK37X/rod-keys.json`), and
+	/// proven measurement rows (`~/.vagcan/data/SK37X/measurements`), or
+	/// explain which local path is missing.
 	fn reference_car() -> Result<(PathBuf, IvCache, PathBuf), String> {
 		let home = PathBuf::from(std::env::var("HOME").map_err(|_| "no $HOME".to_string())?);
 		let root = home.join("vcds-en");
@@ -1526,9 +1524,8 @@ mod tests {
 				"the gearbox lists no row named ENG{eng} whose key is {ide}"
 			);
 		}
-		// The name is Ross-Tech's words and stays out of the repository: what is
-		// pinned is where it comes from — `f10`'s record, what VCDS shows — and
-		// that it is a name, not the identifier standing in for one.
+		// Verify name resolution from `f10`'s text-table record rather than
+		// pinning a locale-specific string literal or falling back to the hex DID.
 		let input = listed.iter().find(|m| m.did == 0x380A).unwrap();
 		let reading = to_reading(input, &words, &units, &tables).unwrap();
 		assert_eq!(input.name_id, Some(103074));

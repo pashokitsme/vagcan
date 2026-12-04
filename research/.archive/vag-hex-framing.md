@@ -574,7 +574,7 @@ Confirmed live on the M4 (via `vagcan probe`/`handshake`):
   replay was wrong — that extended replay never actually executed; it hit
   DEVICE_NOT_FOUND on its first invocation because the cable had already dropped.)
 
-## Safe ECU-open — offline RE (2026-07-05)
+## Safe ECU-open — offline analysis (2026-07-05)
 
 Per-`b6` epochs partition the session; each new CAN target needs a `b0..b5` filter
 rewrite + a `b6`. Key findings for reaching a diagnostic ECU (e.g. to read VIN):
@@ -627,7 +627,7 @@ Cable comms on macOS (PID + FTDI-init + clean-close fixes), deterministic epoch-
 replay, the plaintext bring-up + identity (`doctor`), protocol probe (`probe`),
 auth-advance past `0x39` (`handshake`, off14 = observed & 0xF8), the full link
 encode/decode + off14/off15 rules + ISO-TP reassembler (unit-tested, epoch-15 fixture),
-and the complete new-build RSA-OAEP key-transport RE. The gap is exactly the old-scheme
+and the complete new-build RSA-OAEP key-transport analysis. The gap is exactly the old-scheme
 re-key.
 
 ---
