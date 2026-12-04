@@ -29,7 +29,11 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. Root `.archive/` no longer exists, tracked research history survives under `research/.archive/` (with committed XML artifacts removed from `research/.archive/README.md`), and retired `.archive/specs/` and `.archive/tasks/` are deleted.
   3. Finished `research/dash/layout-editor/` and `research/dash/probes/` live under `research/.archive/` (as `dash-probes/`), root `Cargo.toml` `[workspace].exclude` is updated for the moved path, and `research/tools/orphans.py` skips `.archive` directories.
   4. Allowlisted local clutter (`.superpowers/`, `.playwright-mcp/`, `.DS_Store`, `.venv/`, `__pycache__/`, `research/dash/host/target/`) is removed without running `git clean -X`, while `research/dumps/` and `research/captures/` remain intact on disk.
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 01-01-PLAN.md — Protect `research/.archive/clb-crack/*` in `.gitignore`, migrate `.archive/research/` and cleaned `README.md` into `research/.archive/`, and delete retired `.archive/{specs,tasks}` and `.venv/`
+- [ ] 01-02-PLAN.md — Retire `research/dash/{layout-editor,probes}` into `research/.archive/`, update `Cargo.toml` and `research/tools/orphans.py`, and remove allowlisted local clutter while preserving dumps/captures
 
 ### Phase 2: Multi-Runtime Agent Consolidation & Git Hygiene
 **Goal**: `AGENTS.md` and `.agents/skills/` serve as the single uncorrupted agent configuration across runtimes, tracked references and skill verification align to them, and stale git metadata is cleaned in the main worktree without losing unmerged work.
@@ -84,7 +88,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Repository Archive & Selective Clutter Cleanup | 0/TBD | Not started | - |
+| 1. Repository Archive & Selective Clutter Cleanup | 0/2 | Planned | - |
 | 2. Multi-Runtime Agent Consolidation & Git Hygiene | 0/TBD | Not started | - |
 | 3. Lossless `todo/` to GSD Migration & Retirement | 0/TBD | Not started | - |
 | 4. Vehicle-Safety Fixes & CI Hygiene | 0/TBD | Not started | - |
