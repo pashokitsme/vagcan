@@ -34,12 +34,13 @@ Decimal phases appear between their surrounding integers in numeric order.
 ### Phase 2: Multi-Runtime Agent Consolidation & Git Hygiene
 **Goal**: `AGENTS.md` and `.agents/skills/` serve as the single uncorrupted agent configuration across runtimes, tracked references and skill verification align to them, and stale git metadata is cleaned in the main worktree without losing unmerged work.
 **Depends on**: Phase 1
-**Requirements**: AGNT-01, AGNT-02, AGNT-03, AGNT-04
+**Requirements**: AGNT-01, AGNT-02, AGNT-03, AGNT-04, AGNT-05
 **Success Criteria** (what must be TRUE):
-  1. Canonical `AGENTS.md` is rebuilt cleanly from tracked `CLAUDE.md` with zero `.Codex` or `Codex Fable` bulk-rename artifacts and accurate repository/workflow rules pointing to `.planning/` and `research/.archive/`.
+  1. Canonical `AGENTS.md` is rebuilt cleanly from tracked `CLAUDE.md` with zero `.Codex` or `Codex Fable` bulk-rename artifacts, accurate repository/workflow rules pointing to `.planning/` and `research/.archive/`, and a single centralized `## Scope & third-party data (MANDATORY)` rule.
   2. `CLAUDE.md` and `GEMINI.md` defer to `AGENTS.md` as thin wrappers or verified symlinks, `.claude/skills` resolves to `.agents/skills/`, `.claude/settings.json` remains tracked with its `rustfmt --edition 2024` hook working, and `.gitignore` cleanly enforces `!.claude/skills`, `.agents/*`, and `!.agents/skills/`.
   3. `python3 research/tools/skill-commands.py` scans `.agents/skills/*/SKILL.md` with a non-empty match assertion (failing loudly if 0 files match) and passes against `vagcan`, and stale `CLAUDE.md`/`.claude/` references across `justfile`, CI, `ram-budget.sh`, `ARCHITECTURE.md`, `docs/`, and `crates/` comments are updated.
   4. `git worktree list` reports zero prunable worktrees, the 42 merged `worktree-agent-*` branches and verified squash-merged PR branches are deleted, and both unmerged branches (`feat/rod-shifted-poc`, `fix/vcds-file-ladder`) and old stashes (`stash@{0}`, `stash@{1}`) have explicit owner-verified dispositions.
+  5. Scattered refusal language, "clean-room interop", "legal / policy" caveats, "no proprietary data" fixture notes, and "may not be redistributed" / "no reverse engineering" disclaimers are removed across `crates/**`, `setup.sh`, `.gitignore`, `ARCHITECTURE.md`, `research/new-cars/`, and `research/.archive/`, with all tests passing and scope boundaries centralized exclusively in `AGENTS.md`.
 **Plans**: TBD
 
 ### Phase 3: Lossless `todo/` to GSD Migration & Retirement
