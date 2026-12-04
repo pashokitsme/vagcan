@@ -1,0 +1,83 @@
+---
+gsd_state_version: '1.0'
+status: planning
+progress:
+  total_phases: 5
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
+---
+
+# Project State
+
+## Project Reference
+
+See: .planning/PROJECT.md (updated 2026-12-04)
+
+**Core value:** Safe, read-only, data-driven VAG diagnostics and live telemetry that works on any VAG vehicle from user-supplied diagnostic data — never hardcoding car-specific data and never exposing write services.
+**Current focus:** Phase 1 — Repository Archive & Selective Clutter Cleanup
+
+## Current Position
+
+Phase: 1 of 5 (Repository Archive & Selective Clutter Cleanup)
+Plan: 0 of TBD in current phase
+Status: Ready to plan
+Last activity: 2026-12-04 — Roadmap created (5 phases, 21 requirements mapped)
+
+Progress: [░░░░░░░░░░] 0%
+
+## Performance Metrics
+
+**Velocity:**
+- Total plans completed: 0
+- Average duration: -
+- Total execution time: 0.0 hours
+
+**By Phase:**
+
+| Phase | Plans | Total | Avg/Plan |
+|-------|-------|-------|----------|
+| - | - | - | - |
+
+**Recent Trend:**
+- Last 5 plans: none yet
+- Trend: -
+
+*Updated after each plan completion*
+
+## Accumulated Context
+
+### Decisions
+
+Decisions are logged in PROJECT.md Key Decisions table.
+Recent decisions affecting current work:
+
+- [Init]: Eliminate root `.archive/` by moving `.archive/research/` → `research/.archive/` and deleting retired `.archive/specs/` + `.archive/tasks/`; update `.gitignore` before any move.
+- [Init]: Consolidate on canonical `AGENTS.md` + `.agents/skills/` with thin `CLAUDE.md`/`GEMINI.md` wrappers; document `@opengsd/gsd-core` externally in `docs/development.md` (never vendored).
+- [Init]: Migrate all 17 `todo/` files losslessly into `.planning/` (`DECISIONS.md`, `HARDWARE-CHECKPOINTS.md`, `BACKLOG.md`) and `research/.archive/`, then delete `todo/`.
+- [Init]: Close laptop `safety::road_speed_kmh` (J2) and `units --identify` Mode-09 guard gaps with 0 B ESP32-C3 static-RAM delta, and add `just research-check` to CI.
+- [Init]: Record reproducible Charm VHS `.tape` → animated `.webp` demos on synthetic `vag-uds-sim` fixtures with env override for real-car swap-in.
+
+### Pending Todos
+
+None yet.
+
+### Blockers/Concerns
+
+- [Phase 2]: `feat/rod-shifted-poc`, `fix/vcds-file-ladder`, and `stash@{0}`/`stash@{1}` require owner review before dropping.
+- [Phase 5]: `vhs` (`0.12.1`) and `ttyd` (`1.7.7`) are not yet installed on this host (`brew install vhs` needed at Phase 5 start).
+
+## Deferred Items
+
+Items acknowledged and deferred at milestone close, most recent first:
+
+| Category | Item | Status | Deferred At | Milestone |
+|----------|------|--------|-------------|-----------|
+| *(none)* | | | | |
+
+## Session Continuity
+
+Last session: 2026-12-04 17:46
+Stopped at: Roadmap and initial project state written; ready for roadmap review and Phase 1 planning
+Resume file: None
