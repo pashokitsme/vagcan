@@ -211,7 +211,7 @@ pub fn short_status(status: u8) -> String {
 
 /// The identifiers by which a unit names its own description file: the ODX
 /// name, and the coding index whose first three digits pick the variant
-/// (`.archive/research/labels/fault-naming-hop.md` §10.4). Both come off the car.
+/// (`research/.archive/labels/fault-naming-hop.md` §10.4). Both come off the car.
 const ODX_NAME: u16 = 0xF19E;
 const ODX_VERSION: u16 = 0xF1A2;
 

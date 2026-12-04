@@ -1,4 +1,4 @@
-//! Counting the codes a car has stored — the board's fault badge (`todo/dash/20`).
+//! Counting the codes a car has stored — the board's fault badge (`ARCHITECTURE.md`, "The dash").
 //!
 //! What `vagcan faults` reads, without the words: the gateway's installation list
 //! ([`gateway::INSTALLATION_LIST`]), the three units it cannot list, in the one order
@@ -264,7 +264,7 @@ impl FaultCount {
 	/// after them in ascending order, and an answer id is always above its request id
 	/// (`+8`, `+0x6A`), so a unit is met before the id it answers on: the first of a
 	/// clashing pair is the one kept. The laptop's `faults` asks every listed id as it
-	/// stands (`todo/dash/20`).
+	/// stands (`ARCHITECTURE.md`, "The dash" — on-board fault count).
 	fn walk(listed: &[u16], past_block: u32) -> State {
 		let mut tally = Tally {
 			past_block,

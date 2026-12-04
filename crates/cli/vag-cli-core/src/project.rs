@@ -38,7 +38,7 @@
 //!
 //! **`measurements/` is the one directory here that nothing can recreate.** Every
 //! other file is extracted from the source installation — a re-parse reproduces it. Those
-//! rows were proven by driving a car (`.archive/research/labels/rod-labels.md` §4.0c), and
+//! rows were proven by driving a car (`research/.archive/labels/rod-labels.md` §4.0c), and
 //! that is why nothing in this module ever deletes a project.
 //!
 //! **Nothing here invents a name for a car.** An ODIS project names itself and

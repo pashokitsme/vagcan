@@ -854,7 +854,7 @@ mod tests {
 		assert_eq!(replay.subs[4].map(|sub| (sub.foreground, sub.period_ms)), Some((true, 100)));
 	}
 
-	/// `todo/dash/27`: a channel shown only on a chart page carries an alarm. Its chart takes
+	/// A channel shown only on a chart page carries an alarm (`ARCHITECTURE.md`). Its chart takes
 	/// the glass and its header blinks inverted — the board's composition of a chart page, the
 	/// history the replay kept, drawn by the renderer itself.
 	#[test]
@@ -920,7 +920,7 @@ mod tests {
 		assert_ne!(text(&composed(&at_1800, true)), text(&composed(&at_1800, false)));
 	}
 
-	/// `todo/dash/26`: whether the car stands is decided once a frame, from the plan's source,
+	/// Whether the car stands is decided once a frame, from the plan's source (`ARCHITECTURE.md`),
 	/// as on the board — a `zero_at_rest` cell shows 0 while the speed reads 0, and the speed is
 	/// read with it though no page shows it.
 	#[test]

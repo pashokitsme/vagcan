@@ -40,7 +40,7 @@ pub const INSTALLATION_LIST_SUBSET: u16 = 0x2A28;
 /// A property of VW's platform, not of one car: the gateway is diagnostic address
 /// `0x19` and answers on VW's block by its rule ([`crate::address`], `0x710` →
 /// `0x77A`), identified on the reference car as `3Q0 907 530 B`
-/// (`.archive/research/car/other-ecus.md` §1, §3). Every command that walks the car
+/// (`research/.archive/car/other-ecus.md` §1, §3). Every command that walks the car
 /// starts here.
 pub const GATEWAY: u16 = 0x710;
 
@@ -53,7 +53,7 @@ pub const NOT_LISTED: [u16; 3] = [0x7E0, 0x7E1, GATEWAY];
 /// Which units to walk: [`NOT_LISTED`], then the gateway's list, each once.
 ///
 /// One order for every command that reads the whole car — `faults`, the identification
-/// walk (`vag_cli_core::units`) and the board's fault count (`todo/dash/20`) — so they read
+/// walk (`vag_cli_core::units`) and the board's fault count (`ARCHITECTURE.md`, "The dash") — so they read
 /// the same units.
 pub fn walk_order(listed: &[u16]) -> Vec<u16> {
 	let mut out: Vec<u16> = NOT_LISTED.to_vec();

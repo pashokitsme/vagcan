@@ -25,7 +25,7 @@
 //!
 //! The reference car's proven gear row reads raw `0x0C` as reverse; this
 //! project's `0x210F` calls the same raw value "Gear 9"
-//! (`.archive/research/labels/odis-format.md` §7.1). They may simply be different
+//! (`research/.archive/labels/odis-format.md` §7.1). They may simply be different
 //! channels on different units, and one minute with the car settles it — select
 //! reverse, read `0x210F` on `7E0` and `0x3816` on `7E1`. Until somebody does,
 //! [`merge`] keeps the proven row and the extracted one stays unread. No code

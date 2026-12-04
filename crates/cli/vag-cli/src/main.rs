@@ -1055,7 +1055,7 @@ const UNITS_DEVICE_HELP: &str = "Adapter to use: a serial path (a USB-CAN adapte
 /// Why `units --identify <unit>` does not run through the dash board: it walks
 /// `F100–F1FF`, a sweep. Over BLE the board refuses a sweep itself
 /// (`vag_uds_client::guard`), by its eighth identifier; over its cable the safe default is
-/// the same (`todo/dash/14-one-bus-three-clients.md` §8). Both are said before a session
+/// the same (`ARCHITECTURE.md`, "The dash" — no sweeps through the board). Both are said before a session
 /// starts.
 const IDENTIFY: NotThroughTheBoard<'static> = NotThroughTheBoard {
 	over_ble: IDENTIFY_OVER_BLE,

@@ -431,7 +431,7 @@ mod tests {
 	/// way is ignored. The tail of an answer the tester stopped waiting for — the board's fault
 	/// count cuts its exchange at 2 s, possibly mid-answer — arrives as the next exchange waits
 	/// for its first frame; taken as an error, it cost that exchange and backed its unit off
-	/// (review of `todo/dash/20`, 2026-09-27).
+	/// (on-board fault-count review, 2026-09-27; `.planning/DECISIONS.md`).
 	#[tokio::test]
 	async fn frames_that_belong_to_no_reception_are_ignored_and_the_wait_goes_on() {
 		let mut iso = channel(vec![

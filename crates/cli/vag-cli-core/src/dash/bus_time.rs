@@ -1,5 +1,5 @@
 //! Bus time, estimated: the board's own scheduler run over a plan offline, every exchange
-//! costed at one constant (`.archive/tasks/done/dash/24-bus-time-check.md`).
+//! costed at one constant (`ARCHITECTURE.md`, "The dash" — bus-time estimate).
 //!
 //! The board asks one unit one request at a time, and a request carries up to
 //! [`Budget::max_dids_per_request`] identifiers of that unit — so what a page costs is
@@ -28,7 +28,7 @@ use vag_uds_client::schedule::{Answer, Budget, Class, Delivery, Next, Planner, S
 /// 2026-09-26.**
 ///
 /// Evidence: `research/captures/ble-10hz.csv`, `vagcan watch --device ble --hz 10` for 140 s
-/// on the car (`todo/dash/17` §4), the board running the owner's plan of the day beside it. Every
+/// on the car (`.planning/HARDWARE-CHECKPOINTS.md`, car exchange-rate check), the board running the owner's plan of the day beside it. Every
 /// reading carries the board's time of the answer it came in, so the readings of one exchange
 /// share a stamp: 21,918 readings under 4,139 stamps in 140.3 s — 29.5 exchanges a second, 5.3
 /// identifiers an exchange, 1,793 of them full batches of 8. No channel got the 10 a second it

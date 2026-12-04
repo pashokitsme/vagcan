@@ -1,8 +1,8 @@
 //! [`Bus`]: the laptop's shell over the bus scheduler, and the only way a command
 //! talks to the car.
 //!
-//! Design: `todo/dash/14-one-bus-three-clients.md` §2, "subscriptions, not a priority
-//! queue" (owner, 2026-09-14). The decisions live in
+//! Design: `ARCHITECTURE.md` ("The dash" — "subscriptions, not a priority
+//! queue", owner 2026-09-14; `.planning/DECISIONS.md`). The decisions live in
 //! [`vag_uds_client::schedule::Planner`], which has no clock, no bus and no runtime;
 //! this module is the tokio half of it:
 //!

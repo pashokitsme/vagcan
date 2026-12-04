@@ -832,7 +832,7 @@ fn a_slow_timing_unit_yields_to_the_panels_floor_only_where_the_budget_says() {
 	}
 }
 
-/// PR #12 review: the board's own stopwatch (`todo/dash/19`) reads its speed at 50 Hz while
+/// PR #12 review: the board's own stopwatch (`ARCHITECTURE.md`, "The dash") reads its speed at 50 Hz while
 /// a run is up, beside the cruise lever — the rocker at 10 Hz and the cruise status at 5 Hz,
 /// both the panel's `Foreground` — while a host polls ten identifiers of its own at 10 Hz.
 ///

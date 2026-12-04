@@ -8,7 +8,7 @@
 //!
 //! One channel's samples are its own. Identifiers are polled in batches and no
 //! two channels share a clock, and a layout that implied they did has already
-//! cost this project one wrong proof (`todo/README.md`, the gear evidence). So
+//! cost this project one wrong proof (`ARCHITECTURE.md`, "The catalog schema" — enum gear evidence). So
 //! each channel carries its own `(seconds, value)` pairs, exactly as
 //! `measure`'s `Track` does — and deliberately not by importing `Track`, which
 //! is a numerics type that interpolates and finds crossings and belongs with

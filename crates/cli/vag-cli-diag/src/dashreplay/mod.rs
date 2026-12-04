@@ -1,6 +1,6 @@
 //! `vagcan dev recording dash` — a recorded drive on the dash panel, with its alarms.
 //!
-//! `todo/dash/04` asked for the retard alarm to be shown from a recorded drive, with no
+//! Replays a recorded drive on the panel, showing alarms (`ARCHITECTURE.md`, "The dash"), with no
 //! board and no car. This is that: a `watch --out` recording and the car's `dash.toml` in,
 //! the board's own screen code over them, and out the panel in the terminal at the
 //! recording's pace with a line for every takeover, hand-back, silence and press. Piped, only
@@ -154,7 +154,7 @@ fn say_all(said: &[(u8, String)]) {
 }
 
 /// What the plan has that the replay does not run, said before anything else
-/// (`todo/dash/19`). The lever is pressed on the board by reading the car and a `[[button]]`
+/// (`ARCHITECTURE.md`, "The dash"). The lever is pressed on the board by reading the car and a `[[button]]`
 /// by a finger on a pin, and a recording holds neither as presses; without them the
 /// stopwatch page is never entered. `--press` is the one press the replay has: `dashsim`'s,
 /// a page turn.
