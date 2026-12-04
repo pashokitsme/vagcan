@@ -15,6 +15,8 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 
 fw := "crates/dash/vag-dash-fw"
 host := "research/dash/host"
+roles_sweep := "research/measure/roles-sweep"
+odis_dtc_dump := "research/odis-dtc/dump"
 
 # the list of recipes
 default:
@@ -75,10 +77,12 @@ build:
 
 # install vagcan into ~/.cargo/bin, over whatever installed it before (an old checkout's
 # `crates/vagcan` package included); extra flags go to cargo: `just install --locked`.
+# Requires the dash renderer WASM build (`rustup target add wasm32-unknown-unknown`) so
+# `vagcan dev dash edit` never ships with an empty embedded WASM payload.
 # The stopwatch is `vagcan measure`; a `vagcan-measure` an earlier install left there is
 # removed by `cargo uninstall vag-cli-measure`.
 install *args:
-    cargo install --force --path crates/cli/vag-cli {{args}}
+    VAGCAN_DASH_WASM_REQUIRED=1 cargo install --force --path crates/cli/vag-cli {{args}}
 
 # run vagcan from the checkout: `just vagcan info`, `just vagcan watch --device /dev/cu.usbmodem1101`
 vagcan *args:
@@ -102,11 +106,13 @@ dashsim *args:
 
 # ---- checks: each recipe is one CI job, so a green `just check` is a green CI ------------------
 
-# rustfmt everywhere: the workspace, the bench crate and the firmware
+# rustfmt everywhere: the workspace, the bench crate, the firmware, and host research crates
 fmt:
     cargo fmt --all
     cd {{host}} && cargo fmt
     cd {{fw}} && cargo fmt
+    cd {{roles_sweep}} && cargo fmt
+    cd {{odis_dtc_dump}} && cargo fmt
 
 # CI `fmt`: the workspace is rustfmt-clean
 fmt-check:
@@ -154,6 +160,15 @@ host-check:
     cd {{host}} && cargo clippy --all-targets -- -D warnings
     cd {{host}} && cargo test
 
+# CI `research`: host research crates outside the workspace (explicit paths, never globbed)
+research-check:
+    cd {{roles_sweep}} && cargo fmt -- --check
+    cd {{roles_sweep}} && cargo clippy --all-targets -- -D warnings
+    cd {{roles_sweep}} && cargo test
+    cd {{odis_dtc_dump}} && cargo fmt -- --check
+    cd {{odis_dtc_dump}} && cargo clippy --all-targets -- -D warnings
+    cd {{odis_dtc_dump}} && cargo test
+
 # CI `dead-code`: --workspace, never --all-targets (AGENTS.md); fails on a dead symbol in crates/
 dead-code:
     #!/usr/bin/env bash
@@ -165,8 +180,8 @@ dead-code:
         exit 1
     fi
 
-# everything CI checks, in CI's jobs: workspace, e2e, no-std, bench crate, firmware, dead code
-check: fmt-check clippy test e2e no-std host-check fw-check fw-ram dead-code
+# everything CI checks, in CI's jobs: workspace, e2e, no-std, bench crate, research crates, firmware, dead code
+check: fmt-check clippy test e2e no-std host-check research-check fw-check fw-ram dead-code
 
 # ---- helpers --------------------------------------------------------------------------------
 

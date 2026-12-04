@@ -188,6 +188,29 @@ jobs:
       - name: just host-check (fmt, clippy, tests)
         run: just host-check
 
+  research:
+    name: research (roles-sweep, odis-dtc-dump)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            research/measure/roles-sweep
+            research/odis-dtc/dump
+      # `roles-sweep` depends on `vag-cli-core` (`btleplug` → BlueZ over D-Bus,
+      # `serialport` → libudev via pkg-config).
+      - name: system deps for btleplug (BlueZ over D-Bus) and serialport (libudev)
+        run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev libudev-dev pkg-config
+      - uses: extractions/setup-just@v2
+      - name: just research-check (fmt, clippy, tests)
+        run: just research-check
+
   dead-code:
     name: dead-code
     runs-on: ubuntu-latest

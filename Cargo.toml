@@ -72,6 +72,7 @@ exclude = [
   "crates/dash/vag-dash-fw",
   "research/dash/host",
   "research/.archive/dash-probes",
+  "research/measure/roles-sweep",
   "research/odis-dtc/dump",
 ]
 

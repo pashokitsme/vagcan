@@ -22,7 +22,7 @@ lists the recipes. Use them rather than retyping the cargo lines, so what an age
 CI runs.
 
 - **Before a push: `just check`** — every CI job, one recipe each (`fmt-check`, `clippy`,
-  `test`, `e2e`, `no-std`, `host-check`, `fw-check`, `fw-ram`, `dead-code`). A change that touches
+  `test`, `e2e`, `no-std`, `host-check`, `research-check`, `fw-check`, `fw-ram`, `dead-code`). A change that touches
   only one area may run that recipe; the push still has to pass all of them.
 - **CI calls the recipes and nothing else** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
   a job installs its toolchain and system packages, then runs `just <recipe>`. A new check is
@@ -78,14 +78,15 @@ touches, so the tree never drifts out of format between `cargo fmt` runs. Notes:
   run it — for them `just fmt` and the CI `fmt` job are the backstop. Needs `jq` and
   `rustfmt` on `PATH`; if either is missing the hook no-ops rather than failing the edit.
 
-**Two crates the workspace commands never reach.** `research/dash/host` and
-`crates/dash/vag-dash-fw` are not workspace members, so `cargo fmt --all`, `cargo test
---workspace` and workspace clippy skip them — and CI checks each on its own (`just host-check`,
-`just fw-check`, `just fw-ram`; `just check` runs them with the rest). Before a push
-that touches them, run `cargo fmt -- --check`, `cargo clippy --all-targets -- -D warnings` and
-`cargo test` in `research/dash/host`, and in `crates/dash/vag-dash-fw` its `cargo fmt -- --check`
-and clippy on both builds — `VAGCAN_DASH_NO_CAR=1 cargo clippy --release --bins -- -D warnings`,
-then the same with `--no-default-features` (no BLE, for a board whose BLE does not start).
+**Crates the workspace commands never reach.** `research/dash/host`, `crates/dash/vag-dash-fw`,
+`research/measure/roles-sweep`, and `research/odis-dtc/dump` are not workspace members, so
+`cargo fmt --all`, `cargo test --workspace` and workspace clippy skip them — and CI checks each
+on its own (`just host-check`, `just research-check`, `just fw-check`, `just fw-ram`; `just check`
+runs them with the rest, and `just fmt` formats all of them). Before a push
+that touches them, run `just host-check` (for `research/dash/host`), `just research-check`
+(for `research/measure/roles-sweep` and `research/odis-dtc/dump`), or `just fw-check` (in
+`crates/dash/vag-dash-fw`: `cargo fmt -- --check` and clippy on all builds — default with BLE,
+`--no-default-features` without BLE, and `--all-features`).
 `cargo fmt --all` from the root is still needed for the workspace crates a firmware change
 touches: `1424c71` formatted the firmware only and left `guard.rs` red on `master`. Missed twice: an unformatted `dashsim` failed PR #3's CI
 (2026-09-14), and a preview count its tests pin failed PR #4's (2026-09-15).
