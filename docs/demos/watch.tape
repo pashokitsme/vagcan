@@ -12,8 +12,8 @@ Show
 Type "vagcan watch"
 Enter
 Wait+Screen@10s /Engine speed/
-Sleep 1s
+Sleep 400ms
 Type "g"
-Sleep 9s
+Sleep 9.5s
 Type "q"
 Sleep 600ms

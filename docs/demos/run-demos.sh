@@ -144,13 +144,20 @@ for name in "${TAPES[@]}"; do
 	ffmpeg -loglevel error -i "$mp4_path" "$frames_dir/frame-%05d.png"
 
 	out_webp="$OUT_DIR/${name}.webp"
-	python3 - "$frames_dir" "$out_webp" << 'PYEOF'
-import glob, hashlib, subprocess, sys
+	python3 - "$frames_dir" "$out_webp" "$name" << 'PYEOF'
+import glob, hashlib, os, shutil, subprocess, sys
 
-frames_dir, out_webp = sys.argv[1], sys.argv[2]
+frames_dir, out_webp, name = sys.argv[1], sys.argv[2], sys.argv[3]
 frames = sorted(glob.glob(f"{frames_dir}/frame-*.png"))
 if not frames:
     raise SystemExit(f"error: no extracted PNG frames in {frames_dir}")
+
+still_dir = os.environ.get("VAGCAN_DEMO_STILL_DIR")
+if still_dir:
+    os.makedirs(still_dir, exist_ok=True)
+    for tag, frac in (("mid", 0.65), ("end", 0.90)):
+        idx = min(len(frames) - 1, int(len(frames) * frac))
+        shutil.copy2(frames[idx], os.path.join(still_dir, f"{name}-{tag}.png"))
 
 # Coalesce consecutive identical frames so pauses cost 1 frame instead of 60+
 FRAME_MS = 50  # 20 fps
@@ -164,7 +171,7 @@ for path in frames:
         collapsed.append([path, FRAME_MS])
         prev_hash = h
 
-cmd = ["img2webp", "-loop", "0", "-lossy", "-q", "88", "-m", "6"]
+cmd = ["img2webp", "-loop", "0", "-lossy", "-q", "75", "-m", "4"]
 for path, dur_ms in collapsed:
     cmd.extend(["-d", str(dur_ms), path])
 cmd.extend(["-o", out_webp])

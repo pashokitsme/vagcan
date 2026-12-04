@@ -41,11 +41,11 @@ F40C = { series = [
   { at_ms = 10250, value = "54 B0" }, # 5420 /min
   { at_ms = 10500, value = "57 A8" }, # 5610 /min
   { at_ms = 10750, value = "5A 50" }, # 5780 /min
-  { at_ms = 11000, value = "4B 00" }, # 4800 /min (lift)
-  { at_ms = 11500, value = "38 40" }, # 3600 /min
-  { at_ms = 12000, value = "27 10" }, # 2500 /min
-  { at_ms = 12500, value = "18 38" }, # 1550 /min
-  { at_ms = 13000, value = "0E 60" }, #  920 /min
+  { at_ms = 11000, value = "55 F0" }, # 5500 /min (lift)
+  { at_ms = 11500, value = "50 78" }, # 5150 /min
+  { at_ms = 12000, value = "49 70" }, # 4700 /min
+  { at_ms = 12500, value = "41 A0" }, # 4200 /min
+  { at_ms = 13000, value = "2E E0" }, # 3000 /min
   { at_ms = 13500, value = "0C D0" }, #  820 /min
 ], loop_ms = 14000 }
 
@@ -74,11 +74,12 @@ F40D = { series = [
   { at_ms = 10250, value = "63" },
   { at_ms = 10500, value = "67" },
   { at_ms = 10750, value = "6A" },
-  { at_ms = 11000, value = "60" },
-  { at_ms = 11500, value = "4A" },
-  { at_ms = 12000, value = "30" },
-  { at_ms = 12500, value = "16" },
-  { at_ms = 13000, value = "00" },
+  { at_ms = 11000, value = "68" },
+  { at_ms = 11500, value = "62" },
+  { at_ms = 12000, value = "5A" },
+  { at_ms = 12500, value = "50" },
+  { at_ms = 13000, value = "32" },
+  { at_ms = 13500, value = "00" },
 ], loop_ms = 14000 }
 
 # Accelerator pedal position (8-bit, 100/255 %)
@@ -195,11 +196,12 @@ F189 = { text = "0002" }
   { at_ms = 10250, value = "26 AC" }, #  99.00 km/h
   { at_ms = 10500, value = "28 0A" }, # 102.50 km/h
   { at_ms = 10750, value = "29 36" }, # 105.50 km/h
-  { at_ms = 11000, value = "25 80" }, #  96.00 km/h
-  { at_ms = 11500, value = "1C E8" }, #  74.00 km/h
-  { at_ms = 12000, value = "12 C0" }, #  48.00 km/h
-  { at_ms = 12500, value = "08 98" }, #  22.00 km/h
-  { at_ms = 13000, value = "00 00" }, #   0.00 km/h
+  { at_ms = 11000, value = "28 A0" }, # 104.00 km/h (coastdown)
+  { at_ms = 11500, value = "26 48" }, #  98.00 km/h
+  { at_ms = 12000, value = "23 28" }, #  90.00 km/h
+  { at_ms = 12500, value = "1F 40" }, #  80.00 km/h
+  { at_ms = 13000, value = "13 88" }, #  50.00 km/h
+  { at_ms = 13500, value = "00 00" }, #   0.00 km/h
 ], loop_ms = 14000 }
 
 # Engaged gear (8-bit enum: 0=N, 1=1, 2=2, 3=3)
