@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
 milestone: v0.4
-current_phase: 1
-current_phase_name: Repository Archive & Selective Clutter Cleanup
-status: verifying
-stopped_at: Phase 2 context gathered
-last_updated: "2026-12-04T15:26:54.483Z"
+current_phase: 2
+current_phase_name: Multi-Runtime Agent Consolidation & Git Hygiene
+status: executing
+stopped_at: Completed 02-01-PLAN.md
+last_updated: "2026-12-04T15:48:57.780Z"
 last_activity: 2026-12-04
-last_activity_desc: Roadmap created (5 phases, 21 requirements mapped)
-state_head: 2e8442d5eb6a81d89369f9f8b29ac270d2cab4e3
+last_activity_desc: Completed 02-01-PLAN.md (canonical AGENTS.md, .agents/skills, symlinks, skill-commands.py, reference sweep)
+state_head: 3fd3d76e9b893f1fad0291e7bd08659728e0d286
 progress:
   total_phases: 5
   completed_phases: 1
-  total_plans: 2
-  completed_plans: 2
+  total_plans: 5
+  completed_plans: 3
 ---
 
 # Project State
@@ -23,16 +23,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** Safe, read-only, data-driven VAG diagnostics and live telemetry that works on any VAG vehicle from user-supplied diagnostic data — never hardcoding car-specific data and never exposing write services.
-**Current focus:** Phase 1 — Repository Archive & Selective Clutter Cleanup
+**Current focus:** Phase 2 — Multi-Runtime Agent Consolidation & Git Hygiene
 
 ## Current Position
 
-Phase: 1 of 5 (Repository Archive & Selective Clutter Cleanup)
-Plan: 2 of 2 in current phase
-Status: Phase complete — ready for verification
-Last activity: 2026-12-04 — Roadmap created (5 phases, 21 requirements mapped)
+Phase: 2 of 5 (Multi-Runtime Agent Consolidation & Git Hygiene)
+Plan: 1 of 3 in current phase
+Status: Executing — Plan 02-01 complete, ready for 02-02
+Last activity: 2026-12-04 — Completed 02-01-PLAN.md
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [██████░░░░] 60%
 
 ## Performance Metrics
 
@@ -58,6 +58,7 @@ Progress: [░░░░░░░░░░] 0%
 |------|----------|-------|-------|
 | Phase 01 P01 | 3min | 3 tasks | 146 files |
 | Phase 01 P02 | 3min | 3 tasks | 14 files |
+| Phase 02 P01 | 8min | 3 tasks | 50 files |
 
 ## Accumulated Context
 
@@ -73,6 +74,7 @@ Recent decisions affecting current work:
 - [Init]: Record reproducible Charm VHS `.tape` → animated `.webp` demos on synthetic `vag-uds-sim` fixtures with env override for real-car swap-in.
 - [Phase 01]: Protected research/.archive/clb-crack/* in .gitignore before consolidating .archive/research/ and deleting retired specs/, tasks/, and .venv/
 - [Phase 01]: Archived research/dash/{layout-editor,probes} into research/.archive/, updated Cargo.toml and orphans.py, and removed ~2.3 GB of allowlisted local clutter by explicit paths
+- [Phase 02]: Rebuilt canonical AGENTS.md from tracked CLAUDE.md with centralized Scope & third-party data section; symlinked CLAUDE.md, GEMINI.md, and .claude/skills -> ../.agents/skills
 
 ### Pending Todos
 
@@ -93,6 +95,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T15:26:54.465Z
-Stopped at: Phase 2 context gathered
-Resume file: .planning/phases/02-multi-runtime-agent-consolidation-git-hygiene/02-CONTEXT.md
+Last session: 2026-12-04T15:48:57.748Z
+Stopped at: Completed 02-01-PLAN.md
+Resume file: None
