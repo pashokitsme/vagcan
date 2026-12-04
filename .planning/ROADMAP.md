@@ -15,7 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 1: Repository Archive & Selective Clutter Cleanup** - Protect ignored Ross-Tech files, move archived research into `research/.archive/`, retire root `.archive/`, and strip allowlisted local clutter
 - [x] **Phase 2: Multi-Runtime Agent Consolidation & Git Hygiene** - Establish canonical `AGENTS.md` + `.agents/skills/` with thin wrappers, align repo references and `skill-commands.py`, and prune stale git metadata safely
 - [x] **Phase 3: Lossless `todo/` to GSD Migration & Retirement** - Migrate all 17 `todo/` files into `.planning/`, `ARCHITECTURE.md`, and `research/.archive/`, then delete `todo/` with zero broken links
-- [ ] **Phase 4: Vehicle-Safety Fixes & CI Hygiene** - Close the `road_speed_kmh` multi-byte and `units --identify` Mode-09 safety gaps, wire excluded research crates into `just research-check` and CI, and land high-leverage hygiene fixes
+- [x] **Phase 4: Vehicle-Safety Fixes & CI Hygiene** - Close the `road_speed_kmh` multi-byte and `units --identify` Mode-09 safety gaps, wire excluded research crates into `just research-check` and CI, and land high-leverage hygiene fixes
 - [ ] **Phase 5: Documentation Overhaul & Visual Demo Pipeline** - Author contributor/hardware/media docs, generate `dashsim --preview` OLED visuals and Charm VHS animated `.webp` demos on synthetic fixtures, and overhaul `README.md`
 
 ## Phase Details
@@ -77,11 +77,11 @@ Plans:
   2. `units --identify <unit>` routes Mode-09 DIDs (`F802`, `F804`, `F80A`) through a second `scan::scan_dids` sharing `&mut scan::Guard` + `guard.confirm` while preserving `stats.asked == 256` in `tests/e2e/demo/identify.md`, gates the `--while-driving` error hint strictly to `NotStationary::Moving(_)`, and fixes drifted witness documentation in `scan.rs` and `AGENTS.md`.
   3. `research/measure/roles-sweep` is excluded in root `Cargo.toml`, and `just research-check` checks `roles-sweep` and `odis-dtc/dump` (without globbing archived or ESP32 crates) in both `just check`/`just fmt` and `.github/workflows/ci.yml` with Linux `libdbus-1-dev libudev-dev pkg-config`.
   4. `datadir::remove_stale_copies` skips live PIDs (covered by a unit test), `just install` enforces `VAGCAN_DASH_WASM_REQUIRED=1`, `research/dash/bench.sh` ends with an interactive reflash prompt for `dash`/`slcan`, and full `just check` (including `research-check` and `fw-ram`) plus `skill-commands.py` pass green.
-**Plans**: 1/2 plans executed
+**Plans**: 2/2 plans executed
 
 Plans:
 - [x] 04-01-PLAN.md — Unify laptop `safety::road_speed_kmh` with `guard::road_speed` (0 B firmware RAM delta), guard `units --identify` Mode-09 DIDs (`F802`/`F804`/`F80A`) + `--while-driving` hint gating + witness docs, and fix `tests/levels.rs:527`
-- [ ] 04-02-PLAN.md — Exclude `roles-sweep` and wire `just research-check` into `just fmt`/`just check`/CI, add `datadir::remove_stale_copies` live-PID check, enforce `VAGCAN_DASH_WASM_REQUIRED=1` in `just install`, add `bench.sh` reflash prompt, and verify full `just check` + `fw-ram` + `skill-commands.py`
+- [x] 04-02-PLAN.md — Exclude `roles-sweep` and wire `just research-check` into `just fmt`/`just check`/CI, add `datadir::remove_stale_copies` live-PID check, enforce `VAGCAN_DASH_WASM_REQUIRED=1` in `just install`, add `bench.sh` reflash prompt, and verify full `just check` + `fw-ram` + `skill-commands.py`
 
 ### Phase 5: Documentation Overhaul & Visual Demo Pipeline
 **Goal**: Contributors and owners have concise, accurate setup and hardware documentation, reproducible animated terminal demos and OLED previews generated from synthetic fixtures, and an overhauled `README.md` ready for real-car media swap-ins.
@@ -105,5 +105,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 1. Repository Archive & Selective Clutter Cleanup | 2/2 | In Progress | - |
 | 2. Multi-Runtime Agent Consolidation & Git Hygiene | 3/3 | Complete | 2026-12-04 |
 | 3. Lossless `todo/` to GSD Migration & Retirement | 3/3 | Complete | 2026-12-04 |
-| 4. Vehicle-Safety Fixes & CI Hygiene | 1/2 | In Progress | - |
+| 4. Vehicle-Safety Fixes & CI Hygiene | 2/2 | Complete | 2026-12-04 |
 | 5. Documentation Overhaul & Visual Demo Pipeline | 0/TBD | Not started | - |

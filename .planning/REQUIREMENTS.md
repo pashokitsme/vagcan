@@ -33,8 +33,8 @@ Requirements for the repository consolidation, GSD migration, vehicle-safety/CI 
 
 - [x] **SAFE-01**: Laptop moving-car check (`crates/cli/vag-cli-diag/src/safety.rs::road_speed_kmh`) reuses `vag_uds_client::guard::road_speed` with exact UDS PDU framing (closing J2 multi-byte `0xF40D` stationary false-positive), verified with unit tests (`&[]`, `&[0x00, 0x0A]`, `&[0]`, `&[30]`) and a 0 B ESP32-C3 static-RAM delta (`just fw-ram`)
 - [x] **SAFE-02**: `units --identify <unit>` routes Mode-09 DIDs (`F802`, `F804`, `F80A`) in `crates/cli/vag-cli-diag/src/car.rs` through a second `scan::scan_dids` call sharing `&mut scan::Guard` + `guard.confirm` (preserving `stats.asked == 256` in `tests/e2e/demo/identify.md`), gates the `--while-driving` error hint strictly to `NotStationary::Moving(_)` (closing J3 without breaking pinned CLI/e2e tests), and fixes drifted witness documentation in `scan.rs` and `AGENTS.md`
-- [ ] **SAFE-03**: `research/measure/roles-sweep` is added to root `Cargo.toml` `[workspace].exclude`, an explicit `just research-check` recipe (`roles-sweep` + `odis-dtc/dump`, never globbing archived/ESP32 crates) is added to `justfile` (`just check` + `just fmt`) and `.github/workflows/ci.yml` (with Linux `libdbus-1-dev libudev-dev pkg-config`)
-- [ ] **SAFE-04**: High-leverage hygiene quick wins land cleanly: `crates/cli/vag-cli-core/src/datadir.rs::remove_stale_copies` skips live PIDs (with unit test), `just install` enforces `VAGCAN_DASH_WASM_REQUIRED=1` so `dev dash edit` never silently ships with an empty WASM payload, and `research/dash/bench.sh` ends with an interactive reflash prompt for `dash`/`slcan`; full `just check` (all recipes + `research-check` + `fw-ram`) and `skill-commands.py` pass green
+- [x] **SAFE-03**: `research/measure/roles-sweep` is added to root `Cargo.toml` `[workspace].exclude`, an explicit `just research-check` recipe (`roles-sweep` + `odis-dtc/dump`, never globbing archived/ESP32 crates) is added to `justfile` (`just check` + `just fmt`) and `.github/workflows/ci.yml` (with Linux `libdbus-1-dev libudev-dev pkg-config`)
+- [x] **SAFE-04**: High-leverage hygiene quick wins land cleanly: `crates/cli/vag-cli-core/src/datadir.rs::remove_stale_copies` skips live PIDs (with unit test), `just install` enforces `VAGCAN_DASH_WASM_REQUIRED=1` so `dev dash edit` never silently ships with an empty WASM payload, and `research/dash/bench.sh` ends with an interactive reflash prompt for `dash`/`slcan`; full `just check` (all recipes + `research-check` + `fw-ram`) and `skill-commands.py` pass green
 
 ### Documentation & Visual Demos (`DOCS`)
 
@@ -102,8 +102,8 @@ Which phases cover which requirements. Populated during roadmap creation.
 | GSD-04 | Phase 3 | Complete |
 | SAFE-01 | Phase 4 | Complete |
 | SAFE-02 | Phase 4 | Complete |
-| SAFE-03 | Phase 4 | Pending |
-| SAFE-04 | Phase 4 | Pending |
+| SAFE-03 | Phase 4 | Complete |
+| SAFE-04 | Phase 4 | Complete |
 | DOCS-01 | Phase 5 | Pending |
 | DOCS-02 | Phase 5 | Pending |
 | DOCS-03 | Phase 5 | Pending |
