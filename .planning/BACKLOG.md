@@ -52,7 +52,7 @@
   2. Poll only the first unit by resolution order and skip the rest (saves bus time).
 
 ### `label-lookup/04` — VCDS Registry & Units Follow-ups
-*(Note: item #4 completed in PR #39; item #8 eliminated by PR #56 one-source-per-run; item #11 cluster `22D2` 9-bit vs 16-bit is tracked in `.planning/HARDWARE-CHECKPOINTS.md`.)*
+*(Note: item #4 completed in PR #39; item #8 eliminated by PR #56 one-source-per-run; item #9 completed in Phase 4 `SAFE-04`; item #11 cluster `22D2` 9-bit vs 16-bit is tracked in `.planning/HARDWARE-CHECKPOINTS.md`.)*
 
 - **#1 (owner decision):** Gateway `0x710` four identification reads (`F187`/`F197`/`F19E`/`F1A2`) run on every `watch`, `measure`, and `units --identify` (needed to read gateway channels). Decide whether to keep or drop from `units::to_identify`.
 - **#2 (owner decision):** Plain `[MWB]` list first row is dropped because a nonzero `product` can spoil the last three digits. A two-glyph verification check recovers 29/29 such rows in VCDS 26.3 and cuts wrong-row rate from ~1/1,300 to ~1/5,000 (not zero).
@@ -60,7 +60,6 @@
 - **#5 (owner decision):** Russian-only VCDS installation taking measurement names and units from an English installation on the same machine (`TTText-RUS.rod` is shifted, so channels lack names and ODX IDs for `dash.toml`). Since PR #50 moved to a single `~/.vagcan/vcds/` store, this requires deciding how a second English installation lives beside it and verifying text/unit IDs agree across builds.
 - **#6 (open, no car):** Cache `rod-keys.json` by section content hash instead of filename so switching VCDS builds never tries a mismatched cached key.
 - **#7 (open, no car):** Isolate `~/.vagcan/rod/` shared pool across VCDS builds of the same language (currently freshness-gated per file; fault chain reads the pool directly).
-- **#9 *(Scheduled in Phase 4 `SAFE-04`)*:** `datadir::remove_stale_copies` PID liveness check so concurrent `vagcan setup` processes do not delete each other's `.<name>.<pid>.copying` staging files.
 - **#10 (open, no car):** Add a `dev vcds` command printing one unit's registry rows; add `[INC]` chain support for the fault chain (`UnitLookup::NoSection`) and `GV_` engine-list assembly (`research/new-cars/labels.md`).
 - **#12 (owner decision):** `rod::recover_classic_key` (`crates/data/vag-data-labels/src/rod/mod.rs:802`) has no non-test caller since PR #40 replaced classic key search with closed-form filename keys (`research/tools/orphans.py`). Decide whether to delete with its test or keep as a fallback for renamed files.
 

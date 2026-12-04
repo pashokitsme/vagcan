@@ -49,6 +49,10 @@ dirs = "6"
 # thread of its own (`interrupt.rs`).
 tokio = { workspace = true, features = ["rt", "sync", "time", "macros", "signal"] }
 
+[target.'cfg(unix)'.dependencies]
+# `datadir::pid_is_alive`: probe whether a staging copy's owner PID is still running (`kill(pid, 0)`).
+libc = "0.2"
+
 [dev-dependencies]
 # `link::pipe_pair`: the remote bus's tests talk to a scripted board through it.
 vag-uds-transport = { path = "../../uds/vag-uds-transport", features = ["test-util"] }

@@ -403,7 +403,9 @@ pub fn copy_file(from: &Path, to: &Path) -> anyhow::Result<u64> {
 ///
 /// A kill mid-copy leaves one per kill, each under its pid, and nothing reads
 /// them (found in review, 2026-09-28); `setup`'s step 1 sweeps them before it
-/// copies. A dotfile of any other shape is somebody else's and is left alone.
+/// copies. Staging files owned by a live process are left alone so concurrent
+/// `setup` runs do not remove each other's in-flight copies. A dotfile of any
+/// other shape is somebody else's and is left alone.
 pub fn remove_stale_copies(dir: &Path) -> usize {
 	let Ok(entries) = std::fs::read_dir(dir) else { return 0 };
 	entries
@@ -411,20 +413,45 @@ pub fn remove_stale_copies(dir: &Path) -> usize {
 		.filter(|entry| {
 			let name = entry.file_name();
 			let Some(name) = name.to_str() else { return false };
-			is_stale_copy(name) && entry.path().is_file()
+			stale_copy_pid(name).is_some_and(|pid| !pid_is_alive(pid)) && entry.path().is_file()
 		})
 		.filter(|entry| std::fs::remove_file(entry.path()).is_ok())
 		.count()
 }
 
-/// Whether a file name is one [`copy_file`] stages under: `.<name>.<pid>.copying`.
-fn is_stale_copy(name: &str) -> bool {
-	let Some(rest) = name.strip_prefix('.').and_then(|n| n.strip_suffix(".copying")) else {
+/// The owner PID of a staging file [`copy_file`] writes: `.<name>.<pid>.copying`.
+fn stale_copy_pid(name: &str) -> Option<u32> {
+	let rest = name.strip_prefix('.').and_then(|n| n.strip_suffix(".copying"))?;
+	let (stem, pid) = rest.rsplit_once('.')?;
+	if stem.is_empty() || pid.is_empty() || !pid.bytes().all(|b| b.is_ascii_digit()) {
+		return None;
+	}
+	pid.parse().ok()
+}
+
+/// Whether the process with `pid` is currently alive.
+///
+/// PID `0` always returns `false` so `kill(0, 0)` (which probes the caller's
+/// entire process group) is never called, and values above `libc::pid_t::MAX`
+/// return `false` so negative PIDs are never passed to `kill`. On Unix, `EPERM`
+/// means the process exists under another user and counts as alive.
+fn pid_is_alive(pid: u32) -> bool {
+	if pid == 0 {
 		return false;
-	};
-	match rest.rsplit_once('.') {
-		Some((name, pid)) => !name.is_empty() && !pid.is_empty() && pid.bytes().all(|b| b.is_ascii_digit()),
-		None => false,
+	}
+	#[cfg(unix)]
+	{
+		let Ok(raw) = libc::pid_t::try_from(pid) else {
+			return false;
+		};
+		// SAFETY: `kill(raw, 0)` with `raw > 0` sends no signal and only checks
+		// whether the process exists.
+		let rc = unsafe { libc::kill(raw, 0) };
+		rc == 0 || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
+	}
+	#[cfg(not(unix))]
+	{
+		pid == std::process::id()
 	}
 }
 
@@ -768,8 +795,8 @@ mod tests {
 		let pool = dir.path().join("rod");
 		std::fs::create_dir_all(&pool).unwrap();
 		for name in [
-			".EV_A.rod.35611.copying",
-			".EV_B.rod.7.copying",
+			".EV_A.rod.99999991.copying",
+			".EV_B.rod.99999992.copying",
 			"EV_A.rod",
 			".DS_Store",
 			".EV_C.rod.copying",
@@ -779,7 +806,7 @@ mod tests {
 		] {
 			std::fs::write(pool.join(name), b"x").unwrap();
 		}
-		std::fs::create_dir_all(pool.join(".dir.1.copying")).unwrap();
+		std::fs::create_dir_all(pool.join(".dir.99999993.copying")).unwrap();
 		assert_eq!(remove_stale_copies(&pool), 2);
 		let mut left: Vec<String> = std::fs::read_dir(&pool)
 			.unwrap()
@@ -794,14 +821,36 @@ mod tests {
 				".DS_Store",
 				".EV_C.rod.copying",
 				".EV_D.rod.12x.copying",
-				".dir.1.copying",
+				".dir.99999993.copying",
 				"EV_A.rod",
 				"EV_E.rod.35611.copying"
 			]
 		);
 		assert_eq!(remove_stale_copies(&dir.path().join("nowhere")), 0, "no pool is nothing to sweep");
 		// The name a real copy stages under is one this recognises.
-		assert!(is_stale_copy(&format!(".EV_X.rod.{}.copying", std::process::id())));
+		assert_eq!(
+			stale_copy_pid(&format!(".EV_X.rod.{}.copying", std::process::id())),
+			Some(std::process::id())
+		);
+	}
+
+	#[test]
+	fn a_live_process_staging_file_is_not_removed() {
+		let dir = tempfile::tempdir().unwrap();
+		let pool = dir.path().join("rod");
+		std::fs::create_dir_all(&pool).unwrap();
+		let live = pool.join(format!(".EV_LIVE.rod.{}.copying", std::process::id()));
+		let dead = pool.join(".EV_DEAD.rod.99999991.copying");
+		std::fs::write(&live, b"in progress").unwrap();
+		std::fs::write(&dead, b"abandoned").unwrap();
+		assert_eq!(remove_stale_copies(&pool), 1);
+		assert!(live.exists(), "a live process's staging file was removed");
+		assert_eq!(std::fs::read(&live).unwrap(), b"in progress");
+		assert!(!dead.exists(), "a dead process's staging file stayed behind");
+		assert!(pid_is_alive(std::process::id()));
+		assert!(!pid_is_alive(0));
+		assert!(!pid_is_alive(99_999_991));
+		assert!(!pid_is_alive(u32::MAX));
 	}
 
 	#[cfg(unix)]
