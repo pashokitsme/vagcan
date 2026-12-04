@@ -93,11 +93,11 @@ Plans:
   3. `docs/media-checklist.md` defines the complete hardware photo, OLED video, and browser-editor screenshot capture checklist (resolutions, EXIF-stripping, `cwebp`/`ffmpeg` commands, README slot map, and real-car swap-in workflow), and curated 256×64 OLED previews from `dashsim --preview` exist in `docs/assets/oled/`.
   4. Running `just demos` executes the `docs/demos/` Charm VHS + `vag-uds-sim` pipeline against a 100% synthetic `car.toml` (with `EXIT` trap cleanup, non-`test-root` release binary, and zero real VIN or Ross-Tech data) to render animated `.webp` demos (`info`, `units`, `faults`, `watch`, `measure`) into `docs/assets/demos/` via `img2webp`, supporting an env override for real-car recordings.
   5. `README.md` is overhauled in the owner's concise, plain style (no `USAGE.md`) featuring an above-the-fold animated `.webp` hero demo, a 30-second zero-hardware `vagcan dev sim` quickstart, a Mermaid architecture diagram, scannable Features tables, OLED preview gallery and hardware photo slots, an updated dated Roadmap synced with `.planning/`, and working links to `docs/`.
-**Plans**: 1/3 plans executed
+**Plans**: 2/3 plans executed
 
 Plans:
 - [x] 05-01-PLAN.md — Generate curated 4× OLED previews via `dashsim --preview` into `docs/assets/oled/` and author `docs/media-checklist.md`, `docs/development.md` (with external `@opengsd/gsd-core` setup), and `docs/dash/hardware.md`
-- [ ] 05-02-PLAN.md — Install Charm VHS (`brew install vhs`), build the 100% synthetic `docs/demos/` pipeline (`car.toml`, `mkfixture.py`, `common.tape`, 5 tapes, `run-demos.sh`) + local-only `just demos`, and render all 5 animated `.webp` demos into `docs/assets/demos/`
+- [x] 05-02-PLAN.md — Install Charm VHS (`brew install vhs`), build the 100% synthetic `docs/demos/` pipeline (`car.toml`, `mkfixture.py`, `common.tape`, 5 tapes, `run-demos.sh`) + local-only `just demos`, and render all 5 animated `.webp` demos into `docs/assets/demos/`
 - [ ] 05-03-PLAN.md — Overhaul `README.md` (hero `watch.webp`, 30s `vagcan dev sim` quickstart, Mermaid diagram, Features demos, OLED gallery + media slots, dated Roadmap synced `2026-12-04`, `docs/` links), audit all links/images/AGNT-05 boundaries, and pass `just check` + `skill-commands.py`
 
 ## Progress
@@ -111,4 +111,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 2. Multi-Runtime Agent Consolidation & Git Hygiene | 3/3 | Complete | 2026-12-04 |
 | 3. Lossless `todo/` to GSD Migration & Retirement | 3/3 | Complete | 2026-12-04 |
 | 4. Vehicle-Safety Fixes & CI Hygiene | 2/2 | Complete | 2026-12-04 |
-| 5. Documentation Overhaul & Visual Demo Pipeline | 1/3 | In Progress | - |
+| 5. Documentation Overhaul & Visual Demo Pipeline | 2/3 | In Progress | - |

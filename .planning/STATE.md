@@ -4,16 +4,16 @@ milestone: v0.4
 current_phase: 5
 current_phase_name: Documentation Overhaul & Visual Demo Pipeline
 status: in_progress
-stopped_at: Completed 05-01-PLAN.md
-last_updated: "2026-12-04T19:08:00.000Z"
+stopped_at: Completed 05-02-PLAN.md
+last_updated: "2026-12-04T19:30:00.000Z"
 last_activity: 2026-12-04
-last_activity_desc: Completed Plan 05-01 (DOCS-01, DOCS-02, DOCS-03; 6 curated OLED PNGs + media-checklist.md + development.md + dash/hardware.md)
-state_head: 5f1ce7413801161f0c3f8e38ce3b0246fe0bf9a7
+last_activity_desc: Completed Plan 05-02 (DOCS-04; Charm VHS 0.12.1 installed, synthetic docs/demos/ pipeline + local-only just demos, all 5 animated .webp demos rendered)
+state_head: 0c34d1e86917c2bb9442df34d6766f784ea5f4ce
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 13
-  completed_plans: 11
+  completed_plans: 12
 ---
 
 # Project State
@@ -23,23 +23,23 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** Safe, read-only, data-driven VAG diagnostics and live telemetry that works on any VAG vehicle from user-supplied diagnostic data — never hardcoding car-specific data and never exposing write services.
-**Current focus:** Phase 5 — Documentation Overhaul & Visual Demo Pipeline (Plan 05-01 complete; next: Plan 05-02)
+**Current focus:** Phase 5 — Documentation Overhaul & Visual Demo Pipeline (Plan 05-02 complete; next: Plan 05-03)
 
 ## Current Position
 
 Phase: 5 of 5 (Documentation Overhaul & Visual Demo Pipeline)
-Plan: 1 of 3 complete in current phase
-Status: In progress — Plan 05-01 complete, ready for Plan 05-02 (Charm VHS demo pipeline)
-Last activity: 2026-12-04 — Completed Plan 05-01 (DOCS-01, DOCS-02, DOCS-03; 6 curated OLED PNGs + media-checklist.md + development.md + dash/hardware.md)
+Plan: 2 of 3 complete in current phase
+Status: In progress — Plan 05-02 complete, ready for Plan 05-03 (`README.md` overhaul & verification)
+Last activity: 2026-12-04 — Completed Plan 05-02 (DOCS-04; Charm VHS 0.12.1 installed, synthetic docs/demos/ pipeline + local-only just demos, all 5 animated .webp demos rendered)
 
-Progress: [████████░░] 85%
+Progress: [█████████░] 92%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 11
-- Average duration: 7.2 min
-- Total execution time: 1.3 hours
+- Total plans completed: 12
+- Average duration: 8.2 min
+- Total execution time: 1.6 hours
 
 **By Phase:**
 
@@ -49,10 +49,10 @@ Progress: [████████░░] 85%
 | 02 | 3/3 | 21 min | 7 min |
 | 03 | 3/3 | 24 min | 8.0 min |
 | 04 | 2/2 | 25 min | 12.5 min |
-| 05 | 1/3 | 3 min | 3.0 min |
+| 05 | 2/3 | 22 min | 11.0 min |
 
 **Recent Trend:**
-- Last 5 plans: 7min, 9min, 11min, 14min, 3min
+- Last 5 plans: 9min, 11min, 14min, 3min, 19min
 - Trend: steady
 
 *Updated after each plan completion*
@@ -71,6 +71,7 @@ Progress: [████████░░] 85%
 | Phase 04 P01 | 11min | 3 tasks | 6 files |
 | Phase 04 P02 | 14min | 3 tasks | 8 files |
 | Phase 05 P01 | 3min | 3 tasks | 9 files |
+| Phase 05 P02 | 19min | 3 tasks | 15 files |
 
 ## Accumulated Context
 
@@ -95,6 +96,7 @@ Recent decisions affecting current work:
 - [Phase 04]: Unified laptop `safety::road_speed_kmh` with `vag_uds_client::guard::road_speed` (exact 4-byte PDU framing, 0 B ESP32-C3 static-RAM delta), routed `units --identify` Mode-09 DIDs (`F802`/`F804`/`F80A`) through a second `scan::scan_dids` sharing `&mut guard` + `guard.confirm` while keeping `stats.asked == 256`, gated `--while-driving` hint strictly to `NotStationary::Moving(_)`, aligned witness docs in `scan.rs` and `AGENTS.md`, and repaired `tests/levels.rs:527`
 - [Phase 04]: Excluded `research/measure/roles-sweep` in root `Cargo.toml`, wired explicit `just research-check` (`roles-sweep` + `odis-dtc/dump`) into `just fmt`, `just check`, and `.github/workflows/ci.yml` (`research` job), enforced `VAGCAN_DASH_WASM_REQUIRED=1` in `just install`, added `libc::kill(pid, 0)` live-PID skipping in `datadir::remove_stale_copies`, added TTY-guarded `[d]ash / [s]lcan / [N]o` reflash prompt in `research/dash/bench.sh`, and verified all 10 `just check` recipes (0 B `fw-ram` delta) + `skill-commands.py` 100% green
 - [Phase 05]: Rendered 6 curated 1032x264 OLED previews via `just dashsim --preview` into `docs/assets/oled/` and authored `docs/media-checklist.md`, `docs/development.md` (with external `npx -y @opengsd/gsd-core@latest` install), and `docs/dash/hardware.md` (DOCS-01, DOCS-02, DOCS-03)
+- [Phase 05]: Installed Charm VHS 0.12.1 (`ttyd 1.7.7`), built 100% synthetic `docs/demos/` pipeline (`car.toml`, schema v6 `mkfixture.py`, `common.tape`, 5 tapes, `run-demos.sh` using VHS composited MP4 -> `ffmpeg` -> `img2webp -q 75 -m 4`), wired local-only `just demos`, and rendered all 5 verified animated `.webp` demos into `docs/assets/demos/` (1.91 MB total; DOCS-04)
 
 ### Pending Todos
 
@@ -102,7 +104,7 @@ None yet.
 
 ### Blockers/Concerns
 
-- [Phase 5]: `vhs` (`0.12.1`) and `ttyd` (`1.7.7`) are not yet installed on this host (`brew install vhs` needed in Plan 05-02).
+None.
 
 ## Deferred Items
 
@@ -114,6 +116,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T19:08:00.000Z
-Stopped at: Completed 05-01-PLAN.md
+Last session: 2026-12-04T19:30:00.000Z
+Stopped at: Completed 05-02-PLAN.md
 Resume file: None
