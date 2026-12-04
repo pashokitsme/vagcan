@@ -23,15 +23,11 @@ research/**/.venv/
 research/**/__pycache__/
 research/**/*.pyc
 # Proprietary vendor binaries (Ross-Tech VCDS/loader/DLL) — not ours to redistribute
-.archive/research/clb-crack/bin/
 research/.archive/clb-crack/bin/
 # Third-party reference source + proprietary label/rod DB inputs
-.archive/research/clb-crack/ref/
-.archive/research/clb-crack/samples/
 research/.archive/clb-crack/ref/
 research/.archive/clb-crack/samples/
 # Decoded proprietary label content (RE outputs, not for redistribution)
-.archive/research/clb-crack/decoded_*.txt
 research/.archive/clb-crack/decoded_*.txt
 # USB captures: large + contain private vehicle data
 research/captures/*.pcapng
