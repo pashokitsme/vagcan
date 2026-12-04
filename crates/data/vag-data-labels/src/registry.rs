@@ -293,8 +293,8 @@ pub enum UnitMeasurements {
 	/// minutes. `setup` runs it.
 	Locked { file: PathBuf, section: String },
 	/// The list is in a shifted file. The mask VCDS gets from its interface opens
-	/// it (`.archive/research/labels/tttext2.md` §3.3b), and nothing
-	/// offline does (`.archive/research/labels/tttext2.md` §3.3a).
+	/// it (`research/.archive/labels/tttext2.md` §3.3b), and nothing
+	/// offline does (`research/.archive/labels/tttext2.md` §3.3a).
 	Shifted { file: PathBuf, section: String },
 	/// `[INC]` names no store this install has, or its first row could not be
 	/// repaired against the install's file names.

@@ -16,7 +16,7 @@
 //! 26.3 table are well-formed under `srand(id)`, against 6.6 % under
 //! `srand(id + 1)`; four names VCDS prints in its own logs as `ENG######` read
 //! back verbatim. This replaced a dictionary solver
-//! (`.archive/research/labels/tttext-codec.md`, wrong in its §5 and §6) that read
+//! (`research/.archive/labels/tttext-codec.md`, wrong in its §5 and §6) that read
 //! about half the records and none of their digits.
 
 use rayon::prelude::*;

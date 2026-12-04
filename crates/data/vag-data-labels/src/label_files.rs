@@ -195,7 +195,7 @@ impl OdxMatch {
 /// EV_Brake1UDSContiMK100ESP` with `F1A2 = 036010` is
 /// `EV_Brake1UDSContiMK100ESP_036.rod`. Both halves come off the car, so this
 /// stays a lookup the vehicle answers rather than a table about one vehicle
-/// (`.archive/research/labels/fault-naming-hop.md` §10.4).
+/// (`research/.archive/labels/fault-naming-hop.md` §10.4).
 ///
 /// **The order** is [`OdxMatch`]'s: rank first, the car's project inside the rank
 /// (`lookup.projects`), then a file before a redirect of the same rank, then by

@@ -13,7 +13,7 @@ const BOARD: Timeouts = Timeouts {
 	pending_wait_ms: 5_000,
 	pending_deadline_ms: 10_000,
 };
-/// The fault count's own deadline (`todo/dash/20`).
+/// The fault count's own deadline (`ARCHITECTURE.md`, "The dash").
 const COUNT: Option<u64> = Some(2_000);
 
 const READ: &[u8] = &[0x22, 0xF1, 0x87];

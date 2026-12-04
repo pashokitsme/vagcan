@@ -1,4 +1,4 @@
-//! The cruise lever as buttons, while cruise is off (`todo/dash/19`).
+//! The cruise lever as buttons, while cruise is off (`ARCHITECTURE.md`, "The dash").
 //!
 //! A steering-column unit reports its stalks as fields of one identifier, and on
 //! the reference car the cruise lever's rocker and its ON/CANCEL/OFF switch are
@@ -14,7 +14,7 @@
 //!   switch reads its off state, and the engine's own cruise status reads its
 //!   off state. A read that is missing or stale is not "off" — a lost read must
 //!   never turn a press meant for cruise into a page turn. CANCEL is not off
-//!   either (`todo/dash/14` §6a: plus after CANCEL resumes the set speed).
+//!   either (plus after CANCEL resumes the set speed; `ARCHITECTURE.md`).
 //! - **A press.** The rocker is an analog ladder read with noise, and a
 //!   transition between two of its levels can pass through a third for one read.
 //!   So a state counts only when **two consecutive reads** agree on it, and a

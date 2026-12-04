@@ -1,4 +1,4 @@
-//! The board's fault count on the host (`todo/dash/20`, phase 2): when it starts, when it waits
+//! The board's fault count on the host (`ARCHITECTURE.md`, "The dash"): when it starts, when it waits
 //! for the stopwatch, what it asks the planner, what it says on USB and what the panel shows.
 //!
 //! [`vag_dash_core::faults`], the firmware's own, driven through the planner the board runs,

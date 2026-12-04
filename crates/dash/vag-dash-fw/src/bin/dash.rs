@@ -5,32 +5,32 @@
 //!   [`vag_uds_client::schedule::Planner`]. The panel subscribes to the
 //!   channels of the page on the glass at their own rates and to the rest at
 //!   1 Hz; a BLE host's requests and subscriptions go through the same planner
-//!   (`todo/dash/14` §2). One exchange is in flight at a time.
+//!   (`ARCHITECTURE.md`, "The dash"). One exchange is in flight at a time.
 //! * **BLE** is always visible (owner, 2026-09-13/14): the board advertises from
 //!   boot, accepts one central, serves it, and advertises again when it leaves.
 //!   Two real profiles: **DIS** (0x180A, who this thing is) and **NUS**, the
 //!   Nordic UART Service, which carries `dashcfg`'s text commands and the framed
 //!   UDS link (`vag_uds_transport::link`) side by side. A host across the radio
 //!   is not trusted, so every framed request passes the board's own guard
-//!   (`vag_uds_client::guard`, `todo/dash/16`).
+//!   (`vag_uds_client::guard`, `ARCHITECTURE.md` "The dash").
 //! * **USB** carries the same framed link, for a host on the cable, which is trusted
 //!   more (`Guard::cable`): a second client of the planner with a session of its own,
 //!   beside the BLE one. The cable also carries `dashsim`'s `FRAME` and `BTN` lines and
 //!   the log, and **one task writes it** (`usb_writer_task`), so no line lands inside
 //!   a frame. What each incoming byte is, `vag_uds_client::console` decides.
-//! * **Adapter mode** (`todo/dash/14` §3, mode 2): an slcan command line on the cable
+//! * **Adapter mode** (`ARCHITECTURE.md`, "The dash" — USB cable): an slcan command line on the cable
 //!   while no link client holds a session there makes the board a plain slcan adapter
 //!   — `vagcan --slcan` — running `vag_dash_fw::slcan`, the standalone `slcan` image's
 //!   bridge. The planner then sends nothing (its subscriptions stay), framed requests
 //!   over either carrier are refused, and the panel shows the adapter's counters. It
 //!   ends on `C`, or when the host's start-of-frame packets stop (the cable pulled).
-//! * **Alarms** (`todo/dash/04`): every channel with an alarm in `dash.toml`
+//! * **Alarms** (`ARCHITECTURE.md`, "Permanent dash invariants"): every channel with an alarm in `dash.toml`
 //!   (`alarm_max`, `alarm_min`, `drift_*`) is read at its rate on every page; past its
 //!   bound the first values page showing it — else its chart page, the header for the cell —
 //!   takes the glass with its cell blinking inverted (steady through the hold once the value
 //!   is back), every other channel out on that page with it, and any press silences what is on the glass
 //!   ([`vag_dash_render::screen`]). The adapter screen runs none.
-//! * **Input** (`todo/dash/19`, "Input backends"): the plan's `[[button]]`s on GPIO 3, 4 and
+//! * **Input** (`ARCHITECTURE.md`, "Permanent dash invariants" — input is commands): the plan's `[[button]]`s on GPIO 3, 4 and
 //!   5, the cruise lever and `dashsim`'s presses each turn a press into a [`Command`]; every
 //!   command goes through one queue
 //!   ([`vag_dash_core::input`]) to one task, `control_task`, which applies it to the screen
@@ -39,7 +39,7 @@
 //!   The lever also closes the stopwatch — cruise taken, or its data missing over 3 s
 //!   ([`Closer`]) — and that is no command: the bus task ends the mode directly
 //!   ([`Screen::close_stopwatch`]).
-//! * **The fault count** (`todo/dash/20`): once per boot, ten seconds in and once a plan unit
+//! * **The fault count** (`ARCHITECTURE.md`, "The dash"): once per boot, ten seconds in and once a plan unit
 //!   has answered, the bus task reads the gateway's list of units and each unit's stored codes
 //!   through the planner, in the background, never while the board's stopwatch is up or a host
 //!   holds its timing channel, each exchange ending 2 s from its start, the send included
@@ -56,7 +56,7 @@
 //! `research/dash/can-bring-up.md` §9.13); every other part above runs unchanged.
 //!
 //! What none of these do is put the device in the phone's *Settings* list —
-//! see `.archive/tasks/done/dash/10-c3-recon.md`. That needs HID-over-GATT and nothing else.
+//! see `ARCHITECTURE.md` ("The dash" — BLE, always on). That needs HID-over-GATT and nothing else.
 
 #![no_std]
 #![no_main]
@@ -255,7 +255,7 @@ static BUS_WAKE: Signal<CriticalSectionRawMutex, ()> = Signal::new();
 /// Raised by whatever changes what the panel's subscriptions follow, so the bus task re-reads
 /// it: the page on the glass ([`ON_GLASS`]), the cursor, the lever's gate, the stopwatch's mode
 /// and phase, whether the lever's unit answers, and a host's timing subscriptions. **The one
-/// way the bus task learns of it** (`todo/dash/27`, archived): every change raises it, so no
+/// way the bus task learns of it** (`ARCHITECTURE.md`, "Permanent dash invariants"): every change raises it, so no
 /// poll stands behind it — a change that does not raise it is the bug, not something a recheck
 /// would catch a second later.
 static PAGES_CHANGED: Signal<CriticalSectionRawMutex, ()> = Signal::new();
@@ -277,7 +277,7 @@ static ON_GLASS: BlockingMutex<CriticalSectionRawMutex, core::cell::Cell<OnGlass
 /// Raised whenever something a connected client would want to know changes.
 static STATE_CHANGED: Signal<CriticalSectionRawMutex, ()> = Signal::new();
 
-/// What the fault count found (`todo/dash/20`), for the panel's badge and `state`'s `faults=`:
+/// What the fault count found (`ARCHITECTURE.md`, "The dash"), for the panel's badge and `state`'s `faults=`:
 /// `None` until it ends. Written by the bus task once, read by the panel every frame. A
 /// `core::cell::Cell` (the panel's `Cell` is a cell of a page) behind a blocking mutex, held
 /// for a copy of 12 bytes.
@@ -303,7 +303,7 @@ fn publish_faults(found: Option<Found>) {
 /// The USB port carries the frame stream, and **exactly one task may write to
 /// it** (`usb_writer_task`): a log line printed from anywhere else lands in the middle
 /// of a frame and destroys it. This is the same rule
-/// `.archive/tasks/done/dash/10-c3-recon.md` records for Wi-Fi event handlers,
+/// ESP32-C3 bring-up established for Wi-Fi event handlers (`ARCHITECTURE.md`),
 /// arrived at from the other direction: a callback may push to a channel; the
 /// writing belongs to one task.
 macro_rules! note {
@@ -607,7 +607,7 @@ type ScreenCell = BlockingMutex<CriticalSectionRawMutex, RefCell<Screen<'static,
 
 static SCREEN: StaticCell<ScreenCell> = StaticCell::new();
 
-/// The stopwatch page's machine (`todo/dash/19`): fed by the bus task one speed answer at a
+/// The stopwatch page's machine (`ARCHITECTURE.md`, "The dash"): fed by the bus task one speed answer at a
 /// time, drawn and reset by the panel task. In `.bss` rather than in either task's future,
 /// where its few hundred bytes would come out of the shared arena. A **blocking** mutex,
 /// held for one call.
@@ -667,7 +667,7 @@ async fn main(spawner: Spawner) {
 	let pins = PINS.init(pin_buttons(peripherals.GPIO3, peripherals.GPIO4, peripherals.GPIO5));
 
 	// The glass: an SSD1322 on SPI2 — SCLK `GPIO10`, SDIN `GPIO8`, D/C `GPIO0`, CS `GPIO20`,
-	// RES `GPIO21` (`todo/dash/22-oled.md`; CS and RES swapped by the owner, 2026-09-30). The link is write-only, so a board with no
+	// RES `GPIO21` (`research/dash/can-bring-up.md`; CS and RES swapped by the owner, 2026-09-30, `.planning/DECISIONS.md`). The link is write-only, so a board with no
 	// panel fitted runs the same: five pins driven into nothing.
 	static OLED: StaticCell<Oled> = StaticCell::new();
 	let oled = match Spi::new(peripherals.SPI2, SpiConfig::default().with_frequency(Rate::from_hz(ssd1322::CLOCK_HZ))) {
@@ -734,7 +734,7 @@ async fn main(spawner: Spawner) {
 
 	// The controller stays up for the life of the device. Tearing it down would
 	// free ~46 KB and reintroduce the one allocation pattern that can fragment
-	// this heap (see .archive/tasks/done/dash/11-ble.md).
+	// this heap (see `ARCHITECTURE.md`, "Permanent dash invariants" — BLE, always on).
 	#[cfg(feature = "ble")]
 	let transport = BleConnector::new(&wifi_init, peripherals.BT);
 	#[cfg(feature = "ble")]
@@ -771,7 +771,7 @@ async fn main(spawner: Spawner) {
 		warn!("SPAWN heap FAILED: {e:?}");
 	}
 	// The bus. GPIO1 reads the transceiver's RXD, GPIO6 drives its TXD — the
-	// wiring is `todo/dash/15-enclosure.md` §3. The task builds the controller
+	// wiring is in `research/dash/can-bring-up.md`. The task builds the controller
 	// itself, once per mode: filtered and in normal mode for the planner, as the
 	// adapter's host asks for in adapter mode.
 	let shared = Panel { settings, screen, stopwatch };
@@ -1507,7 +1507,7 @@ async fn state_line(settings: &Shared) -> heapless::String<UART_MTU> {
 	// BLE this is how a person sees that the cable made the board an adapter.
 	let _ = write!(out, " mode={}", if adapter_mode() { "adapter" } else { "panel" });
 	// The fault count: `faults=9 failing=1 units=17/18`, `faults=?`, or `faults=-` until it ends
-	// (`todo/dash/20`).
+	// (`ARCHITECTURE.md`, "The dash").
 	let _ = write!(out, "{}", faults::State(FAULTS.lock(|faults| faults.get())));
 	// The bus's exchanges a second and how long an answered one takes, over the last window
 	// (`bus_rate.rs`): the per-exchange time the build's bus estimate waits for.
@@ -2154,7 +2154,7 @@ struct PanelReads {
 	/// A host holds the board's timing channel ([`host_clock`]): a run's speed yields to it,
 	/// as the subscriptions last followed it.
 	host_clock: bool,
-	/// The car's stored codes, counted once after boot (`todo/dash/20`): its requests go through
+	/// The car's stored codes, counted once after boot (`ARCHITECTURE.md`, "The dash"): its requests go through
 	/// the planner as the part checks do, and its answers come back through [`PanelReads::take`].
 	count: &'static mut Count,
 }
@@ -2536,7 +2536,7 @@ impl PanelReads {
 		up.then(|| Instant::from_millis(due))
 	}
 
-	/// The lever's witnesses took the stopwatch away (`todo/dash/19`, owner 2026-09-27): cruise
+	/// The lever's witnesses took the stopwatch away (`.planning/DECISIONS.md`, owner 2026-09-27): cruise
 	/// switched on, or the lever's data missing too long. Applied here, on the screen, the way
 	/// the adapter screen ends it — not through the command queue: it is no driver's command,
 	/// so it must not silence an alarm, and it must not be dropped by a full queue or wait
@@ -2834,7 +2834,7 @@ impl Oled {
 /// values the cells do, `None` once stale. On the adapter screen they are not polled.
 ///
 /// While the stopwatch mode is on and no alarm holds the glass the stopwatch page is drawn
-/// instead (`todo/dash/19`): the phase over the speed, each mark's time. The machine is reset
+/// instead (`ARCHITECTURE.md`, "The dash"): the phase over the speed, each mark's time. The machine is reset
 /// whenever the mode turns on or off, however it did ([`Screen::stopwatch_turns`]), and a run
 /// whose speed goes quiet is aborted here, where a frame comes whether or not an answer does.
 /// A run that finishes is kept in the settings and written to flash at the next standstill

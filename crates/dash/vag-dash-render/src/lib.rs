@@ -25,7 +25,7 @@
 //! the firmware only feeds it a clock, the store's values and a [`control::Command`]. More
 //! machines are here for the same reason: [`button`] and [`control`], buttons on the
 //! board's pins and `dashsim`'s presses as commands; [`stalk`], the cruise lever as buttons while cruise is off; and
-//! [`stopwatch`], the stopwatch page's arming, launch and marks (`todo/dash/19`).
+//! [`stopwatch`], the stopwatch page's arming, launch and marks (`ARCHITECTURE.md`, "The dash").
 //!
 //! Sizes are in pixels, and the panel's height is the fact that shapes the layout: it is
 //! read from the target, not assumed ([`render`] says what 64 rows hold and what 32 do).

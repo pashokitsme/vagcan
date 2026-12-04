@@ -210,7 +210,7 @@ impl<'a, S: AsRef<[Slot]> + AsMut<[Slot]>> Screen<'a, S> {
 	///    nothing ([`Outcome::NoStopwatch`]).
 	///
 	/// So only [`Command::Stopwatch`] enters or leaves the stopwatch, and only an input that
-	/// has it can (`todo/dash/19`, "Input backends"): a page turn never ends a run.
+	/// has it can (`ARCHITECTURE.md`, "Permanent dash invariants" — input is commands): a page turn never ends a run.
 	/// [`Screen::stopwatch_turns`] counts the mode turning, whichever way.
 	pub fn command(&mut self, command: Command, cursor: &mut u8, pages: u8) -> Outcome {
 		if self.adapter {
@@ -837,7 +837,7 @@ mod tests {
 
 	#[test]
 	fn next_does_not_end_the_stopwatch_and_only_stopwatch_does() {
-		// `todo/dash/19`, "Input backends": a page turn leaves a run alone, whoever asked —
+		// Input is commands (`ARCHITECTURE.md`): a page turn leaves a run alone, whoever asked —
 		// `dashsim`'s press included, which used to turn the page and so end the stopwatch.
 		let mut screen = screen();
 		let mut cursor = 2;

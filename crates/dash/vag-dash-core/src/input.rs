@@ -1,5 +1,5 @@
-//! Every input's commands, on their way to the one task that applies them (`todo/dash/19`,
-//! "Input backends").
+//! Every input's commands, on their way to the one task that applies them (`ARCHITECTURE.md`,
+//! "Permanent dash invariants" — input is commands).
 //!
 //! The `[[button]]` pins are polled and `dashsim`'s presses taken by the input task, and the
 //! cruise lever is read by the bus task; each turns what it read into a [`Command`]
