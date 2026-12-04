@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
 milestone: v0.4
-current_phase: 3
-current_phase_name: Lossless todo/ to GSD Migration & Retirement
-status: verified
-stopped_at: Phase 4 context gathered
-last_updated: "2026-12-04T17:55:22.087Z"
+current_phase: 4
+current_phase_name: Vehicle-Safety Fixes & CI Hygiene
+status: in_progress
+stopped_at: Completed 04-01-PLAN.md
+last_updated: "2026-12-04T18:20:32Z"
 last_activity: 2026-12-04
-last_activity_desc: Verified Phase 3 (GSD-01..04 passed 6/6; ready for Phase 4)
-state_head: acdeee2ebad91fd662ac95b35f39972492c2b164
+last_activity_desc: Completed Plan 04-01 (SAFE-01, SAFE-02, levels.rs:527; 0 B fw-ram delta)
+state_head: 4dfc8bd73bff8ca62a2affe3df41427599206b88
 progress:
   total_phases: 5
   completed_phases: 3
-  total_plans: 8
-  completed_plans: 8
+  total_plans: 10
+  completed_plans: 9
 ---
 
 # Project State
@@ -23,23 +23,23 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** Safe, read-only, data-driven VAG diagnostics and live telemetry that works on any VAG vehicle from user-supplied diagnostic data — never hardcoding car-specific data and never exposing write services.
-**Current focus:** Phase 3 — Lossless `todo/` to GSD Migration & Retirement
+**Current focus:** Phase 4 — Vehicle-Safety Fixes & CI Hygiene
 
 ## Current Position
 
-Phase: 3 of 5 (Lossless `todo/` to GSD Migration & Retirement)
-Plan: 3 of 3 complete in current phase
-Status: Verified — Phase 3 passed (6/6), ready for Phase 4
-Last activity: 2026-12-04 — Verified Phase 3 (03-VERIFICATION.md passed 6/6)
+Phase: 4 of 5 (Vehicle-Safety Fixes & CI Hygiene)
+Plan: 1 of 2 complete in current phase
+Status: In progress — Plan 04-01 complete, ready for Plan 04-02
+Last activity: 2026-12-04 — Completed Plan 04-01 (SAFE-01, SAFE-02, levels.rs:527; 0 B fw-ram delta)
 
-Progress: [██████████] 100%
+Progress: [█████████░] 90%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 8
-- Average duration: 6.4 min
-- Total execution time: 0.9 hours
+- Total plans completed: 9
+- Average duration: 6.9 min
+- Total execution time: 1.0 hours
 
 **By Phase:**
 
@@ -48,9 +48,10 @@ Progress: [██████████] 100%
 | 01 | 2/2 | 6 min | 3 min |
 | 02 | 3/3 | 21 min | 7 min |
 | 03 | 3/3 | 24 min | 8.0 min |
+| 04 | 1/2 | 11 min | 11.0 min |
 
 **Recent Trend:**
-- Last 5 plans: 11min, 2min, 8min, 7min, 9min
+- Last 5 plans: 2min, 8min, 7min, 9min, 11min
 - Trend: steady
 
 *Updated after each plan completion*
@@ -66,6 +67,7 @@ Progress: [██████████] 100%
 | Phase 03 P01 | 8min | 3 tasks | 5 files |
 | Phase 03 P02 | 7min | 3 tasks | 64 files |
 | Phase 03 P03 | 9min | 3 tasks | 80 files |
+| Phase 04 P01 | 11min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -87,6 +89,7 @@ Recent decisions affecting current work:
 - [Phase 03]: Extracted all 40 verbatim owner decisions + 14 task-embedded decisions into .planning/DECISIONS.md, folded permanent dash invariants into ARCHITECTURE.md, consolidated 36 hardware checkpoints into .planning/HARDWARE-CHECKPOINTS.md, captured backlog into .planning/BACKLOG.md, and merged negative results + command history into research/.archive/README.md (leaving todo/ intact for Plan 03-02)
 - [Phase 03]: Retired all 17 todo/ files via git rm -r todo and aligned AGENTS.md, README.md, .agents/skills/cleanup/SKILL.md, and all 44 research/** files to .planning/ and research/.archive/ while keeping research/dash/host/target/ absent
 - [Phase 03]: Cleaned all 192 todo/ and legacy root-archive comment references across 80 Rust files in crates/** strictly via comment-only edits and passed full repo-wide zero-hit, D-04, rustfmt, no_std, fw-check, unit test, e2e, and skill-commands.py verification
+- [Phase 04]: Unified laptop `safety::road_speed_kmh` with `vag_uds_client::guard::road_speed` (exact 4-byte PDU framing, 0 B ESP32-C3 static-RAM delta), routed `units --identify` Mode-09 DIDs (`F802`/`F804`/`F80A`) through a second `scan::scan_dids` sharing `&mut guard` + `guard.confirm` while keeping `stats.asked == 256`, gated `--while-driving` hint strictly to `NotStationary::Moving(_)`, aligned witness docs in `scan.rs` and `AGENTS.md`, and repaired `tests/levels.rs:527`
 
 ### Pending Todos
 
@@ -106,6 +109,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T17:55:21.982Z
-Stopped at: Phase 4 context gathered
-Resume file: .planning/phases/04-vehicle-safety-fixes-ci-hygiene/04-CONTEXT.md
+Last session: 2026-12-04T18:20:32Z
+Stopped at: Completed 04-01-PLAN.md
+Resume file: None
