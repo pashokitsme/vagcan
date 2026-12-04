@@ -104,6 +104,12 @@ host bin *args:
 dashsim *args:
     cd {{host}} && cargo run --release -q --bin dashsim -- {{args}}
 
+# render animated terminal demos into docs/assets/demos/ via Charm VHS + vag-uds-sim + img2webp.
+# Local-only (requires `vhs`, `ffmpeg`, `img2webp`; never run in `just check` or CI).
+# Env overrides for real-car recordings: VAGCAN_DEMO_DEVICE, VAGCAN_DEMO_CAR, VAGCAN_DEMO_HOME.
+demos *names:
+    docs/demos/run-demos.sh {{names}}
+
 # ---- checks: each recipe is one CI job, so a green `just check` is a green CI ------------------
 
 # rustfmt everywhere: the workspace, the bench crate, the firmware, and host research crates
