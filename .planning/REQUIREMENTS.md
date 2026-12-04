@@ -42,7 +42,7 @@ Requirements for the repository consolidation, GSD migration, vehicle-safety/CI 
 - [x] **DOCS-02**: `docs/dash/hardware.md` consolidates supported adapters, BOM, 120 Ω terminator removal, OBD-II pinout, SSD1322 `R6→R5` 4SPI mod + GPIO8/20/21 wiring, rev v0.4 BLE caveat, and enclosure/CAD notes
 - [x] **DOCS-03**: `docs/media-checklist.md` defines the exact hardware photo, OLED video, and UI screenshot capture list (resolutions, EXIF-stripping, `cwebp`/`ffmpeg` optimization commands, README slot map, and real-car demo swap-in procedure), and curated 256×64 OLED renderer previews are generated via `dashsim --preview` into `docs/assets/oled/`
 - [x] **DOCS-04**: Reproducible Charm VHS `.tape` pipeline under `docs/demos/` (`common.tape`, 100% synthetic `car.toml` with gear/speed ramp for `measure` and looping waveforms for `watch`, `run-demos.sh` with PTY readiness + `EXIT` trap + non-`test-root` release build, and 5 tapes: `info`, `units`, `faults`, `watch`, `measure`) renders animated `.webp` demos into `docs/assets/demos/` via `img2webp`, wired to a `just demos` recipe with env override for real-car recordings
-- [ ] **DOCS-05**: `README.md` is overhauled in the owner's concise, plain style (no `USAGE.md`, no marketing fluff): Hero animated `.webp` demo above the fold, 30-second zero-hardware Quickstart (`vagcan dev sim`), Mermaid architecture diagram, scannable Features tables, OLED preview gallery + real-hardware photo slots, updated dated Roadmap synced with `.planning/`, and clean links to `docs/`
+- [x] **DOCS-05**: `README.md` is overhauled in the owner's concise, plain style (no `USAGE.md`, no marketing fluff): Hero animated `.webp` demo above the fold, 30-second zero-hardware Quickstart (`vagcan dev sim`), Mermaid architecture diagram, scannable Features tables, OLED preview gallery + real-hardware photo slots, updated dated Roadmap synced with `.planning/`, and clean links to `docs/`
 
 ## v2 Requirements
 
@@ -108,7 +108,7 @@ Which phases cover which requirements. Populated during roadmap creation.
 | DOCS-02 | Phase 5 | Complete |
 | DOCS-03 | Phase 5 | Complete |
 | DOCS-04 | Phase 5 | Complete |
-| DOCS-05 | Phase 5 | Pending |
+| DOCS-05 | Phase 5 | Complete |
 
 **Coverage:**
 - v1 requirements: 22 total

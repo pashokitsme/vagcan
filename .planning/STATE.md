@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 milestone: v0.4
 current_phase: 5
 current_phase_name: Documentation Overhaul & Visual Demo Pipeline
-status: in_progress
-stopped_at: Completed 05-02-PLAN.md
-last_updated: "2026-12-04T19:30:00.000Z"
+status: complete
+stopped_at: Completed 05-03-PLAN.md
+last_updated: "2026-12-04T19:49:00.000Z"
 last_activity: 2026-12-04
-last_activity_desc: Completed Plan 05-02 (DOCS-04; Charm VHS 0.12.1 installed, synthetic docs/demos/ pipeline + local-only just demos, all 5 animated .webp demos rendered)
-state_head: 0c34d1e86917c2bb9442df34d6766f784ea5f4ce
+last_activity_desc: Completed Plan 05-03 (DOCS-05; README.md overhauled with visuals, quickstart, Mermaid, OLED gallery, media slots, synced Roadmap; AGENTS.md & media-checklist aligned; full just check + skill-commands.py green)
+state_head: f9f6a4b25f0669137a6a2875d4ddc7fac1d61f1b
 progress:
   total_phases: 5
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 13
-  completed_plans: 12
+  completed_plans: 13
 ---
 
 # Project State
@@ -23,23 +23,23 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** Safe, read-only, data-driven VAG diagnostics and live telemetry that works on any VAG vehicle from user-supplied diagnostic data — never hardcoding car-specific data and never exposing write services.
-**Current focus:** Phase 5 — Documentation Overhaul & Visual Demo Pipeline (Plan 05-02 complete; next: Plan 05-03)
+**Current focus:** Phase 5 — Documentation Overhaul & Visual Demo Pipeline (Complete — all 13 plans finished)
 
 ## Current Position
 
 Phase: 5 of 5 (Documentation Overhaul & Visual Demo Pipeline)
-Plan: 2 of 3 complete in current phase
-Status: In progress — Plan 05-02 complete, ready for Plan 05-03 (`README.md` overhaul & verification)
-Last activity: 2026-12-04 — Completed Plan 05-02 (DOCS-04; Charm VHS 0.12.1 installed, synthetic docs/demos/ pipeline + local-only just demos, all 5 animated .webp demos rendered)
+Plan: 3 of 3 complete in current phase
+Status: Complete — Phase 5 complete (`README.md` overhauled, links/AGNT-05 audited, full `just check` + `skill-commands.py` green)
+Last activity: 2026-12-04 — Completed Plan 05-03 (DOCS-05; README.md overhaul, AGENTS.md/media-checklist alignment, full verification green)
 
-Progress: [█████████░] 92%
+Progress: [██████████] 100%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 12
-- Average duration: 8.2 min
-- Total execution time: 1.6 hours
+- Total plans completed: 13
+- Average duration: 8.8 min
+- Total execution time: 1.9 hours
 
 **By Phase:**
 
@@ -49,10 +49,10 @@ Progress: [█████████░] 92%
 | 02 | 3/3 | 21 min | 7 min |
 | 03 | 3/3 | 24 min | 8.0 min |
 | 04 | 2/2 | 25 min | 12.5 min |
-| 05 | 2/3 | 22 min | 11.0 min |
+| 05 | 3/3 | 39 min | 13.0 min |
 
 **Recent Trend:**
-- Last 5 plans: 9min, 11min, 14min, 3min, 19min
+- Last 5 plans: 11min, 14min, 3min, 19min, 17min
 - Trend: steady
 
 *Updated after each plan completion*
@@ -72,6 +72,7 @@ Progress: [█████████░] 92%
 | Phase 04 P02 | 14min | 3 tasks | 8 files |
 | Phase 05 P01 | 3min | 3 tasks | 9 files |
 | Phase 05 P02 | 19min | 3 tasks | 15 files |
+| Phase 05 P03 | 17min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -97,6 +98,7 @@ Recent decisions affecting current work:
 - [Phase 04]: Excluded `research/measure/roles-sweep` in root `Cargo.toml`, wired explicit `just research-check` (`roles-sweep` + `odis-dtc/dump`) into `just fmt`, `just check`, and `.github/workflows/ci.yml` (`research` job), enforced `VAGCAN_DASH_WASM_REQUIRED=1` in `just install`, added `libc::kill(pid, 0)` live-PID skipping in `datadir::remove_stale_copies`, added TTY-guarded `[d]ash / [s]lcan / [N]o` reflash prompt in `research/dash/bench.sh`, and verified all 10 `just check` recipes (0 B `fw-ram` delta) + `skill-commands.py` 100% green
 - [Phase 05]: Rendered 6 curated 1032x264 OLED previews via `just dashsim --preview` into `docs/assets/oled/` and authored `docs/media-checklist.md`, `docs/development.md` (with external `npx -y @opengsd/gsd-core@latest` install), and `docs/dash/hardware.md` (DOCS-01, DOCS-02, DOCS-03)
 - [Phase 05]: Installed Charm VHS 0.12.1 (`ttyd 1.7.7`), built 100% synthetic `docs/demos/` pipeline (`car.toml`, schema v6 `mkfixture.py`, `common.tape`, 5 tapes, `run-demos.sh` using VHS composited MP4 -> `ffmpeg` -> `img2webp -q 75 -m 4`), wired local-only `just demos`, and rendered all 5 verified animated `.webp` demos into `docs/assets/demos/` (1.91 MB total; DOCS-04)
+- [Phase 05]: Overhauled `README.md` with hero `watch.webp`, 30s `vagcan dev sim` quickstart, Mermaid `flowchart LR` architecture overview, inline + `<details>` CLI demos, 6-image OLED gallery, 5 `MEDIA SLOT` anchors, dated `2026-12-04` Roadmap, and full `docs/` links; aligned `AGENTS.md` and `docs/media-checklist.md`; verified 0 broken links/policy/VIN leaks and all 10 `just check` recipes + `skill-commands.py` 100% green (DOCS-05)
 
 ### Pending Todos
 
@@ -116,6 +118,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T19:30:00.000Z
-Stopped at: Completed 05-02-PLAN.md
+Last session: 2026-12-04T19:49:00.000Z
+Stopped at: Completed 05-03-PLAN.md
 Resume file: None
