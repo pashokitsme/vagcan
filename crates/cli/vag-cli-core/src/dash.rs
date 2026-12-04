@@ -141,8 +141,8 @@ pub const FIND_IDS: &str = "find your car's ids with `vagcan watch`: press `,` a
 
 /// The smallest `dash.toml` that builds: one value on one page. `<VIN>` is the car's.
 ///
-/// One text for two readers: README's "Building the dash" shows it (a test holds the README
-/// to it), and `dev dash build --help` prints it, which a build with no file points at.
+/// One text for two readers: `docs/dash/guide.md` ("Build and flash") shows it (a test holds
+/// the guide to it), and `dev dash build --help` prints it, which a build with no file points at.
 pub const SMALLEST_INPUT: &str = "vin = \"<VIN>\"
 
 [[channel]]
@@ -4905,15 +4905,15 @@ mod tests {
 	}
 
 	#[test]
-	fn the_smallest_input_builds_and_is_the_one_the_readme_shows() {
+	fn the_smallest_input_builds_and_is_the_one_the_dash_guide_shows() {
 		let text = SMALLEST_INPUT.replace("<VIN>", "TESTVIN0000000001");
 		let parsed = parse_input(&text).unwrap();
 		assert_eq!(parsed.channels.len(), 1);
 		assert_eq!(parsed.pages.len(), 1);
-		let readme = include_str!("../../../../README.md");
+		let guide = include_str!("../../../../docs/dash/guide.md");
 		assert!(
-			readme.contains(&format!("```toml\n{SMALLEST_INPUT}```")),
-			"README's \"Building the dash\" shows SMALLEST_INPUT verbatim"
+			guide.contains(&format!("```toml\n{SMALLEST_INPUT}```")),
+			"docs/dash/guide.md \"Build and flash\" shows SMALLEST_INPUT verbatim"
 		);
 		assert!(
 			std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../"))
