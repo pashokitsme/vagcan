@@ -64,9 +64,6 @@
 - **#10 (open, no car):** Add a `dev vcds` command printing one unit's registry rows; add `[INC]` chain support for the fault chain (`UnitLookup::NoSection`) and `GV_` engine-list assembly (`research/new-cars/labels.md`).
 - **#12 (owner decision):** `rod::recover_classic_key` (`crates/data/vag-data-labels/src/rod/mod.rs:802`) has no non-test caller since PR #40 replaced classic key search with closed-form filename keys (`research/tools/orphans.py`). Decide whether to delete with its test or keep as a fallback for renamed files.
 
-### Pre-Existing Test Failure *(Scheduled in Phase 4)*
-- `crates/cli/vag-cli-diag/tests/levels.rs:527` — regression introduced in `e5715b14` (logged in Phase 2 `deferred-items.md`; scheduled to be fixed in Phase 4).
-
 ---
 
 ## Parked Items (Designed, Not Implementing Now)
