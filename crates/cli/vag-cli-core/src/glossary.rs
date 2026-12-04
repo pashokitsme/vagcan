@@ -5,7 +5,7 @@
 //! VW's own keys for a piece of text, shared across projects and cars; a
 //! dictionary keyed by them is a dictionary, and it moves to the next car
 //! untouched. A table keyed by `(unit, identifier)` would be a table about one
-//! vehicle in a file the tool ships around, which is the thing `CLAUDE.md`
+//! vehicle in a file the tool ships around, which is the thing `AGENTS.md`
 //! forbids outright.
 //!
 //! It exists because the vendor wording is written for a diagnostic engineer.

@@ -4,7 +4,7 @@ Why this tool is built the way it is. **This one is for the curious and for anyo
 working on the code** — you do not need it to use `vagcan` (that is [`README.md`](README.md)).
 The `research/…` files it links go deeper still, into the reverse-engineering: they are
 developer notes, not instructions. The rules about what this tool may do to a car are
-in [`CLAUDE.md`](CLAUDE.md).
+in [`AGENTS.md`](AGENTS.md).
 
 ---
 
@@ -779,5 +779,5 @@ one car, once, and several of its most valuable documents record what did *not* 
 `.archive/` keeps them, so a refutation is not paid for twice.
 
 Start here: [`README.md`](README.md) for features and the roadmap,
-[`todo/README.md`](todo/README.md) for the detail, [`CLAUDE.md`](CLAUDE.md) for the
+[`todo/README.md`](todo/README.md) for the detail, [`AGENTS.md`](AGENTS.md) for the
 working rules.

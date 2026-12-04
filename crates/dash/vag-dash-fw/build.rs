@@ -19,7 +19,7 @@ fn main() {
 /// units nothing has read yet, which a build script never does — and
 /// written back under `~/.vagcan/`. Nothing it produces lands in the
 /// checkout: it is derived from VW's data and describes one owner's car, and
-/// `CLAUDE.md` says why that may not be committed.
+/// `AGENTS.md` says why that may not be committed.
 ///
 /// Failing loud is the point. A `dash.toml` that is not there, a channel the
 /// car's variant does not declare — each stops the build with the generator's

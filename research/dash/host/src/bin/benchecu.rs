@@ -12,7 +12,7 @@
 //! the rest, and counts what it was asked each second — so a
 //! subscription's rate over BLE is measured at the bus end, by the fixture.
 //!
-//! It transmits, so it guards itself (`CLAUDE.md` Safety): nothing starts
+//! It transmits, so it guards itself (`AGENTS.md` Safety): nothing starts
 //! without `--bench`; it listens 2 s before its first answer; and a frame on
 //! any id but the units it plays or `7DF` — another node, which a bench pair
 //! has none of and a car always has — stops it, then or at any time after.

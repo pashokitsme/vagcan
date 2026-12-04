@@ -154,14 +154,14 @@ host-check:
     cd {{host}} && cargo clippy --all-targets -- -D warnings
     cd {{host}} && cargo test
 
-# CI `dead-code`: --workspace, never --all-targets (CLAUDE.md); fails on a dead symbol in crates/
+# CI `dead-code`: --workspace, never --all-targets (AGENTS.md); fails on a dead symbol in crates/
 dead-code:
     #!/usr/bin/env bash
     set -euo pipefail
     log="$(RUSTFLAGS='--force-warn dead_code' cargo check --workspace 2>&1 | tee /dev/stderr)"
     # --force-warn lints every dependency too; only a warning pointing into crates/ counts
     if grep -E -A2 'never (used|read|constructed)' <<<"$log" | grep -qE '^\s*-->\s.*crates/'; then
-        echo "dead code in a workspace crate: a symbol nobody calls. If it was written to be called, the fix is the missing call site, not deletion (CLAUDE.md)." >&2
+        echo "dead code in a workspace crate: a symbol nobody calls. If it was written to be called, the fix is the missing call site, not deletion (AGENTS.md)." >&2
         exit 1
     fi
 

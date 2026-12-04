@@ -19,7 +19,7 @@
 //! meaning was not established is not decoded: it stays in [`Entry::raw`].
 //!
 //! **What these rows are for, and what they are not.** The tool reads and never
-//! writes (CLAUDE.md, Safety). An adaptation's value is read with `0x22`, and a
+//! writes (AGENTS.md, Safety). An adaptation's value is read with `0x22`, and a
 //! freeze frame with `0x19`; those two registries describe data a later reader may
 //! ask for. A basic setting is a routine (`0x31`) and an output test an
 //! input/output control (`0x2F`): both services are outside the allowlist and

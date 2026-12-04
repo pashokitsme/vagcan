@@ -206,7 +206,7 @@ capture is invalidated by the next VCDS data update.
 
 - Cost: high and recurring — a per-release capture campaign over thousands of files, plus the
   legal question of extracting Ross-Tech's runtime data wholesale (the same reason the label data
-  is not shipped; CLAUDE.md data rule). Needs a car: no.
+  is not shipped; AGENTS.md data rule). Needs a car: no.
 - Verdict: **not worth it against (a).** ODIS gives the same units without touching VCDS.
 
 ### 1.4 Not known
@@ -308,7 +308,7 @@ Concrete steps for an owner of a newer car:
    command.
 3. The car self-selects its variant at read time from what it reports (`F187` part number,
    `F19E` ODX name, `F1A2` variant), so nothing about the new platform is hardcoded (sourced:
-   CLAUDE.md data rule; `fault-naming-hop.md` §10.4).
+   AGENTS.md data rule; `fault-naming-hop.md` §10.4).
 
 What the parser must handle for this to be safe on a new converter version, in priority order:
 (i) **treat a `Stream::end` terminator mismatch as "skip this variant, report why", never a
@@ -407,7 +407,7 @@ code for the assembler; needs a car: no to decode, yes to confirm an engine read
   `Stream::end`), `mod.rs` (layer-data naming, `PRNR-INFO.xml`), `loaders/mod.rs` (refusal list).
 - `README.md` §Setup — `vagcan setup <path>`; `~/.vagcan/data/<project>/`.
 
-**Data read here (not in the repo, per the CLAUDE.md data rule):**
+**Data read here (not in the repo, per the AGENTS.md data rule):**
 - `research/vcds-registry/scratch/out/census_installs.json` — per-install, per-file, per-section
   regime for RU, EN 25.12, EN 26.3; the base for every §1.2 count.
 - `research/vcds-registry/scratch/out/plan.json`, `match.json` — the 63 blocked and 93 unmatched

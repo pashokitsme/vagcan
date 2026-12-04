@@ -51,7 +51,7 @@
 //! # Two profiles
 //!
 //! [`Guard::new`] is the radio's, everything above. [`Guard::cable`] is for the
-//! board's USB cable, which is trusted more (`CLAUDE.md`: the board guards itself on
+//! board's USB cable, which is trusted more (`AGENTS.md`: the board guards itself on
 //! links that are *not* a cable), the way a CANable on the same laptop is:
 //!
 //! | rule                                               | radio | cable |

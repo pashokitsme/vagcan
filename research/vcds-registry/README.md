@@ -112,7 +112,7 @@ research/vcds-registry/
     ivcache.json            recovered IV keys for the files opened here
 ```
 
-Inputs the scripts read (not in the repo, per CLAUDE.md's data rule):
+Inputs the scripts read (not in the repo, per AGENTS.md's data rule):
 - `~/vcds-en/UDS_EV/` — the VCDS 26.3 English install (`.rod` corpus, `RM.rod`, `TTTEXT.ROD`, …).
 - `~/.vagcan/data/SK37X/cache.sqlite` — the ODIS project, the oracle (`reading` table).
 - `~/.vagcan/data/SK37X/measurements/*.json` — the car-proven rows, the ground truth.
@@ -326,7 +326,7 @@ after one or two fields of its own each carries **RM's value description in RM's
 `flags & 63`, bit 6 little-endian, bit 7 signed; value = `(raw·num + off)/den`). Read by
 `vag-data-labels::registries`, stored by `setup`'s step 5 and `registry::ensure` in
 `cache.sqlite`'s `registry_row` / `registry_level` under the name the unit's channels go by
-(the file stem, or the `ReDir.rod` source), beside them. `vagcan adaptations` reads the `[ADP]` rows back (2026-10-21), in a run of VCDS (never mixed with an ODIS project's rows, CLAUDE.md); nothing reads the others yet.
+(the file stem, or the `ReDir.rod` source), beside them. `vagcan adaptations` reads the `[ADP]` rows back (2026-10-21), in a run of VCDS (never mixed with an ODIS project's rows, AGENTS.md); nothing reads the others yet.
 
 **What may ever use them.** Adaptations are read with `0x22` and freeze frames with `0x19`.
 Basic settings are routines (`0x31`) and output tests input/output control (`0x2F`): both are

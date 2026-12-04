@@ -220,7 +220,7 @@ const TWO_SOURCES: &str = "two-sources";
 
 /// A `~/.vagcan` with the VCDS store and one ODIS project, both read at a fixed time, each
 /// describing the engine its own way — one source per run, so a case shows which one a run
-/// read (CLAUDE.md, "ODIS and VCDS are independent sources"). Made-up paths, names and rows:
+/// read (AGENTS.md, "ODIS and VCDS are independent sources"). Made-up paths, names and rows:
 ///
 /// - the ODIS project: `0x1001` as `Odis_oil_temperature` (×1 −40), the engine's fault
 ///   `000129` with its text, the engine's record 70 as `Odis Engine Speed`, and the engine
@@ -389,7 +389,7 @@ fn two_sources_home(at: &Path) {
 }
 
 /// The car whose home holds a VCDS install alone, no ODIS project: each source is tested on
-/// its own (CLAUDE.md, "ODIS and VCDS are independent sources").
+/// its own (AGENTS.md, "ODIS and VCDS are independent sources").
 const VCDS_ONLY: &str = "vcds-only";
 
 /// A `~/.vagcan` set up from a VCDS install alone: the machine's VCDS store holds the engine's

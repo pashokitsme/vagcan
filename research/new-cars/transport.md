@@ -190,7 +190,7 @@ Two cheap changes, neither a new service:
    gateway (Ross-Tech: `IDE13754` "Diagnostic filter: status", with a reason — "hood open" — or
    "Function active: SFD protected", and "Filter active" / "Filter is not active"). `vagcan` reads
    it like any other gateway measurement: identifier and scaling from the car's label data, no
-   number in the code (`CLAUDE.md`). When it says "Filter active", a unit that does not answer is
+   number in the code (`AGENTS.md`). When it says "Filter active", a unit that does not answer is
    reported as "blocked by the gateway's diagnostic filter", not as "absent". **S.** Needs one
    2021+ car with the filter active, to see what a filtered unit sends back (a negative response,
    or nothing).
@@ -325,7 +325,7 @@ sourced facts above):
 **DoIP later, only for speed, laptop only:**
 
 - A DoIP link is one more `UnitLink` — a link that carries whole PDUs implements it directly
-  (`CLAUDE.md`, "Tech stack"). ISO 13400-2 over TCP/UDP: vehicle identification, routing activation,
+  (`AGENTS.md`, "Tech stack"). ISO 13400-2 over TCP/UDP: vehicle identification, routing activation,
   diagnostic messages. The allowlist, the moving-car check and the sweep guards sit above the link
   and apply unchanged; routing activation is a DoIP message, not a UDS service.
 - Cable: OBD plug to RJ45, 100BASE-TX on pins 3/11/12/13 (ISO 13400-4 option 1; option 2 uses
@@ -619,7 +619,7 @@ puts on 29-bit.
 
 1. **Take each unit's ids from the car's own project, not from rules.** At `vagcan setup`, read
    the five parameters above per base variant and cache them in `cache.sqlite` beside the labels.
-   That is per-car data, as `CLAUDE.md` asks — on this path no id and no id rule is a constant in
+   That is per-car data, as `AGENTS.md` asks — on this path no id and no id rule is a constant in
    the code. A unit found in the gateway's list is matched to base variants by logical address (the
    low bits of the id); its `F19E`, read once it is addressed, confirms the variant. In
    `vag-data-labels`' ODIS reader this is one more loader over members it already inflates. **S–M**,
@@ -894,7 +894,7 @@ marked as such, or from ODIS's comparam specification (measured here).
 **This repository**
 
 - [`code.md`](code.md) §1, §2, §4, §5, §8, §9 (and its summary rows A1–A6, B4, D1, D2, E1, F3, H1, J1) — the code side
-- [`labels.md`](labels.md) — the label data; `CLAUDE.md` (safety, data rules, tech stack); `ARCHITECTURE.md` ("The USB cable")
+- [`labels.md`](labels.md) — the label data; `AGENTS.md` (safety, data rules, tech stack); `ARCHITECTURE.md` ("The USB cable")
 - `.archive/research/car/other-ecus.md` §1, §3 — the reference car's bus and gateway list
 - `research/dash/can-bring-up.md` §4.3, §5, §5.1 — the board's hardware and the `0x17F00010` storm
 - Code, in `crates/`: `uds/vag-uds-transport/src/frame.rs`; `uds/vag-uds-can/src/{backend,slcan,isotp,filter}.rs`; `uds/vag-uds-client/src/{address,gateway,faultcount,uds_async}.rs`; `cli/vag-cli-core/src/{device,units}.rs`, `cli/vag-cli-core/src/bus/mod.rs`; `cli/vag-cli-diag/src/{faults,safety}.rs`; `data/vag-data-labels/src/odis/hash.rs`; `dash/vag-dash-fw/src/bin/dash.rs`, `dash/vag-dash-fw/ram-budget.sh`

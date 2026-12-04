@@ -6,7 +6,7 @@
 //! `0x02` for every unit (priority, occurrences; aging counter, mileage, time stamp —
 //! [`vag_uds_client::dtc::STANDARD_DTC_INFORMATION`]); the rest are the unit's own.
 //!
-//! **Two sources, each complete on its own, never mixed** ([`Source`]; CLAUDE.md, "ODIS and
+//! **Two sources, each complete on its own, never mixed** ([`Source`]; AGENTS.md, "ODIS and
 //! VCDS are independent sources"). Both are stored by `setup` in the cache's `registry_row`
 //! ([`vag_data_db::FreezeField`]), each under its own source, and a layout is built from one
 //! kind of row alone:

@@ -58,7 +58,7 @@ async fn read_odx<T: vag_uds_transport::AsyncIsoTpTransport>(uds: &mut AsyncUdsC
 }
 
 /// Identify the car (see the `Info` subcommand docs): the VIN, and the engine's and the
-/// gearbox's identification, as a card (CLAUDE.md, "Command output").
+/// gearbox's identification, as a card (AGENTS.md, "Command output").
 pub async fn info<L: UnitLink>(open: impl AsyncFnOnce() -> Result<L>) -> Result<()> {
 	use vag_cli_core::units as walk;
 
@@ -135,7 +135,7 @@ pub enum Reach {
 	/// Whatever `--device` names: a cable adapter, or the dash board on its cable or over BLE.
 	AnyLink,
 	/// A cable adapter only. Never through the dash board, unless `--slcan` makes the board
-	/// a plain adapter — the rule for a sweep (`CLAUDE.md`, Safety).
+	/// a plain adapter — the rule for a sweep (`AGENTS.md`, Safety).
 	CableOnly,
 }
 
@@ -292,7 +292,7 @@ pub async fn units<L: UnitLink>(open: impl AsyncFnOnce() -> Result<L>, identify:
 
 	// The run's one source names and numbers the units — an ODIS project by what each unit's
 	// `F19E` says it is, a VCDS installation by its part number — for any VAG car rather than
-	// for a list written here, and never the other source (CLAUDE.md). What `vagcan setup`
+	// for a list written here, and never the other source (AGENTS.md). What `vagcan setup`
 	// read is all it takes; a machine that has not run setup identifies units without names,
 	// which is the ordinary "setup has not run yet" case, not an error.
 	let names = UnitNames::for_run_async().await;

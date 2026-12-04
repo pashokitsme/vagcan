@@ -172,7 +172,7 @@ pub fn install(pairings: impl IntoIterator<Item = UnitNumber>) {
 ///
 /// Nothing else is built in. The pairings once beside these — `09`, `16` and `17` on `0x70E`,
 /// `0x70C` and `0x714` — were measured on one car, which makes them that car's data, not the
-/// protocol's (CLAUDE.md, "No car-specific data in the code"; owner, 2026-10-22).
+/// protocol's (AGENTS.md, "No car-specific data in the code"; owner, 2026-10-22).
 ///
 /// Everything else comes from data at run time. **Which CAN id a number is
 /// answered on is in no data file this project has found** — the label files

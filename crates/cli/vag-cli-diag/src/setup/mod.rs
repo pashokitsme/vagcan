@@ -693,7 +693,7 @@ async fn run_with(io: &mut impl crate::ui::menu::Asker, dialog: &mut impl source
 		crate::project::remember(&project.id)?;
 	}
 	// Each source this run read, asked of that source alone: the two are independent, and
-	// a VCDS run must not close on scalings an ODIS project beside it holds (CLAUDE.md).
+	// a VCDS run must not close on scalings an ODIS project beside it holds (AGENTS.md).
 	use vag_cli_core::source::Source;
 	let pool = crate::project::rod_pool()?;
 	let ready = |source: Source| -> Result<Ready> {
@@ -806,7 +806,7 @@ fn prepare_cache(cache: &Path, refresh: bool, reads: &[(&str, String)]) -> Resul
 /// A relative `dir` — recorded by an older vagcan, true in the directory it ran in — is
 /// never looked for from this process's working directory: in a checkout it would name
 /// a folder there and suggest `setup --refresh vendor/…`, which is the guess this tool
-/// does not make (`CLAUDE.md`). It is named as a path nothing resolves.
+/// does not make (`AGENTS.md`). It is named as a path nothing resolves.
 fn read_again(kind: &str, dir: &str) -> String {
 	let at = Path::new(dir);
 	if !at.is_absolute() {

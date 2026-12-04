@@ -45,7 +45,7 @@ pub struct NamesFile {
 
 /// The file `dev vcds names` searches when none is named: the VCDS store's `names.json`,
 /// the VCDS text table's names, and no other — it is a VCDS tool, and an ODIS project's
-/// pooled names are another source's (CLAUDE.md, "ODIS and VCDS are independent sources").
+/// pooled names are another source's (AGENTS.md, "ODIS and VCDS are independent sources").
 pub fn project_files(vcds: &crate::project::Project) -> Vec<NamesFile> {
 	vec![NamesFile {
 		source: "VCDS",

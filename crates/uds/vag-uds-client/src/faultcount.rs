@@ -68,7 +68,7 @@ pub const STORED_MASK: u8 = dtc::CONFIRMED;
 /// lists fifteen to twenty (the reference car: fifteen, eighteen with the three the list never
 /// holds). A list that makes the walk longer than this is not a car's but the block's — a
 /// gateway answering garbage, or a bitmap with every bit set, which is 150 addressable ids —
-/// and asking every id of it is a sweep of the block with nobody watching, which `CLAUDE.md`
+/// and asking every id of it is a sweep of the block with nobody watching, which `AGENTS.md`
 /// guards as it guards any sweep. Refused whole: [`Outcome::TooMany`], the board's badge a `?`.
 pub const MAX_UNITS: usize = crate::guard::MAX_UNITS;
 

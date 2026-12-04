@@ -9,7 +9,7 @@ git history when root `.archive/` was eliminated. The governing rule is that thi
 claim keeps the date and the context that make it evidence. If a fact here contradicts
 the live tree, the live tree wins; this is a record of how the code got to be the way it
 is, not a description of how it is now. The authoritative live map is
-[`../../CLAUDE.md`](../../CLAUDE.md) ("Project structure") and
+[`../../AGENTS.md`](../../AGENTS.md) ("Project structure") and
 [`../../todo/README.md`](../../todo/README.md).
 
 Do not edit the substance of anything under here. The only maintenance this directory
@@ -69,7 +69,7 @@ sub-directories `rd-rod/` (the Python `.rod` reader — alphabet/codes/tables/so
 ### `car/` — what the reference car answers
 
 Findings about the one reference car (Škoda Octavia III, 1.8 TFSI, DQ200, VIN
-`XW8AD4NE9JH008917`). Per [`../../CLAUDE.md`](../../CLAUDE.md), such facts are **evidence for a
+`XW8AD4NE9JH008917`). Per [`../../AGENTS.md`](../../AGENTS.md), such facts are **evidence for a
 decoder, not a table to ship**; the proven rows live under `~/.vagcan/`, outside the
 checkout.
 

@@ -228,4 +228,4 @@ times are `[..] ms`, `watch`'s rows are `...`.
   made up. Never put a real car's or Ross-Tech's data there.
 
 A change to a command's output is checked with `just e2e`, blessed with `just e2e-bless`, and
-its case diff shown in the PR (CLAUDE.md, "Command output").
+its case diff shown in the PR (AGENTS.md, "Command output").

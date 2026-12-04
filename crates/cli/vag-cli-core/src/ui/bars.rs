@@ -13,7 +13,7 @@
 //! **Every bar has its own scale, and that scale is the session's own peak.**
 //! There is no table of full-scale values here and there must never be one: a
 //! pedal that reads 102 % at full travel, an engine that turns 6500, a car that
-//! makes 142 kW are all facts about one car, and `CLAUDE.md` forbids writing
+//! makes 142 kW are all facts about one car, and `AGENTS.md` forbids writing
 //! those into the source. The peak a channel has actually reached is a fact this
 //! session measured, so it is what the bar is drawn against — and it is printed
 //! beside the bar, because a proportion whose reference is invisible says

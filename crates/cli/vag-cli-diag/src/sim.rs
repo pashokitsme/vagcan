@@ -21,7 +21,7 @@ fn count(n: usize, noun: &str) -> String {
 	format!("{n} {}", vag_cli_core::table::plural(n, noun))
 }
 
-/// A line of a multi-step report on stderr at `level` (CLAUDE.md, "Command output"): the
+/// A line of a multi-step report on stderr at `level` (AGENTS.md, "Command output"): the
 /// heading and the result line flush left, each step indented under them.
 fn say(level: u8, line: &str) {
 	vag_cli_core::verbosity::say(level, line);

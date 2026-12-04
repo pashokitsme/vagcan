@@ -157,7 +157,7 @@ jobs:
       # (`cantest`, `cantx`, `rxprobe`) and of `rxwatch --features ack`, the car-run build.
       - name: just fw-check
         run: just fw-check
-      # The board's RAM (CLAUDE.md, "Firmware RAM"). Builds `dash` with and without BLE
+      # The board's RAM (AGENTS.md, "Firmware RAM"). Builds `dash` with and without BLE
       # and fails when statics (.data + .bss + .noinit) pass a ceiling or the stack the
       # linker leaves (.stack, the rest of the one data-RAM region) falls under a floor.
       # The limits, what they were measured at and why, are in ram-budget.sh alone.
@@ -199,7 +199,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: system deps for btleplug (BlueZ over D-Bus)
         run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev pkg-config
-      # MANDATORY (CLAUDE.md): --workspace, NEVER --all-targets. --all-targets
+      # MANDATORY (AGENTS.md): --workspace, NEVER --all-targets. --all-targets
       # recompiles the binary as a test harness where `main` is unreachable and
       # reports ~140 false positives ("fn main is never used"). --force-warn
       # sees through any #[allow(dead_code)]. The lints only WARN (exit 0), so we

@@ -10,7 +10,7 @@ skills name resolved, nothing wrong; planted `dev survey`, `nosuch` and `faults 
 
 IN: the path to a `vagcan` built from the tree being checked — not a test build, which prints a
 note on every run: `cargo build -p vag-cli`, or `just e2e`, which leaves one at
-`target/e2e/vagcan`. Run from the repository root; it reads `.claude/skills/*/SKILL.md`.
+`target/e2e/vagcan`. Run from the repository root; it reads `.agents/skills/*/SKILL.md`.
     python3 research/tools/skill-commands.py target/e2e/vagcan
 OUT: stdout — every command prefix that resolved, then each problem as
 `MISSING <skill> vagcan <words>` (a plain word where a command group takes a subcommand,
@@ -53,7 +53,11 @@ def command_of(tokens):
 
 top = help_of([]) or ""
 resolved, problems = set(), []
-for skill in sorted(glob.glob(".claude/skills/*/SKILL.md")):
+skills = sorted(glob.glob(".agents/skills/*/SKILL.md"))
+if not skills:
+	print("error: no skill files matched .agents/skills/*/SKILL.md", file=sys.stderr)
+	sys.exit(1)
+for skill in skills:
 	for line in open(skill, encoding="utf-8"):
 		# Inside backticks: a command as typed. Outside them a "vagcan" is prose.
 		for span in re.findall(r"`vagcan ([^`]+)`", line):
