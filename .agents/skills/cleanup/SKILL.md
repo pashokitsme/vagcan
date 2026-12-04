@@ -33,8 +33,9 @@ skills, state the next goals.
    path, never `git add -A`, `git add .` or `git commit -a`. Twice in this repo a
    blanket add swept a subagent's uncommitted work into an unrelated commit
    (`dcaee71`, `dec37a1`).
-3. Take every status claim in `todo/README.md` and check it against the code with
-   `grep`, not against memory. Real drift found this way: the file said `faults` was
+3. Take every status claim in `.planning/ROADMAP.md`, `.planning/STATE.md`, and
+   `.planning/HARDWARE-CHECKPOINTS.md` and check it against the code with
+   `grep`, not against memory. Real drift found this way: an earlier status doc said `faults` was
    "in the working tree, not yet merged" long after it was merged.
 
    **For a claim about which command owns a capability, grep is not enough — follow the
@@ -58,11 +59,14 @@ the file that survives a context reset **for that kind of fact**:
 |---|---|
 | a proven measurement — read address, scaling, unit | `~/.vagcan/data/<project>/measurements/<part number>.json` |
 | how something was proven, or refuted, and with what data | `research/<topic>.md` |
-| current state, milestones, what to do next | `.planning/ROADMAP.md` (and legacy `todo/README.md`) |
+| current state, milestones, what to do next | `.planning/ROADMAP.md` and `.planning/STATE.md` |
+| dated owner decisions | `.planning/DECISIONS.md` |
+| unverified bench and car checkpoints | `.planning/HARDWARE-CHECKPOINTS.md` |
+| unstarted features, parked items, owner-decision bugs | `.planning/BACKLOG.md` |
 | goal, stack, workflow | `AGENTS.md` |
 | anything that risks the car | `AGENTS.md` — it belongs there as a rule, not as an anecdote |
 | a rule the tool must obey forever | `AGENTS.md` |
-| a path nobody should retry | `research/.archive/`, plus one line under "Dead and archived" |
+| a path nobody should retry | `research/.archive/`, plus one line under "Do not retry" in `research/.archive/README.md` |
 
 Rules for the writing itself:
 
@@ -116,7 +120,7 @@ session repeats the experiment.
   skipped. `mwb.rs` is the worked example of failing it: exported from `lib.rs`,
   called by nothing but its own tests — and still not dead, because the MWB→TTTEXT
   name join it is held for is recorded as a live prediction
-  (`research/.archive/labels/label-linkage.md` §5, `todo/README.md`). Uncalled is half a case.
+  (`research/.archive/labels/label-linkage.md` §5, `.planning/BACKLOG.md`). Uncalled is half a case.
 - **The top level of the CLI is for commands used with the car in front of you.**
   That is the whole test: if it needs an adapter and a running vehicle, it is a
   top-level command. Everything that reads static files — a VCDS installation, a
@@ -176,12 +180,12 @@ mixed in.
 
 ### Rules established on the 2026-09-10 pass
 
-- **`research/` and `todo/` keep old command spellings on purpose.** `f21897f` moved
+- **`research/` and `research/.archive/` keep old command spellings on purpose.** `f21897f` moved
   commands and left those logs unedited, because they record what was typed on a
   given day and editing them falsifies the record. A cleanup pass fixes a command's
   name only in forward-looking text (a design statement, a table presented as
-  current), and puts one mapping table — old spelling → current — in the dated
-  status at the top of `todo/README.md`. Do not sweep the logs.
+  current), and keeps one mapping table — old spelling → current — in
+  `research/.archive/README.md` ("Command names in older documents"). Do not sweep the logs.
 - **A directory move is a reference sweep, not a `git mv`.** Moving `research/labels`,
   `car` and `clb-crack` touched 174 references across code comments, docs, `.gitignore`
   and the archive's own notes; the sweep is `perl` with a lookbehind so an already-moved
@@ -199,7 +203,7 @@ mixed in.
 ### Rules established on the 2026-09-13 pass
 
 - **Check that the proven rows are on disk, not only that the docs mention them.**
-  `todo/README.md` said "the 23 proven rows stay where they are" while
+  A status doc once said "the 23 proven rows stay where they are" while
   `~/.vagcan/data/SK37X/measurements/` did not exist — nothing read them, so nothing failed,
   and `dev dash build` quietly marked every channel `declared`. `ls` the directory in
   Phase 1. If it is gone, the rows are in git history at `0e263b1^:catalogs/vehicles/`
@@ -211,7 +215,7 @@ mixed in.
   skip (its survey fixture predated the `asked` field).
 - **A superseded research or design note is kept with its reasoning.** Retired research moves
   to `research/.archive/`, with a row in `research/.archive/README.md` naming what replaced it
-  (planning and task tracking live in `.planning/`; root `.archive/` was retired). Sweep any
+  (planning and task tracking live in `.planning/`; the old root archive directory was retired). Sweep any
   relative markdown links and code comments to point at the new path.
 - **Code implementing a superseded design is flagged, not deleted, by a cleanup pass.**
   `sleep.rs` and `sleeptest` implement the archived `07-sleep`; both halves of "genuinely
@@ -222,10 +226,10 @@ mixed in.
 ### Rules established on the 2026-09-15 pass
 
 - **A status line naming a branch is checked against git, not against its own prose.**
-  `todo/README.md` said `ble-uds` was "not on `master` yet" and `link-icons` "ready to merge"
+  A status doc once said `ble-uds` was "not on `master` yet" and `link-icons` "ready to merge"
   a day after PR #2 and PR #3 had merged. `git log origin/master --merges` (or
   `git merge-base --is-ancestor <branch> origin/master`) is Phase 1's check for every branch a
-  status line names.
+  status line names in `.planning/STATE.md` or `.planning/ROADMAP.md`.
 - **Phase 1's gates include the two crates `--workspace` does not reach.** `research/dash/host`
   (fmt, clippy, tests) and `crates/dash/vag-dash-fw` (clippy) are not workspace members and CI
   checks each; `AGENTS.md` has the commands. Twice in two days a green workspace hid a red CI.
@@ -261,8 +265,8 @@ mixed in.
   once the shell itself could not start. `du -sh .worktrees/*/target
   .worktrees/*/crates/dash/vag-dash-fw/target` in Phase 1; the source and the branch stay.
 - **A status line that says "in flight" is checked against `gh pr list --state merged`**, not
-  against the branch list: three PRs merged on 2026-09-26 while `todo/README.md` still called
-  them in flight.
+  against the branch list: three PRs merged on 2026-09-26 while the roadmap doc still called
+  them in flight (check `.planning/STATE.md` and `.planning/ROADMAP.md` against merged PRs).
 
 ### Rules established on the 2026-09-27 pass
 
@@ -321,7 +325,7 @@ mixed in.
   commit differs from `master`.
 - **The housing's record lives in the CAD workspace, and this repository points to it.**
   `~/CAD/projects/vagcan/` is its own git repository: `housing.py`'s header and `print/README.md`
-  hold every print, parameter and test piece. `todo/dash/15-enclosure.md` keeps a dated line per
+  hold every print, parameter and test piece. `.planning/HARDWARE-CHECKPOINTS.md` keeps a dated line per
   change with a pointer, not a second copy, or the two disagree within a day — they already had
   once, when a row here said the display would take wires soldered into bare holes after the
   module had come with a pin header.
@@ -370,8 +374,9 @@ mixed in.
 Five things, and no more:
 
 1. Commits that move files and delete nothing of substance, each staged by path.
-2. `todo/README.md` accurate as of today's date, with the milestone table matching
-   what the code actually does.
+2. `.planning/ROADMAP.md`, `.planning/STATE.md`, and `.planning/DECISIONS.md` /
+   `.planning/HARDWARE-CHECKPOINTS.md` / `.planning/BACKLOG.md` accurate as of today's date,
+   with milestones and status matching what the code actually does.
 3. New or moved files under `research/.archive/`, each still carrying its reasoning.
 4. Skills under `.agents/skills/` whose every command was just run against `--help`.
 5. The next-goals list from Phase 6, in the answer as well as in the file.
