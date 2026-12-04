@@ -1,0 +1,278 @@
+about = "Virtual car for terminal demos: anonymized identifiers with real 1.8T + 7-spd DCT road-drive telemetry."
+
+[[unit]]
+request = "7E0"
+name = "engine"
+part = "SIM906000A"
+component = "SIM 1.8T ENGINE"
+odx = "EV_SimEngine"
+odx_version = "001001"
+vin = "SIMVIN00000000001"
+
+[unit.did]
+F189 = { text = "0001" }
+02BD = "91 01 E2 40 00 00 69 F6 00 03"
+
+# Engine speed (16-bit BE, 0.25 /min): idle -> 3-gear 0-105 km/h pull -> coastdown
+F40C = { series = [
+  { at_ms = 0,     value = "0B C0" }, #  752 /min
+  { at_ms = 1500,  value = "0B F0" }, #  764 /min
+  { at_ms = 3000,  value = "0B B0" }, #  748 /min
+  { at_ms = 4500,  value = "0B D0" }, #  756 /min
+  { at_ms = 5200,  value = "15 48" }, # 1362 /min (launch, gear 1)
+  { at_ms = 5550,  value = "1C 8C" }, # 1827 /min
+  { at_ms = 5900,  value = "26 20" }, # 2440 /min
+  { at_ms = 6250,  value = "30 C0" }, # 3120 /min
+  { at_ms = 6600,  value = "3B 88" }, # 3810 /min
+  { at_ms = 6950,  value = "45 B0" }, # 4460 /min
+  { at_ms = 7300,  value = "4E 70" }, # 5020 /min
+  { at_ms = 7600,  value = "35 70" }, # 3420 /min (shift 1 -> 2)
+  { at_ms = 8000,  value = "3A D4" }, # 3765 /min
+  { at_ms = 8400,  value = "40 60" }, # 4120 /min
+  { at_ms = 8800,  value = "45 D8" }, # 4470 /min
+  { at_ms = 9200,  value = "4B 28" }, # 4810 /min
+  { at_ms = 9600,  value = "50 00" }, # 5120 /min
+  { at_ms = 10000, value = "54 10" }, # 5380 /min
+  { at_ms = 10300, value = "3D 40" }, # 3920 /min (shift 2 -> 3)
+  { at_ms = 10750, value = "41 50" }, # 4180 /min
+  { at_ms = 11200, value = "45 38" }, # 4430 /min
+  { at_ms = 11650, value = "48 D0" }, # 4660 /min
+  { at_ms = 12100, value = "4B F0" }, # 4860 /min
+  { at_ms = 12550, value = "4E 74" }, # 5021 /min
+  { at_ms = 12900, value = "50 50" }, # 5140 /min
+  { at_ms = 13250, value = "3C 3C" }, # 3855 /min (lift)
+  { at_ms = 13650, value = "2E 18" }, # 2950 /min
+  { at_ms = 14100, value = "25 A4" }, # 2409 /min
+  { at_ms = 14600, value = "1B F4" }, # 1789 /min
+  { at_ms = 15100, value = "12 20" }, # 1160 /min
+  { at_ms = 15550, value = "0B C0" }, #  752 /min
+], loop_ms = 16000 }
+
+# Vehicle speed mirror on engine (8-bit, 1 km/h)
+F40D = { series = [
+  { at_ms = 0,     value = "00" }, #   0 km/h
+  { at_ms = 5200,  value = "04" }, #   4 km/h
+  { at_ms = 5550,  value = "0A" }, #  10 km/h
+  { at_ms = 5900,  value = "10" }, #  16 km/h
+  { at_ms = 6250,  value = "18" }, #  24 km/h
+  { at_ms = 6600,  value = "1F" }, #  31 km/h
+  { at_ms = 6950,  value = "26" }, #  38 km/h
+  { at_ms = 7300,  value = "2C" }, #  44 km/h
+  { at_ms = 7600,  value = "30" }, #  48 km/h
+  { at_ms = 8000,  value = "35" }, #  53 km/h
+  { at_ms = 8400,  value = "3A" }, #  58 km/h
+  { at_ms = 8800,  value = "40" }, #  64 km/h
+  { at_ms = 9200,  value = "46" }, #  70 km/h
+  { at_ms = 9600,  value = "4B" }, #  75 km/h
+  { at_ms = 10000, value = "50" }, #  80 km/h
+  { at_ms = 10300, value = "54" }, #  84 km/h
+  { at_ms = 10750, value = "58" }, #  88 km/h
+  { at_ms = 11200, value = "5C" }, #  92 km/h
+  { at_ms = 11650, value = "5F" }, #  95 km/h
+  { at_ms = 12100, value = "62" }, #  98 km/h
+  { at_ms = 12550, value = "66" }, # 102 km/h
+  { at_ms = 12900, value = "68" }, # 104 km/h
+  { at_ms = 13250, value = "66" }, # 102 km/h
+  { at_ms = 13650, value = "5E" }, #  94 km/h
+  { at_ms = 14100, value = "52" }, #  82 km/h
+  { at_ms = 14600, value = "38" }, #  56 km/h
+  { at_ms = 15100, value = "16" }, #  22 km/h
+  { at_ms = 15550, value = "00" }, #   0 km/h
+], loop_ms = 16000 }
+
+# Accelerator pedal position (8-bit, 100/255 %)
+F449 = { series = [
+  { at_ms = 0,     value = "00" },
+  { at_ms = 5200,  value = "FA" },
+  { at_ms = 12900, value = "66" },
+  { at_ms = 13250, value = "00" },
+], loop_ms = 16000 }
+
+# Boost pressure actual (16-bit BE, 0.001 bar abs): real 1.8T curve (0.991 -> 1.676 bar)
+1002 = { series = [
+  { at_ms = 0,     value = "03 DF" }, # 0.991 bar
+  { at_ms = 1500,  value = "03 DF" }, # 0.991 bar
+  { at_ms = 3000,  value = "03 E0" }, # 0.992 bar
+  { at_ms = 4500,  value = "03 DF" }, # 0.991 bar
+  { at_ms = 5200,  value = "03 F0" }, # 1.008 bar
+  { at_ms = 5550,  value = "04 A7" }, # 1.191 bar
+  { at_ms = 5900,  value = "05 86" }, # 1.414 bar
+  { at_ms = 6250,  value = "06 12" }, # 1.554 bar
+  { at_ms = 6600,  value = "06 65" }, # 1.637 bar
+  { at_ms = 6950,  value = "06 77" }, # 1.655 bar
+  { at_ms = 7300,  value = "06 70" }, # 1.648 bar
+  { at_ms = 7600,  value = "05 BE" }, # 1.470 bar
+  { at_ms = 8000,  value = "06 65" }, # 1.637 bar
+  { at_ms = 8400,  value = "06 8C" }, # 1.676 bar
+  { at_ms = 8800,  value = "06 86" }, # 1.670 bar
+  { at_ms = 9200,  value = "06 7E" }, # 1.662 bar
+  { at_ms = 9600,  value = "06 74" }, # 1.652 bar
+  { at_ms = 10000, value = "06 66" }, # 1.638 bar
+  { at_ms = 10300, value = "05 EB" }, # 1.515 bar
+  { at_ms = 10750, value = "06 60" }, # 1.632 bar
+  { at_ms = 11200, value = "06 86" }, # 1.670 bar
+  { at_ms = 11650, value = "06 7C" }, # 1.660 bar
+  { at_ms = 12100, value = "06 6A" }, # 1.642 bar
+  { at_ms = 12550, value = "06 52" }, # 1.618 bar
+  { at_ms = 12900, value = "06 1E" }, # 1.566 bar
+  { at_ms = 13250, value = "04 9C" }, # 1.180 bar
+  { at_ms = 13650, value = "03 FE" }, # 1.022 bar
+  { at_ms = 14100, value = "03 F6" }, # 1.014 bar
+  { at_ms = 14600, value = "03 EC" }, # 1.004 bar
+  { at_ms = 15100, value = "03 E4" }, # 0.996 bar
+  { at_ms = 15550, value = "03 DF" }, # 0.991 bar
+], loop_ms = 16000 }
+
+# Boost pressure specified (16-bit BE, 0.001 bar abs)
+1003 = { series = [
+  { at_ms = 0,     value = "03 DE" }, # 0.990 bar
+  { at_ms = 4500,  value = "03 DE" }, # 0.990 bar
+  { at_ms = 5200,  value = "04 F8" }, # 1.272 bar
+  { at_ms = 5550,  value = "05 C8" }, # 1.480 bar
+  { at_ms = 5900,  value = "06 77" }, # 1.655 bar
+  { at_ms = 6250,  value = "06 95" }, # 1.685 bar
+  { at_ms = 6600,  value = "06 7B" }, # 1.659 bar
+  { at_ms = 6950,  value = "06 77" }, # 1.655 bar
+  { at_ms = 7300,  value = "06 68" }, # 1.640 bar
+  { at_ms = 7600,  value = "05 C0" }, # 1.472 bar
+  { at_ms = 8000,  value = "06 77" }, # 1.655 bar
+  { at_ms = 8400,  value = "06 7B" }, # 1.659 bar
+  { at_ms = 8800,  value = "06 7B" }, # 1.659 bar
+  { at_ms = 9200,  value = "06 72" }, # 1.650 bar
+  { at_ms = 9600,  value = "06 68" }, # 1.640 bar
+  { at_ms = 10000, value = "06 52" }, # 1.618 bar
+  { at_ms = 10300, value = "05 EB" }, # 1.515 bar
+  { at_ms = 10750, value = "06 6D" }, # 1.645 bar
+  { at_ms = 11200, value = "06 7B" }, # 1.659 bar
+  { at_ms = 11650, value = "06 6D" }, # 1.645 bar
+  { at_ms = 12100, value = "06 52" }, # 1.618 bar
+  { at_ms = 12550, value = "06 40" }, # 1.600 bar
+  { at_ms = 12900, value = "05 72" }, # 1.394 bar
+  { at_ms = 13250, value = "03 DD" }, # 0.989 bar
+  { at_ms = 13650, value = "03 DC" }, # 0.988 bar
+  { at_ms = 14600, value = "03 15" }, # 0.789 bar
+  { at_ms = 15100, value = "03 DC" }, # 0.988 bar
+  { at_ms = 15550, value = "03 DE" }, # 0.990 bar
+], loop_ms = 16000 }
+
+# Oil temperature (8-bit, 1 C, offset -40): 98 -> 100 C
+1001 = { series = [
+  { at_ms = 0,     value = "8A" }, #  98 C
+  { at_ms = 6600,  value = "8B" }, #  99 C
+  { at_ms = 9200,  value = "8C" }, # 100 C
+  { at_ms = 14100, value = "8B" }, #  99 C
+  { at_ms = 15550, value = "8A" }, #  98 C
+], loop_ms = 16000 }
+
+# Coolant temperature (8-bit, 1 C, offset -40): 100 -> 101 -> 90 C under load (electronic thermostat)
+F405 = { series = [
+  { at_ms = 0,     value = "8C" }, # 100 C
+  { at_ms = 5900,  value = "8D" }, # 101 C
+  { at_ms = 8000,  value = "8C" }, # 100 C
+  { at_ms = 8800,  value = "8A" }, #  98 C
+  { at_ms = 9200,  value = "88" }, #  96 C
+  { at_ms = 9600,  value = "86" }, #  94 C
+  { at_ms = 10000, value = "84" }, #  92 C
+  { at_ms = 10750, value = "83" }, #  91 C
+  { at_ms = 11650, value = "82" }, #  90 C
+  { at_ms = 13650, value = "83" }, #  91 C
+  { at_ms = 14100, value = "84" }, #  92 C
+  { at_ms = 14600, value = "87" }, #  95 C
+  { at_ms = 15100, value = "8A" }, #  98 C
+  { at_ms = 15550, value = "8C" }, # 100 C
+], loop_ms = 16000 }
+
+[[unit.fault]]
+code = "00 01 29"
+status = 0x09
+extended = "01 06 03 02 10 01 E2 40 00 00 69 F6 00 03 70 0F A0 7B 00"
+
+[[unit]]
+request = "7E1"
+name = "gearbox"
+part = "SIM300000B"
+component = "SIM 7-SPD DCT"
+odx = "EV_SimGear"
+odx_version = "001002"
+
+[unit.did]
+F189 = { text = "0002" }
+
+# High-resolution vehicle speed on gearbox (16-bit BE, 0.01 km/h)
+1010 = { series = [
+  { at_ms = 0,     value = "00 00" }, #   0.00 km/h
+  { at_ms = 5200,  value = "01 5E" }, #   3.50 km/h
+  { at_ms = 5550,  value = "03 B6" }, #   9.50 km/h
+  { at_ms = 5900,  value = "06 72" }, #  16.50 km/h
+  { at_ms = 6250,  value = "09 2E" }, #  23.50 km/h
+  { at_ms = 6600,  value = "0C 1C" }, #  31.00 km/h
+  { at_ms = 6950,  value = "0E D8" }, #  38.00 km/h
+  { at_ms = 7300,  value = "11 30" }, #  44.00 km/h
+  { at_ms = 7600,  value = "12 8E" }, #  47.50 km/h
+  { at_ms = 8000,  value = "14 B4" }, #  53.00 km/h
+  { at_ms = 8400,  value = "16 DA" }, #  58.50 km/h
+  { at_ms = 8800,  value = "19 00" }, #  64.00 km/h
+  { at_ms = 9200,  value = "1B 26" }, #  69.50 km/h
+  { at_ms = 9600,  value = "1D 4C" }, #  75.00 km/h
+  { at_ms = 10000, value = "1F 72" }, #  80.50 km/h
+  { at_ms = 10300, value = "20 9E" }, #  83.50 km/h
+  { at_ms = 10750, value = "22 2E" }, #  87.50 km/h
+  { at_ms = 11200, value = "23 BE" }, #  91.50 km/h
+  { at_ms = 11650, value = "25 1C" }, #  95.00 km/h
+  { at_ms = 12100, value = "26 7A" }, #  98.50 km/h
+  { at_ms = 12550, value = "27 D8" }, # 102.00 km/h
+  { at_ms = 12900, value = "28 D2" }, # 104.50 km/h
+  { at_ms = 13250, value = "27 A6" }, # 101.50 km/h
+  { at_ms = 13650, value = "24 B8" }, #  94.00 km/h
+  { at_ms = 14100, value = "20 08" }, #  82.00 km/h
+  { at_ms = 14600, value = "15 E0" }, #  56.00 km/h
+  { at_ms = 15100, value = "08 98" }, #  22.00 km/h
+  { at_ms = 15550, value = "00 00" }, #   0.00 km/h
+], loop_ms = 16000 }
+
+# Engaged gear (8-bit enum: 0=N, 1=1, 2=2, 3=3)
+1011 = { series = [
+  { at_ms = 0,     value = "01" },
+  { at_ms = 7600,  value = "02" },
+  { at_ms = 10300, value = "03" },
+  { at_ms = 14100, value = "02" },
+  { at_ms = 15100, value = "01" },
+], loop_ms = 16000 }
+
+[[unit]]
+request = "710"
+name = "gateway"
+part = "SIM907000C"
+component = "SIM GATEWAY"
+odx = "EV_SimGateway"
+odx_version = "001001"
+installed = ["713", "714", "70E"]
+
+[unit.did]
+02BD = "91 01 E2 40 00 00 69 F6 00 03"
+
+[[unit]]
+request = "713"
+name = "brakes"
+part = "SIM614000D"
+component = "SIM ESC"
+odx = "EV_SimBrake"
+odx_version = "001001"
+
+[[unit.fault]]
+code = "04 71 20"
+status = 0x08
+extended = "01 04 01 02 20 01 E2 00 00 00 69 F6 00 01 70 00 00 7E 00"
+
+[[unit]]
+request = "714"
+name = "cluster"
+part = "SIM920000E"
+component = "SIM CLUSTER"
+odx = "EV_SimCluster"
+odx_version = "001001"
+
+[[unit]]
+request = "70E"
+name = "body"
+silent = true

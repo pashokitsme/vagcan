@@ -58,7 +58,7 @@ async fn read_odx<T: vag_uds_transport::AsyncIsoTpTransport>(uds: &mut AsyncUdsC
 }
 
 /// Identify the car (see the `Info` subcommand docs): the VIN, and the engine's and the
-/// gearbox's identification, as a card (CLAUDE.md, "Command output").
+/// gearbox's identification, as a card (AGENTS.md, "Command output").
 pub async fn info<L: UnitLink>(open: impl AsyncFnOnce() -> Result<L>) -> Result<()> {
 	use vag_cli_core::units as walk;
 
@@ -135,7 +135,7 @@ pub enum Reach {
 	/// Whatever `--device` names: a cable adapter, or the dash board on its cable or over BLE.
 	AnyLink,
 	/// A cable adapter only. Never through the dash board, unless `--slcan` makes the board
-	/// a plain adapter — the rule for a sweep (`CLAUDE.md`, Safety).
+	/// a plain adapter — the rule for a sweep (`AGENTS.md`, Safety).
 	CableOnly,
 }
 
@@ -292,7 +292,7 @@ pub async fn units<L: UnitLink>(open: impl AsyncFnOnce() -> Result<L>, identify:
 
 	// The run's one source names and numbers the units — an ODIS project by what each unit's
 	// `F19E` says it is, a VCDS installation by its part number — for any VAG car rather than
-	// for a list written here, and never the other source (CLAUDE.md). What `vagcan setup`
+	// for a list written here, and never the other source (AGENTS.md). What `vagcan setup`
 	// read is all it takes; a machine that has not run setup identifies units without names,
 	// which is the ordinary "setup has not run yet" case, not an error.
 	let names = UnitNames::for_run_async().await;
@@ -591,12 +591,13 @@ pub async fn identification<L: UnitLink>(open: impl AsyncFnOnce() -> Result<L>, 
 		backend = match safety::require_stationary(backend).await {
 			Ok(backend) => backend,
 			Err((_, why)) => {
-				return Err(
-					anyhow::anyhow!("{why}")
-						.note("256 reads of one unit can stop it doing its job while the car moves")
-						.help(format!("park the car and run `vagcan units --identify {unit_text}` again"))
-						.help("to read it while driving anyway, add `--while-driving`"),
-				);
+				let mut err = anyhow::anyhow!("{why}")
+					.note("256 reads of one unit can stop it doing its job while the car moves")
+					.help(format!("park the car and run `vagcan units --identify {unit_text}` again"));
+				if matches!(why, safety::NotStationary::Moving(_)) {
+					err = err.help("to read it while driving anyway, add `--while-driving`");
+				}
+				return Err(err);
 			}
 		};
 	}
@@ -645,15 +646,18 @@ pub async fn identification<L: UnitLink>(open: impl AsyncFnOnce() -> Result<L>, 
 		Ok(())
 	})
 	.await?;
-	if let Some(halt) = monitor.halted() {
+	if let Some(halt) = guard.monitor.halted() {
 		let mut progress = progress::Line::new();
 		progress.notice(&halt.report());
 		anyhow::bail!("the read was stopped: control unit {} changed while it was being read", halt.unit());
 	}
 
 	if found.is_empty() {
-		if monitor.absent() {
-			render::say_all(&render::absent(&both_names(unit), &render::quiet_from_the_start(monitor.silences())));
+		if guard.monitor.absent() {
+			render::say_all(&render::absent(
+				&both_names(unit),
+				&render::quiet_from_the_start(guard.monitor.silences()),
+			));
 		} else if stats.refused > 0 {
 			render::say_all(&render::refused(
 				&both_names(unit),
@@ -670,16 +674,34 @@ pub async fn identification<L: UnitLink>(open: impl AsyncFnOnce() -> Result<L>, 
 
 	// Mode 09 lives outside the identification block and carries what a part
 	// number cannot: which emissions calibration this unit is actually
-	// running.
+	// running. Read through the same guard so a unit going quiet here stops
+	// the run rather than printing a partial card.
+	let info_ranges: Vec<std::ops::RangeInclusive<u16>> = vag_data_labels::obd::VEHICLE_INFO
+		.iter()
+		.map(|(pid, _)| {
+			let did = vag_data_labels::obd::did_for_info_pid(*pid);
+			did..=did
+		})
+		.collect();
 	let mut info = Vec::new();
-	for (pid, name) in vag_data_labels::obd::VEHICLE_INFO {
-		let did = vag_data_labels::obd::did_for_info_pid(*pid);
-		let Ok(data) = uds.read_data_by_identifier(did).await else {
-			continue;
-		};
-		if let Some(items) = vag_data_labels::obd::decode_info_text(&data) {
-			info.push((did, name.to_string(), items.join(", ")));
+	scan::scan_dids(&mut uds, &info_ranges, std::time::Duration::from_millis(2), 0, &mut guard, |hit| {
+		if let Some((_, name)) = vag_data_labels::obd::VEHICLE_INFO
+			.iter()
+			.find(|(pid, _)| vag_data_labels::obd::did_for_info_pid(*pid) == hit.did)
+			&& let Some(items) = vag_data_labels::obd::decode_info_text(&hit.data)
+		{
+			info.push((hit.did, (*name).to_string(), items.join(", ")));
 		}
+		Ok(())
+	})
+	.await?;
+	if guard.monitor.halted().is_none() {
+		guard.confirm(&mut uds).await;
+	}
+	if let Some(halt) = monitor.halted() {
+		let mut progress = progress::Line::new();
+		progress.notice(&halt.report());
+		anyhow::bail!("the read was stopped: control unit {} changed while it was being read", halt.unit());
 	}
 	out!(
 		"{}",
@@ -750,5 +772,115 @@ mod tests {
 		assert_eq!(record_of_these(&[0x7E0, 0x713], &cars), None);
 		// A unit no record has: not a car recorded here.
 		assert_eq!(record_of_these(&[0x7E0, 0x746], &cars), None);
+	}
+
+	struct ScriptedLink(vag_uds_transport::MockAsyncTransport);
+
+	impl UnitLink for ScriptedLink {
+		type Channel = vag_uds_transport::MockAsyncTransport;
+
+		fn to_unit(self, _request: vag_uds_transport::CanId, _response: vag_uds_transport::CanId) -> Self::Channel {
+			self.0
+		}
+
+		fn release(channel: Self::Channel) -> Self {
+			ScriptedLink(channel)
+		}
+	}
+
+	fn rdbi_req(did: u16) -> Vec<u8> {
+		vec![0x22, (did >> 8) as u8, (did & 0xFF) as u8]
+	}
+
+	fn rdbi_resp(did: u16, data: &[u8]) -> Vec<u8> {
+		let mut v = vec![0x62, (did >> 8) as u8, (did & 0xFF) as u8];
+		v.extend_from_slice(data);
+		v
+	}
+
+	fn rdbi_refused() -> Vec<u8> {
+		vec![0x7F, 0x22, 0x31]
+	}
+
+	fn rdbi_silence() -> Vec<u8> {
+		Vec::new()
+	}
+
+	/// Script for a stationary car whose engine (`01` / `7E0`) answers `F187` and
+	/// refuses every other identifier in `F100-F1FF`, including the periodic witness
+	/// re-reads at `asked == 64, 128, 192`.
+	fn ident_block_script() -> Vec<(Vec<u8>, Vec<u8>)> {
+		let mut script = vec![
+			(rdbi_req(0xF40D), rdbi_resp(0xF40D, &[0])),
+			(rdbi_req(0xF187), rdbi_resp(0xF187, b"SIM906000A")),
+		];
+		for (asked, did) in (0xF100u16..=0xF1FF).enumerate() {
+			if asked > 0 && asked % anomaly::WITNESS_EVERY == 0 {
+				script.push((rdbi_req(0xF187), rdbi_resp(0xF187, b"SIM906000A")));
+			}
+			let answer = if did == 0xF187 {
+				rdbi_resp(0xF187, b"SIM906000A")
+			} else {
+				rdbi_refused()
+			};
+			script.push((rdbi_req(did), answer));
+		}
+		script
+	}
+
+	#[tokio::test]
+	async fn identification_offers_while_driving_when_car_is_moving() {
+		let link = ScriptedLink(vag_uds_transport::MockAsyncTransport::new(vec![(
+			rdbi_req(0xF40D),
+			rdbi_resp(0xF40D, &[30]),
+		)]));
+		let err = identification(async || Ok(link), "01", false)
+			.await
+			.expect_err("moving car must be refused");
+		let rendered = vag_cli_core::report::render(&err, 0, vag_cli_core::report::Colour::Never);
+		assert!(rendered.contains("--while-driving"), "{rendered}");
+	}
+
+	#[tokio::test]
+	async fn identification_omits_while_driving_when_speed_is_unknown() {
+		for bad_speed in [rdbi_refused(), rdbi_resp(0xF40D, &[0x00, 0x0A])] {
+			let link = ScriptedLink(vag_uds_transport::MockAsyncTransport::new(vec![(rdbi_req(0xF40D), bad_speed)]));
+			let err = identification(async || Ok(link), "01", false)
+				.await
+				.expect_err("unknown road speed must be refused");
+			let rendered = vag_cli_core::report::render(&err, 0, vag_cli_core::report::Colour::Never);
+			assert!(
+				!rendered.contains("--while-driving"),
+				"must not suggest --while-driving when road speed is unknown:\n{rendered}"
+			);
+		}
+	}
+
+	#[tokio::test]
+	async fn identification_halts_when_unit_goes_silent_on_mode_09_reads() {
+		let mut script = ident_block_script();
+		for (pid, _) in vag_data_labels::obd::VEHICLE_INFO {
+			script.push((rdbi_req(vag_data_labels::obd::did_for_info_pid(*pid)), rdbi_silence()));
+		}
+		let link = ScriptedLink(vag_uds_transport::MockAsyncTransport::new(script));
+		let err = identification(async || Ok(link), "01", false)
+			.await
+			.expect_err("silence across Mode-09 reads must halt identification");
+		assert!(err.to_string().contains("the read was stopped"), "{err}");
+	}
+
+	#[tokio::test]
+	async fn identification_halts_when_final_confirm_witness_fails() {
+		let mut script = ident_block_script();
+		for (pid, _) in vag_data_labels::obd::VEHICLE_INFO {
+			script.push((rdbi_req(vag_data_labels::obd::did_for_info_pid(*pid)), rdbi_refused()));
+		}
+		// Final `guard.confirm` re-read of 0xF187 after Mode-09 reads fails.
+		script.push((rdbi_req(0xF187), rdbi_silence()));
+		let link = ScriptedLink(vag_uds_transport::MockAsyncTransport::new(script));
+		let err = identification(async || Ok(link), "01", false)
+			.await
+			.expect_err("failed final witness confirmation must halt identification");
+		assert!(err.to_string().contains("the read was stopped"), "{err}");
 	}
 }

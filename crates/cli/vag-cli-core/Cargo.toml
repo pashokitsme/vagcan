@@ -3,6 +3,7 @@ name = "vag-cli-core"
 version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 
 # What both command crates stand on: which car this is, what channels it has,
 # how to poll them, where the files live, and the terminal widgets. It knows
@@ -48,6 +49,10 @@ dirs = "6"
 # it over channels, and it keeps time with tokio's clock. `signal`: Ctrl-C is heard on a
 # thread of its own (`interrupt.rs`).
 tokio = { workspace = true, features = ["rt", "sync", "time", "macros", "signal"] }
+
+[target.'cfg(unix)'.dependencies]
+# `datadir::pid_is_alive`: probe whether a staging copy's owner PID is still running (`kill(pid, 0)`).
+libc = "0.2"
 
 [dev-dependencies]
 # `link::pipe_pair`: the remote bus's tests talk to a scripted board through it.

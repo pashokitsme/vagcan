@@ -132,7 +132,7 @@ const TOKEN_MAX: usize = HEADER_LEN;
 ///
 /// A run longer than 255 is split by emitting `ff` then an empty run `00` of the other colour.
 /// That costs two characters and keeps the decoder on the other side trivial — and
-/// `research/dash/host/src/frame.rs` holds the matching decoder; its tests decode this encoder's
+/// `crates/dash/vag-dash-host/src/frame.rs` holds the matching decoder; its tests decode this encoder's
 /// lines.
 pub struct FrameLine<'a> {
 	frame: &'a Framebuffer,

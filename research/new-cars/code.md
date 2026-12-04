@@ -1,7 +1,7 @@
 # New cars — assumptions in the code (2026-09-28)
 
 > Later the same day, `survey.rs` was removed with `dev survey` (`feat/units-without-survey`,
-> `.archive/tasks/done/label-lookup/03`); the `survey.rs:…` citations below are against `db40ed6` and no
+> PR #18, retired to git history); the `survey.rs:…` citations below are against `db40ed6` and no
 > longer resolve. The units a car has are recorded by `watch`, `measure` and `units --identify`
 > (`vag-cli-core/src/units.rs`) instead.
 
@@ -147,7 +147,7 @@ request id everywhere above it. The `+0x6A` rule's own edge is already a known g
 2. **`schedule::Unit`, the guard's keys, the fault count and the dash plan hold `CanId`** (or a
    `u32` in the raw form `backend.rs:7-13` defines). Mechanical: the planner only compares ids
    (`schedule/mod.rs:94-102`). Board RAM: +2 bytes per id in `Unit` and per plan channel — tens
-   of bytes; run `ram-budget.sh` before and after, as `CLAUDE.md` requires.
+   of bytes; run `ram-budget.sh` before and after, as `AGENTS.md` requires.
 3. **Which scheme a car uses is read, not configured.** Ask the gateway `22 F187` once under
    each scheme the tool knows — a handful of reads, not a sweep — keep the first that answers,
    and save it under the VIN beside the survey cache. A car that answers under none is told so.
@@ -190,7 +190,7 @@ that exists — the gateway list plus `F187` looked up in the label files (`addr
   `vag-cli/src/main.rs:1013`, `faults.rs:442`, `survey.rs:445`, `faultcount.rs:204`.
 - Bit `n`, least significant first, is the unit at request `0x700 + n` (`gateway.rs:77-100`).
   The archive's reading is narrower: the bitmap is "indexed by request-id low byte", and the
-  `0x700 +` is the 11-bit rule applied on top (`.archive/research/car/other-ecus.md` §3,
+  `0x700 +` is the 11-bit rule applied on top (`research/.archive/car/other-ecus.md` §3,
   lines 171-181).
 - Bit 0 (`0x700`) is set on the reference car; `0x700` is where VCDS broadcasts TesterPresent
   and nothing answers (`other-ecus.md` lines 31-32). The walk asks it every time — one timeout
@@ -475,7 +475,7 @@ that reads cleanly (the same as §8) — cheap insurance against a wrong rate. S
   esp-hal's API has no FD frame (`transport.md` §3 owns the chip fact). In `Normal` a classic
   controller does not just miss FD frames: it answers them with error frames, disturbing every
   FD node on the bus (**inferred** from how ISO 11898-1:2015 treats classic nodes on an FD bus).
-  A board left like that is what `CLAUDE.md`'s safety section guards against — a board that
+  A board left like that is what `AGENTS.md`'s safety section guards against — a board that
   provokes the car on its own.
 
 **The fix.**
@@ -514,7 +514,7 @@ J1979 PID `0D` at its UDS mirror, one byte of km/h:
   `--while-driving`, and `units --identify` without it (`vag-cli-diag/src/safety.rs:17-58`;
   callers `faults.rs:429-435`, `survey.rs:409-432`, `vag-cli/src/main.rs:1122-1142`).
 
-"No answer" is "moving" in both, as `CLAUDE.md` requires (`guard.rs:432-433`, `safety.rs:51-56`).
+"No answer" is "moving" in both, as `AGENTS.md` requires (`guard.rs:432-433`, `safety.rs:51-56`).
 
 **How it breaks on a newer car.**
 
@@ -611,7 +611,7 @@ Needs a car: one BEV run of `measure` after the change.
 
 ## 12. Magic numbers from this one car
 
-What `CLAUDE.md` forbids — one car's data in the path other cars take. Covered above:
+What `AGENTS.md` forbids — one car's data in the path other cars take. Covered above:
 `BUILT_IN_SHORT_NUMBERS` (§1, A7), `0x710`/`2A26` and the `0x76`/`0x77` case (§2),
 `SURVEY_RANGES` (§3, C2), `max_dids_per_request` (§9, adaptive). The rest of the non-test code
 was swept for 3- and 4-digit hex literals: what remains is ISO identification identifiers

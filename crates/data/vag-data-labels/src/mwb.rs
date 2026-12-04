@@ -22,7 +22,7 @@
 //! = 40 constants there are struct-field offsets, e.g. in the TTDOP/MUX loader
 //! `fcn.140028e28`, not a radix). So this module deliberately exposes only the
 //! proven row parse; it does **not** provide a `code → STRUC-id` function, which
-//! would be an invented mapping. See `.archive/research/labels/rod-labels.md` for the full
+//! would be an invented mapping. See `research/.archive/labels/rod-labels.md` for the full
 //! table graph (MWB → STRUC → TTDOP/DOP, all base-14 packed).
 
 /// The 40 distinct symbols observed in `MWB` 2-char codes (`0-9 A-Z , . - _`).
@@ -72,7 +72,7 @@ mod tests {
 
 	#[test]
 	fn parses_text_id_and_code() {
-		// Exact rows from the decoded VW48 MWB section (not proprietary data).
+		// Sample rows from a decoded VW48 MWB section.
 		let text = "043439,4.\r\n043900,_5\r\n095490,23\r\n011809,B_\r\n";
 		let rows = parse_mwb(text);
 		assert_eq!(

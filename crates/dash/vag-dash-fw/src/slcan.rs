@@ -1,8 +1,8 @@
 //! The board as a CAN adapter: slcan (Lawicel) command lines in, TWAI underneath.
 //!
 //! Two images run this: the standalone `slcan` image, which is nothing else, and the
-//! `dash` image in its adapter mode (`todo/dash/14-one-bus-three-clients.md` §3, "mode
-//! 2"), which `vagcan --slcan` switches it into. Where the lines come from is the
+//! `dash` image in its adapter mode (`ARCHITECTURE.md`, "The dash" — USB
+//! cable), which `vagcan --slcan` switches it into. Where the lines come from is the
 //! image's ([`Commands`]); where the replies and bus frames go is a [`Port`] its one
 //! console writer drains. Everything in between is here, once.
 //!

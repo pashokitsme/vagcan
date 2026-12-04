@@ -4,7 +4,7 @@
 //! **columnar** — its own values against its own timestamps. That is not a
 //! storage optimisation: identifiers are polled in batches and no two channels
 //! share a clock, and a layout that implied they did has already cost this
-//! project one wrong proof (`todo/README.md`, the gear evidence).
+//! project one wrong proof (`ARCHITECTURE.md`, "The catalog schema" — enum gear evidence).
 //!
 //! Numbers and states are separate types because they behave differently
 //! between samples. A speed between two readings is interpolated; a gear

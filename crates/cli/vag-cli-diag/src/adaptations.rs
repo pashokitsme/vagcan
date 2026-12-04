@@ -1,7 +1,7 @@
 //! `vagcan adaptations <unit>`: one unit's adaptation channels and the values they hold
 //! now, read with `0x22` and nothing else.
 //!
-//! **This is a sweep, and it is guarded as one** (CLAUDE.md, Safety): a unit's
+//! **This is a sweep, and it is guarded as one** (AGENTS.md, Safety): a unit's
 //! adaptations are up to a couple of hundred identifiers read one after another — a fuzz
 //! test of its diagnostic server as much as `units --identify <unit>` is. So, the way that
 //! command is guarded:
@@ -25,7 +25,7 @@
 //! every unit, [`UNIT_PAUSE`] between units, only the units with adaptation data, and the
 //! whole run ends at the first unit that changes under its reads.
 //!
-//! What it prints is a grouped result, summary first (CLAUDE.md, Command output): one line of
+//! What it prints is a grouped result, summary first (AGENTS.md, Command output): one line of
 //! facts, a blank line, then a block per unit read — its heading, and a line per field. With
 //! `--all` the blocks are printed once the run ends, or once it is stopped, with what was read
 //! before it.
@@ -142,7 +142,7 @@ fn unsettled_help(why: &Unsettled) -> &'static str {
 	}
 }
 
-/// A path as a person reads it: under the home directory, `~/…` (CLAUDE.md, Command output).
+/// A path as a person reads it: under the home directory, `~/…` (AGENTS.md, Command output).
 fn home_short(path: &str) -> String {
 	match std::env::var_os("HOME").map(std::path::PathBuf::from) {
 		Some(home) if !home.as_os_str().is_empty() => match std::path::Path::new(path).strip_prefix(&home) {
@@ -185,7 +185,7 @@ impl Project {
 	/// This run's project, refused when its one source ([`Extracted::run_source`]) can
 	/// describe no adaptation at all — said before anything is opened. An ODIS project read
 	/// before adaptations were kept describes none, and a VCDS installation does not fill in
-	/// for it: the two are never mixed (CLAUDE.md). A VCDS installation describes them per
+	/// for it: the two are never mixed (AGENTS.md). A VCDS installation describes them per
 	/// unit, read when the unit is first seen, so a run of one is never refused here.
 	///
 	/// An ODIS project read before adaptations were kept has them read here, from its folder,
@@ -339,7 +339,7 @@ pub async fn single<L: UnitLink>(link: L, unit: UnitAddress, data: &impl Data) -
 /// read before it is printed, and the summary says where the run stopped and how many units
 /// were left. **A unit that does not answer its identification ends it too, once any unit has
 /// been read in this run**: a unit falling silent during a run of sweeps is what the guard
-/// stops on (CLAUDE.md, Safety), and it says so with a STOPPED notice. Before anything has
+/// stops on (AGENTS.md, Safety), and it says so with a STOPPED notice. Before anything has
 /// been read, such a unit is passed over with a line that says so.
 pub async fn all<L: UnitLink>(link: L, data: &impl Data, pause: Duration) -> Result<L> {
 	let (mut link, vin, (choices, unrecorded)) = candidates(link, data).await;
@@ -592,7 +592,7 @@ pub fn heading(unit: UnitAddress, identity: &UnitIdentity) -> String {
 	line
 }
 
-/// Columns a block is laid out in: readable at 80 (CLAUDE.md, Command output).
+/// Columns a block is laid out in: readable at 80 (AGENTS.md, Command output).
 const WIDTH: usize = 80;
 /// The widest value kept on its field's line; a longer one goes under the name.
 const SHORT_VALUE: usize = 24;
@@ -920,7 +920,7 @@ mod tests {
 		let said = capture.finish();
 		// The bounded list: each described DID once, nothing in between, nothing else.
 		assert_eq!(adaptation_reads(&car), [0x0600, 0x0610, 0x0620]);
-		// Summary first, then the unit's block (CLAUDE.md, Command output).
+		// Summary first, then the unit's block (AGENTS.md, Command output).
 		assert_eq!(
 			said.stdout,
 			format!(
@@ -1239,7 +1239,7 @@ mod tests {
 
 	/// A unit offered that does not answer its identification, once a unit has been read in
 	/// the run: the run ends there, with a STOPPED notice, and the units after it are not
-	/// read (CLAUDE.md, Safety: stop on the first silent unit).
+	/// read (AGENTS.md, Safety: stop on the first silent unit).
 	#[tokio::test]
 	async fn all_stops_at_a_unit_that_does_not_answer_once_one_has_been_read() {
 		let (car, data) = three_units();

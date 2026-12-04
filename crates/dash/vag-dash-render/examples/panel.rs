@@ -11,7 +11,7 @@
 //!
 //! The values are stand-ins with the right shape, not readings from the car.
 //! Every channel named here is one the catalog declares for the reference car
-//! (`todo/dash/README.md`), so the digit counts and unit strings are the ones a
+//! (`ARCHITECTURE.md`, "The dash"), so the digit counts and unit strings are the ones a
 //! real plan will have to fit.
 
 use embedded_graphics::geometry::Size;

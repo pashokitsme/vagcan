@@ -3,6 +3,7 @@ name = "vag-cli"
 version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 
 # The package follows the workspace's rule — `vag-` plus its path under
 # `crates/` — while the binary keeps the name people type and every document

@@ -29,7 +29,7 @@ pub fn next(active: u8, count: u8) -> u8 {
 }
 
 /// The page before `active`, of `count` pages, wrapping at the start — what the
-/// lever's `previous` turns to (`todo/dash/19`).
+/// lever's `previous` turns to (`ARCHITECTURE.md`, "The dash").
 ///
 /// With one page the answer is that page, with none `0`. An `active` past the
 /// end goes to the first page, as in [`next`].

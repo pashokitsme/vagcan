@@ -1,6 +1,6 @@
 //! `vagcan dev dash build` — the plan the dash firmware executes, resolved here.
 //!
-//! `todo/dash/01-plan-format.md` is the specification. The device resolves
+//! `ARCHITECTURE.md` ("The dash") and `docs/dash/dash-toml.md` are the specification. The device resolves
 //! nothing: every unit address, identifier, bit layout, scaling, unit string
 //! and label it will ever use is decided on the laptop, where the catalogs
 //! are, and written into a `static PLAN` the firmware `include!`s. This module
@@ -56,7 +56,7 @@
 //! min = 70
 //! max = 110
 //!
-//! [stalk]                          # optional: the cruise lever as buttons (`todo/dash/19`)
+//! [stalk]                          # optional: the cruise lever as buttons (`docs/dash/dash-toml.md`)
 //! read = "70C:1105"                # the one identifier carrying the rocker and the switch
 //! rocker = "…"                     # field names as the ODIS project spells them
 //! switch = "…"
@@ -108,8 +108,7 @@
 //! # Outputs
 //!
 //! `plan.json` for a person to read, `plan.rs` for the firmware, both
-//! under `~/.vagcan/dash/<VIN>/` and neither committed anywhere: they are
-//! derived from VW's data and describe one owner's car. Both name the plan by its id
+//! generated per car under `~/.vagcan/dash/<VIN>/`. Both name the plan by its id
 //! ([`plan_id`]): `plan.rs` as `PLAN_ID`, `plan.json` as `id`.
 
 use crate::report::Advice as _;
@@ -295,7 +294,7 @@ pub struct ChannelInput {
 	/// from a unit of measure would be a guess about what the owner wants to see.
 	pub hz: Option<f64>,
 	/// The channel holding what the unit asked for, where the owner paired one
-	/// (`todo/dash/18-setpoints-and-drift.md`). Written down and never guessed: the label
+	/// (`ARCHITECTURE.md`, "The dash"; `docs/dash/dash-toml.md`). Written down and never guessed: the label
 	/// files spell the two halves of a pair three different ways, and a wrong pair shows a
 	/// difference that means nothing.
 	pub setpoint: Option<Reference>,
@@ -341,7 +340,7 @@ pub struct BoundInput {
 	pub off: Option<f64>,
 }
 
-/// A channel's drift alarm (`todo/dash/18-setpoints-and-drift.md` §4): the channel more than
+/// A channel's drift alarm (`docs/dash/dash-toml.md`): the channel more than
 /// `percent` of its specified value away from it, for `hold_ms` without a break; off again at
 /// or under `off_percent`; nothing said while the specified value is under `min_setpoint`.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -362,7 +361,7 @@ pub const DEFAULT_OFF_SHARE: f64 = 0.05;
 pub const DEFAULT_HZ: f64 = 2.0;
 /// The fastest rate a channel may ask for: one read every [`MIN_PERIOD_MS`], the floor the
 /// board's guard holds every host's subscription to — 50 Hz, what `measure` reads road speed
-/// at. One cap on one bus (`todo/dash/27`, archived): the panel asks no faster than a host may,
+/// at. One cap on one bus (`ARCHITECTURE.md`, "Permanent dash invariants"): the panel asks no faster than a host may,
 /// and `watch`'s own ceiling (`config::MAX_HZ`) is the same 50. It was the planner's whole
 /// ceiling of exchanges a second (100) before, which let one channel ask for all of them.
 pub const MAX_HZ: f64 = 1000.0 / MIN_PERIOD_MS as f64;
@@ -401,7 +400,7 @@ pub struct StripInput {
 	pub volts: Reference,
 }
 
-/// `[stalk]`: the cruise lever as buttons (`todo/dash/19`). Every name is the ODIS
+/// `[stalk]`: the cruise lever as buttons (`docs/dash/dash-toml.md`). Every name is the ODIS
 /// project's own spelling; the build resolves them against the car's variant.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StalkInput {
@@ -423,7 +422,7 @@ pub struct StalkInput {
 	pub cruise_off: String,
 }
 
-/// `[stopwatch]`: the stopwatch page (`todo/dash/19`, `todo/dash/14` §6).
+/// `[stopwatch]`: the stopwatch page (`docs/dash/dash-toml.md`, `ARCHITECTURE.md` "The dash").
 #[derive(Debug, Clone, PartialEq)]
 pub struct StopwatchInput {
 	/// A `[[channel]]`.
@@ -435,7 +434,7 @@ pub struct StopwatchInput {
 }
 
 /// A `[[button]]`: a button on one of the board's free pins, wired to GND, and the one command
-/// a press of it gives (`todo/dash/19`, "Input backends"). Nothing about it is resolved
+/// a press of it gives (`ARCHITECTURE.md`, "Permanent dash invariants" — input is commands). Nothing about it is resolved
 /// against the car, so the input's and the plan's are one type. In `plan.json` its action is
 /// the word `dash.toml` gives it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -962,7 +961,7 @@ fn pins(last: &str) -> String {
 }
 
 /// What holds GPIO `pin` on this board, worded to follow "pin N" — `None` for a pin a
-/// `[[button]]` may take. The board's wiring, not any car's (`todo/dash/15-enclosure.md` §3;
+/// `[[button]]` may take. The board's wiring, not any car's (`ARCHITECTURE.md`, "The dash";
 /// [`BUTTON_PINS`] is the other half of the same table).
 fn pin_taken(pin: i64) -> Option<&'static str> {
 	Some(match pin {
@@ -1408,7 +1407,7 @@ pub struct Plan {
 }
 
 /// Where "the car stands" comes from, resolved: one fact of the plan, not of the stopwatch
-/// (`todo/dash/26`, archived). Spelled `{"kind": "speed", "channel": N}` in `plan.json`, so a
+/// (`ARCHITECTURE.md`, "Permanent dash invariants"). Spelled `{"kind": "speed", "channel": N}` in `plan.json`, so a
 /// later source is another `kind` and a file of today reads unchanged.
 ///
 /// `dash.toml` names no source of its own today: the plan takes `[stopwatch]`'s `speed`. A
@@ -1431,7 +1430,7 @@ impl Standstill {
 }
 
 /// The joins the board indexes by, resolved from what `plan.json` spells for a person
-/// (`todo/dash/27`, archived): each channel's unit as its index into the plan's units, each
+/// (`ARCHITECTURE.md`, "Permanent dash invariants"): each channel's unit as its index into the plan's units, each
 /// page's strip voltage, each chart page's history slot. [`Plan::to_device`] and [`to_rust`]
 /// both write these, so the replay and the board index the same thing.
 struct Joins {
@@ -1844,7 +1843,7 @@ enum Named {
 	/// A `[[channel]]`, by plan index.
 	Channel(u16),
 	/// A setpoint with no `[[channel]]` of its own: read with its channel, never offered as a
-	/// cell (`todo/dash/18`, owner 2026-09-27).
+	/// cell (`.planning/DECISIONS.md`, owner 2026-09-27).
 	Setpoint,
 	/// Nothing the input declares.
 	Unknown,
@@ -1890,7 +1889,7 @@ fn index_by_row(
 }
 
 /// One `[[channel]]` against what the car reported and what the project knows: the same rules
-/// for a channel the owner named and for a specified value it paired with (`todo/dash/18`).
+/// for a channel the owner named and for a specified value it paired with (`docs/dash/dash-toml.md`).
 fn resolve_channel(wanted: &ChannelInput, offered: &[poll::Channel], units: &[UnitIdentity], log: &mut Resolution) -> Result<Channel, Error> {
 	let request = wanted.reference.request();
 	if !units.iter().any(|u| u.request == request) {
@@ -2201,7 +2200,7 @@ pub fn build(input: &Input, store: &CatalogStore, extracted: &Extracted, units: 
 		};
 		if reference.request() != wanted.reference.request() {
 			// Two units are two exchanges and two moments; the difference between them would
-			// be partly the delay (`todo/dash/18` §2).
+			// be partly the delay (`ARCHITECTURE.md`, "The dash").
 			return refuse("is on another unit — a pair is read in one request, so both halves live on one");
 		}
 		// **Resolved, then compared — never compared as spellings.** `01:IDE00191` and
@@ -2277,7 +2276,7 @@ pub fn build(input: &Input, store: &CatalogStore, extracted: &Extracted, units: 
 			Some(resolve_stopwatch(wanted, speed, &channels, &mut notes, &mut advice)?)
 		}
 	};
-	// Whether the car stands is one fact of the plan (`todo/dash/26`, archived), and its one
+	// Whether the car stands is one fact of the plan (`ARCHITECTURE.md`, "Permanent dash invariants"), and its one
 	// source today is the stopwatch's speed reading 0 — a later one, a unit's own standstill
 	// state, would be a `[standstill]` table, and needs the car first.
 	let standstill = stopwatch.as_ref().map(|s| Standstill::Speed { channel: s.speed });
@@ -2522,7 +2521,7 @@ fn resolve_alarms(input: &Input, channels: &[Channel], pages: &[Page], notes: &m
 		let index = i as u16;
 		let channel = &channels[i];
 		// The first values page with it as a cell, where its cell is inverted; else its chart page,
-		// whose header is (`todo/dash/27`, archived).
+		// whose header is (`ARCHITECTURE.md`, "Permanent dash invariants").
 		let values = pages
 			.iter()
 			.position(|p| matches!(p, Page::Values { cells, .. } if cells.contains(&index)));
@@ -5467,7 +5466,7 @@ mod tests {
 	}
 
 	/// The bus lines are an estimate, the board's planner run over the plan
-	/// (`.archive/tasks/done/dash/24-bus-time-check.md`): what the estimate is, then each page's
+	/// (`ARCHITECTURE.md`, "The dash" — bus-time estimate): what the estimate is, then each page's
 	/// share of the bus. The pages not on the glass are read once a second, and their share counts.
 	#[test]
 	fn the_bus_lines_estimate_each_page_on_the_glass() {
@@ -5744,7 +5743,7 @@ mod tests {
 	}
 
 	/// A setpoint with no `[[channel]]` of its own is read with its channel and never offered as
-	/// a cell (`todo/dash/18`, owner 2026-09-27): no page or stopwatch may name it, in either
+	/// a cell (`.planning/DECISIONS.md`, owner 2026-09-27): no page or stopwatch may name it, in either
 	/// spelling.
 	#[test]
 	fn a_setpoint_without_a_channel_of_its_own_is_never_a_cell() {
@@ -6010,7 +6009,7 @@ mod tests {
 		);
 	}
 
-	/// `todo/dash/26`: whether the car stands is one fact of the plan, today the stopwatch's speed
+	/// Whether the car stands is one fact of the plan (`ARCHITECTURE.md`), today the stopwatch's speed
 	/// reading 0 — in both plans, and in `plan.json` as a kind a later source can sit beside.
 	#[test]
 	fn the_plan_takes_its_standstill_from_the_stopwatchs_speed_today() {
@@ -6047,7 +6046,7 @@ mod tests {
 	const VOLTS_PAGE: &str = "[[page]]\nkind = \"values\"\ntitle = \"Volts\"\ncells = [\"01:IDE00011\", \"01:IDE00001\"]\n";
 
 	/// Owner, 2026-10-19: the battery voltage in a strip over the pages, beside their titles. The
-	/// generator decides on which pages (`todo/dash/27`): the board reads each page's own.
+	/// generator decides on which pages (`ARCHITECTURE.md`, "Permanent dash invariants"): the board reads each page's own.
 	#[test]
 	fn the_strip_reaches_both_plans_with_the_pages_titles_and_their_volts() {
 		let built = build_with_lever(&format!("{STRIP}{SPEED_CHART}{VOLTS_PAGE}")).unwrap();
@@ -6156,7 +6155,7 @@ mod tests {
 		assert!(why.ends_with("[[page]] 1: volts must be true or false, not a string"), "{why}");
 	}
 
-	/// `todo/dash/27`: a channel shown only on a chart page may carry an alarm — it raises the
+	/// A channel shown only on a chart page may carry an alarm (`ARCHITECTURE.md`) — it raises the
 	/// chart, whose header the board inverts. A values page with it as a cell still comes first.
 	#[test]
 	fn an_alarm_on_a_chart_only_channel_raises_its_chart_and_a_values_page_comes_first() {

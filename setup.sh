@@ -2,14 +2,8 @@
 #
 # Unpack the vendored VCDS installations for local development.
 #
-# The archives under vendor/ are Ross-Tech's VCDS, unmodified, tracked with Git
-# LFS. VCDS is Ross-Tech's software, free to download from
-# https://www.ross-tech.com/vcds/ — this repository redistributes it unchanged
-# for convenience and claims no ownership of it. The label data it contains is
-# what `vagcan setup` parses; nothing here decompiles or alters the program.
-#
-# This script is for working ON vagcan. A user of the built tool does not run
-# it — they point `vagcan setup` at their own VCDS installation, or fetch one.
+# Unpacks vendor/vcds-{en,ru}.zip (Git LFS archives) for local development.
+# For normal use, `vagcan setup` reads an installation directly from disk.
 #
 set -euo pipefail
 

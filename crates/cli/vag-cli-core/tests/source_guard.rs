@@ -1,4 +1,4 @@
-//! What the CLI crates' source may not spell out by hand (CLAUDE.md, "Command output").
+//! What the CLI crates' source may not spell out by hand (AGENTS.md, "Command output").
 //!
 //! A grep over the non-test source of `vag-cli-core`, `vag-cli-diag`, `vag-cli-measure`,
 //! `vag-cli` and `vag-dash-cfg`: comments and `#[cfg(test)]` items are left out, since a
@@ -169,7 +169,7 @@ fn no_literal_glyphs() {
 	);
 }
 
-/// One source per run (CLAUDE.md, "ODIS and VCDS are independent sources"): a reader of
+/// One source per run (AGENTS.md, "ODIS and VCDS are independent sources"): a reader of
 /// label data is handed the run's one store, `vag_cli_core::source::Run`, never both. So
 /// outside the code that owns the stores — `project.rs`, `source.rs`, `extracted.rs` — and
 /// `setup`, which reads a named source into its store, nothing picks a cache by kind out of

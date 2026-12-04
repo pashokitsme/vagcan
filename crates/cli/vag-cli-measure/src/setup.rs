@@ -1927,7 +1927,7 @@ mod tests {
 
 	#[test]
 	fn no_example_in_the_interview_is_a_number_this_tool_could_not_know() {
-		// `CLAUDE.md`'s hard line: a format may be shown, a value belonging to
+		// `AGENTS.md`'s hard line: a format may be shown, a value belonging to
 		// one car may not. So no example may double as a default, and the one
 		// question whose answer only a document has must have no default at all.
 		let mut io = Scripted::new(["1395", "", "", "205/55R16"]);

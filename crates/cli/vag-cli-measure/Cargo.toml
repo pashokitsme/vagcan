@@ -3,6 +3,7 @@ name = "vag-cli-measure"
 version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 
 # The acceleration stopwatch, and the only crate here that is not diagnostics.
 # A library: `vagcan measure` is the one way in. It stands on `core` alone —

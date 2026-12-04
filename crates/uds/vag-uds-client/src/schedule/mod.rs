@@ -1,6 +1,6 @@
 //! The bus scheduler's pure core: who is asked what, when, and who hears the answer.
 //!
-//! Design: `todo/dash/14-one-bus-three-clients.md` §2, "subscriptions, not a priority
+//! Design: `ARCHITECTURE.md` ("The dash" — "subscriptions, not a priority
 //! queue" (owner, 2026-09-14). One [`Planner`] is the only thing that decides what goes
 //! on the bus — on the board under embassy, and on the laptop under tokio for `watch`,
 //! `measure` and the one-shot commands. It has **no clock, no bus and no runtime**:
@@ -74,7 +74,7 @@
 //!   out and hands over the final answer. A `78` that reaches the planner is taken as a
 //!   refusal. The one exception: a unit heard from — a `78`, or late answers to earlier
 //!   requests — whose answer did not come within the exchange's deadline is handed over as
-//!   [`Answer::Busy`] (the board's shell, `todo/dash/20`).
+//!   [`Answer::Busy`] (the board's fault-count shell, `ARCHITECTURE.md`).
 //! - **`now_ms` is monotonic**, and in `answered` it is the moment the answer arrived:
 //!   every [`Delivery`] is stamped with it, and `measure` times runs from it.
 //! - Rates come from the caller (the plan's `hz`); the planner derives none.
@@ -249,7 +249,7 @@ pub enum Answer {
 	/// The unit was heard on its answer id during the exchange but did not answer this request
 	/// in time: it asked for more time (`7F xx 78`, `asked_for_time`) and the wait's end came
 	/// first — the transport's pending deadline, or an exchange's own, as the board's fault count
-	/// ends its exchanges 2 s from their start (`todo/dash/20`) — or it only sent late answers to
+	/// ends its exchanges 2 s from their start (`ARCHITECTURE.md`, "The dash") — or it only sent late answers to
 	/// earlier requests (`asked_for_time` false). The board's shell hands it over for every
 	/// exchange, raw or read, when anything was heard and no answer came (`Ended::Busy` in
 	/// `vag-dash-fw`'s `exchange`); the laptop's never does.
@@ -278,7 +278,7 @@ const READ_DTC_INFORMATION: u8 = 0x19;
 const TESTER_PRESENT: u8 = 0x3E;
 
 /// Whether `response` answers `request` — the one rule for every shell, the board's and the
-/// laptop's (review of `todo/dash/20`, 2026-09-27: they had one each).
+/// laptop's (on-board fault-count review, 2026-09-27: they had one each).
 ///
 /// A link can hand over an answer that arrived after its own request stopped waiting for it;
 /// taken for the next request it would put one identifier's bytes under another's name, or a

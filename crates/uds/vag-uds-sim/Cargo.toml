@@ -3,6 +3,7 @@ name = "vag-uds-sim"
 version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 
 # A virtual car on a pseudo-terminal: the far side of the slcan cable. `vagcan dev sim`
 # serves one, and the e2e goldens (`just e2e`) run the real `vagcan` against it. Host only:

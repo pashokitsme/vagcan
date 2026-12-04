@@ -1288,7 +1288,7 @@ fn a_cable_timing_subscription_takes_the_channel_from_the_radio_and_never_the_ot
 /// The board's own stopwatch holds the timing channel while a run is armed or running: the
 /// panel subscribes its speed as `Class::Timing` in the planner every session shares. A radio
 /// host asking then is refused, and the refusal must not send a person looking for another
-/// client when the board itself holds it (`todo/dash/19`, on the car, step 4). The planner does
+/// client when the board itself holds it (`.planning/HARDWARE-CHECKPOINTS.md`, stopwatch & lever). The planner does
 /// not say whose a subscription is, so the text names both.
 #[test]
 fn a_radio_host_refused_while_the_boards_own_stopwatch_times_is_told_it_may_be_the_board() {

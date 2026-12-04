@@ -250,7 +250,7 @@ CREATE TABLE IF NOT EXISTS reading (
     -- Stored, not assumed, and not derivable from anything else in the row.
     -- UDS payloads are big-endian by convention and the reference car's own
     -- proven row is not: DID 0x380A is `u16` little-endian
-    -- (`.archive/research/labels/rod-labels.md:433`, established byte by byte against a
+    -- (`research/.archive/labels/rod-labels.md:433`, established byte by byte against a
     -- log), and the ODIS file agrees. A reader that assumed big-endian would
     -- report 690 /min as 45570 — so a cache that dropped this column would
     -- throw away the parser's correctness at the storage layer.
@@ -2696,7 +2696,7 @@ mod tests {
 	use vag_data_labels::load_label_files;
 
 	/// Same synthetic 80-byte `.clb` fixture used in `vag_data_labels::clb`'s tests
-	/// (TEA-CBC-encrypted with `KEY_CLB`, `w7 = 7`) — no proprietary data.
+	/// (TEA-CBC-encrypted with `KEY_CLB`, `w7 = 7`).
 	const FIXTURE_HEX: &str = "002738e02cf98f11742ee0b6f41102c2e55c4890aa526e2753a9263c7947f8b656f3467dc8f892f6c03a000a00202d7dc10402a81d837c41c4b66f69b6b50479e421595f5f5c20f4d6edd2d07b99000a";
 
 	fn hex_decode(s: &str) -> Vec<u8> {
@@ -3031,7 +3031,7 @@ mod tests {
 	fn byte_order_survives_the_cache_because_the_proven_row_disagrees_with_the_convention() {
 		// UDS payloads are big-endian by convention and the reference car's own
 		// proven row is not: DID 0x380A is `u16` little-endian
-		// (`.archive/research/labels/rod-labels.md:433`, established byte by byte against
+		// (`research/.archive/labels/rod-labels.md:433`, established byte by byte against
 		// a log), and the ODIS file agrees. A cache that dropped this column
 		// would throw the parser's correctness away at the storage layer, and a
 		// reader would report 690 /min as 45570.

@@ -1,5 +1,5 @@
 //! The stopwatch page's machine: arm at a standstill, start at the launch, stamp
-//! the marks (`todo/dash/19`, `todo/dash/14` §6).
+//! the marks (`ARCHITECTURE.md`, "The dash").
 //!
 //! The board's small brother of `vag-cli-measure`'s `Session`
 //! (`crates/cli/vag-cli-measure/src/session.rs`), and ported from it rather
@@ -1014,7 +1014,7 @@ mod tests {
 	#[test]
 	fn after_a_turn_of_the_mode_it_arms_only_on_a_standstill_seen_since() {
 		// The board's fault count may hold the bus for up to 2 s with an exchange that was out as
-		// the stopwatch opened (`todo/dash/20`). The firmware's argument that no run is armed
+		// the stopwatch opened (`ARCHITECTURE.md`, "The dash"). The firmware's argument that no run is armed
 		// while one is out rests on this: the turn resets the stopwatch, and a standstill from
 		// before it counts for nothing, however long the gap after it.
 		let mut watch = Stopwatch::new(&MARKS, FACTOR);

@@ -383,7 +383,7 @@ impl Drop for OnceReads {
 }
 
 /// How often the leading speed is read: every 20 ms, 50 Hz — the owner's rate for
-/// a run (`todo/dash/14-one-bus-three-clients.md` §2), and above the ≈20 Hz the
+/// a run (`ARCHITECTURE.md`, "The dash" — bus scheduler), and above the ≈20 Hz the
 /// cycle-by-cycle loop achieved with the speed inside the leading batch.
 const SPEED_PERIOD: Duration = Duration::from_millis(20);
 
@@ -581,7 +581,7 @@ fn sample_set(plan: &Plan, records: &Records, at: Seconds) -> session::SampleSet
 			// This arm means to keep one per batch, but the live loop hands over one
 			// arrival per call, so `cross_check_taken` never holds across arrivals
 			// and every unit's copy is interleaved in that track —
-			// `todo/measure/02-cross-check-tracks.md`.
+			// `.planning/BACKLOG.md` (`measure/02`, cross-check speed tracks).
 			"cross-check speed" if cross_check_taken => {}
 			// One track for every cross-check, in km/h ([`CROSS_CHECK_UNIT`]): a
 			// row in m/s is converted as the leading speed is, and a row in a unit

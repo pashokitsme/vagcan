@@ -10,7 +10,7 @@
 //!   other unit in the gateway's installation list.
 //!
 //! Both rules are established from captures of the reference car
-//! (`.archive/research/car/other-ecus.md` §1): eight units were observed answering, each on
+//! (`research/.archive/car/other-ecus.md` §1): eight units were observed answering, each on
 //! the id its rule predicts.
 //!
 //! The short numbers people use for units (`01` engine, `17` instruments) are VW's
@@ -25,7 +25,7 @@
 //!
 //! **Two halves, one of them on the board.** The rule ([`UnitAddress::from_request`])
 //! is pure and builds `no_std`: the board addresses the units the gateway lists by it
-//! (`todo/dash/20`). The short-number table — [`install`], the built-in fallback,
+//! (`ARCHITECTURE.md`, "The dash" — on-board fault count). The short-number table — [`install`], the built-in fallback,
 //! [`parse`] — holds a process-wide lock, and is the host's alone (`std`).
 
 #[cfg(feature = "std")]
@@ -172,14 +172,14 @@ pub fn install(pairings: impl IntoIterator<Item = UnitNumber>) {
 ///
 /// Nothing else is built in. The pairings once beside these — `09`, `16` and `17` on `0x70E`,
 /// `0x70C` and `0x714` — were measured on one car, which makes them that car's data, not the
-/// protocol's (CLAUDE.md, "No car-specific data in the code"; owner, 2026-10-22).
+/// protocol's (AGENTS.md, "No car-specific data in the code"; owner, 2026-10-22).
 ///
 /// Everything else comes from data at run time. **Which CAN id a number is
 /// answered on is in no data file this project has found** — the label files
 /// carries the numbers and the names and no CAN id anywhere, and the two
 /// numberings are genuinely unrelated (VCDS's `17` answers on `0x714`, whose
 /// own UDS address is `0x14`; VCDS's `19` answers on `0x710`, address `0x10` —
-/// `.archive/research/car/other-ecus.md` §3). So the id half is established by
+/// `research/.archive/car/other-ecus.md` §3). So the id half is established by
 /// reading the car through the label files (`vagcan units --identify`, which
 /// asks each id for its part number and asks the label files whose part number that
 /// is, and records the answer in the car's `units.json`).

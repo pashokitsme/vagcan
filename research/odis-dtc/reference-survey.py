@@ -2,13 +2,13 @@
 """Write reference-survey.jsonl: the reference car's fifteen confirmed faults in
 the shape `vagcan dev survey` recorded, for `vagcan faults --from`.
 
-2026-09-28: both commands were removed (`.archive/tasks/done/label-lookup/03`). The script and
+2026-09-28: both commands were removed (PR #18, `feat/units-without-survey`, retired to git history). The script and
 its output stay as the record of the offline proof in README.md §7; nothing in
 the tool reads the file any more.
 
 Every value is transcribed from the archive, not read off a car:
-`.archive/research/labels/fault-naming-hop.md` §12.1 (the codes and each
-unit's F19E) and `.archive/research/car/other-ecus.md` §2 (the F1A2 of the
+`research/.archive/labels/fault-naming-hop.md` §12.1 (the codes and each
+unit's F19E) and `research/.archive/car/other-ecus.md` §2 (the F1A2 of the
 three units VCDS was seen to identify). Units whose F1A2 the archive does not
 record carry none, which is the shape a survey has when the identifier was
 not answered. The recorded survey those figures came from,

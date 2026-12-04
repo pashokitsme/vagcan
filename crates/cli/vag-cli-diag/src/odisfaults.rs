@@ -22,7 +22,7 @@
 //!
 //! **ODIS alone.** This is an ODIS run's whole fault naming: a unit the project has no
 //! fault table for, or a code a table lacks, is shown as its number. The VCDS chain
-//! ([`crate::faultnames`]) is a VCDS run's, and never stands in (CLAUDE.md, "ODIS and VCDS
+//! ([`crate::faultnames`]) is a VCDS run's, and never stands in (AGENTS.md, "ODIS and VCDS
 //! are independent sources").
 
 use std::collections::BTreeMap;

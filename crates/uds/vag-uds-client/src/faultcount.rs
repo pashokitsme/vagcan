@@ -1,4 +1,4 @@
-//! Counting the codes a car has stored — the board's fault badge (`todo/dash/20`).
+//! Counting the codes a car has stored — the board's fault badge (`ARCHITECTURE.md`, "The dash").
 //!
 //! What `vagcan faults` reads, without the words: the gateway's installation list
 //! ([`gateway::INSTALLATION_LIST`]), the three units it cannot list, in the one order
@@ -68,7 +68,7 @@ pub const STORED_MASK: u8 = dtc::CONFIRMED;
 /// lists fifteen to twenty (the reference car: fifteen, eighteen with the three the list never
 /// holds). A list that makes the walk longer than this is not a car's but the block's — a
 /// gateway answering garbage, or a bitmap with every bit set, which is 150 addressable ids —
-/// and asking every id of it is a sweep of the block with nobody watching, which `CLAUDE.md`
+/// and asking every id of it is a sweep of the block with nobody watching, which `AGENTS.md`
 /// guards as it guards any sweep. Refused whole: [`Outcome::TooMany`], the board's badge a `?`.
 pub const MAX_UNITS: usize = crate::guard::MAX_UNITS;
 
@@ -264,7 +264,7 @@ impl FaultCount {
 	/// after them in ascending order, and an answer id is always above its request id
 	/// (`+8`, `+0x6A`), so a unit is met before the id it answers on: the first of a
 	/// clashing pair is the one kept. The laptop's `faults` asks every listed id as it
-	/// stands (`todo/dash/20`).
+	/// stands (`ARCHITECTURE.md`, "The dash" — on-board fault count).
 	fn walk(listed: &[u16], past_block: u32) -> State {
 		let mut tally = Tally {
 			past_block,

@@ -18,7 +18,7 @@
 //!   another sub-function's, or a refusal naming another service
 //!   ([`vag_uds_client::schedule::answers`], the laptop's rule too) — is a late answer to an
 //!   earlier exchange its consumer stopped waiting for, arriving inside this one: dropped, and
-//!   the wait goes on within the time it had (review of `todo/dash/20`, 2026-09-27). Taken as
+//!   the wait goes on within the time it had (on-board fault-count review, 2026-09-27; `.planning/DECISIONS.md`). Taken as
 //!   this exchange's answer, the fault count's late `59 02 …` became the next part-number read's
 //!   answer, a part number that did not parse. A late answer to a request that asked an
 //!   identifier this one asks — an identical request, or a single read of one of a batch's —

@@ -191,12 +191,9 @@ mod tests {
 		assert_eq!(summary(&two), "2 records · 1 with an IDE or MAS id");
 	}
 
-	/// The research's four cribs, against the owner's VCDS install when it is
-	/// here — skipped otherwise, like the proven-row tests: the table is
-	/// Ross-Tech's and is not in the checkout, and neither are the cribs' words.
-	/// What is pinned is that the whole table reads, and that each crib reads
-	/// under its own id as a name with the tail it has. Needs the text table's
-	/// key in this machine's project, which `vagcan setup` records.
+	/// Integration check against a local VCDS install when present (skipped
+	/// otherwise): verifies that the whole `TTTEXT.ROD` table parses and that
+	/// four known record IDs decode with their expected name and tail shape.
 	#[test]
 	fn the_cribs_read_from_the_installed_table() {
 		let Some(home) = std::env::var_os("HOME") else { return };

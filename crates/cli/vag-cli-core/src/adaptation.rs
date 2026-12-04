@@ -5,7 +5,7 @@
 //! project's adaptation read (`DiagnServi_ReadDataByIdentCalibData`, cached in
 //! `adaptation_channel`), then a VCDS installation's `RA.rod [ADP]` rows (`registry_row`,
 //! `research/vcds-registry/README.md` §9.1). A run reads one of the two, never both mixed
-//! (CLAUDE.md, "ODIS and VCDS are independent sources"):
+//! (AGENTS.md, "ODIS and VCDS are independent sources"):
 //! [`crate::extracted::Extracted::adaptations`] picks it; this module is the row and its
 //! rendering.
 //!

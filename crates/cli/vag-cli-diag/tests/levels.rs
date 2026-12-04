@@ -522,9 +522,13 @@ async fn every_car_command_keeps_data_on_stdout_and_the_rest_on_stderr_at_every_
 		both[0].stdout
 	);
 	assert!(!both[0].stdout.contains("Pressure"), "VCDS's row read on an ODIS run: {}", both[0].stdout);
-	// A unit whose fault list did not come back is said at level 0, and not counted as
-	// read: 70E is on the gateway's list and never answers (review of PR #38).
-	assert!(faults[0].stderr.contains("warning: 70E fault list not read: "), "{:?}", faults[0].stderr);
+	// Gateway-listed units that never answer are collapsed into one summary note at level 0
+	// and not counted as read: 70E is on the gateway's list and never answers (commit e5715b14).
+	assert!(
+		faults[0].stderr.contains("note: no answer from 70E, listed by the gateway"),
+		"{:?}",
+		faults[0].stderr
+	);
 	// The caveat that used to head the listing is a -v note now.
 	assert!(!faults[0].stderr.contains("not a diagnosis"), "{:?}", faults[0].stderr);
 	assert!(faults[1].stderr.contains("not a diagnosis"), "{:?}", faults[1].stderr);

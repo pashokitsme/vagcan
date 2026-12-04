@@ -1,13 +1,13 @@
 //! The plan: everything the device knows about the car, resolved on the laptop.
 //!
-//! `todo/dash/01-plan-format.md` decides the shape and this module is that
+//! `ARCHITECTURE.md` ("The dash") decides the shape and this module is that
 //! shape, in the form the firmware can hold — `&'static` everything, no
 //! allocation, no lookup. The generator (`vag_cli_core::dash`) writes a
 //! `static PLAN: Plan = Plan { … }` from the catalogs, the firmware
 //! `include!`s it, and at run time does exactly one thing per channel: send
 //! `0x22`, take the bits, multiply, draw. Nothing here resolves anything.
 //!
-//! **The board indexes; it never searches** (`todo/dash/27`, archived). Every join the board
+//! **The board indexes; it never searches** (`ARCHITECTURE.md`, "Permanent dash invariants"). Every join the board
 //! needs is resolved by the generator and written as an index: a page points at its channels by
 //! index into [`Plan::channels`], a channel at its unit by index into [`Plan::units`], a page
 //! names the channel its strip's voltage is read from ([`Page::volts`]), and a chart page the
@@ -50,7 +50,7 @@ pub struct Plan {
 	/// rule — its page is the first values page that shows the channel, else its chart page, and
 	/// its off values are on the inside of its bounds; no count caps them.
 	pub alarms: &'static [Alarm],
-	/// The cruise lever as buttons (`todo/dash/19`), where the owner's `[stalk]` names one.
+	/// The cruise lever as buttons (`docs/dash/dash-toml.md`), where the owner's `[stalk]` names one.
 	pub stalk: Option<StalkPlan>,
 	/// The stopwatch page, where the owner's `[stopwatch]` names a speed channel.
 	pub stopwatch: Option<StopwatchPlan>,
@@ -64,7 +64,7 @@ pub struct Plan {
 }
 
 /// Where "the car stands" comes from: one fact of the plan, decided once per frame
-/// ([`Plan::stands`]), not a feature of the stopwatch (`todo/dash/26`, archived).
+/// ([`Plan::stands`]), not a feature of the stopwatch (`ARCHITECTURE.md`, "Permanent dash invariants").
 ///
 /// One kind today. A later one — a unit's own standstill verdict, an enumerated state such as
 /// the parking aid's — is another variant, and needs the car first: whether it answers, and how
@@ -184,7 +184,7 @@ pub struct StopwatchPlan {
 	pub marks: &'static [u16],
 }
 
-/// How often the lever is read with the gate open: a 50 ms button (`todo/dash/19`).
+/// How often the lever is read with the gate open: a 50 ms button (`ARCHITECTURE.md`, "The dash").
 pub const LEVER_OPEN_PERIOD_MS: u32 = 50;
 /// With the gate closed: often enough to see it open.
 pub const LEVER_CLOSED_PERIOD_MS: u32 = 500;
@@ -333,7 +333,7 @@ pub struct Channel {
 	pub hz: f32,
 	/// The channel holding what the unit asked for, by its index into
 	/// [`Plan::channels`] — `None` where the plan pairs this one with nothing
-	/// (`todo/dash/18-setpoints-and-drift.md`).
+	/// (`docs/dash/dash-toml.md`).
 	///
 	/// Both are on the same unit and due together, so the planner asks for them in one `22`
 	/// and the difference is between two numbers from the same moment.
@@ -369,7 +369,7 @@ fn round(x: f32) -> f32 {
 }
 
 /// The slowest a channel on no visible page is read: once a second, or its own
-/// rate if that is slower (owner, 2026-09-14, `todo/dash/14` §2).
+/// rate if that is slower (owner, 2026-09-14; `.planning/DECISIONS.md`).
 pub const HIDDEN_PERIOD_MS: u32 = 1000;
 
 /// How the panel wants one channel read right now.
@@ -680,7 +680,7 @@ impl Plan {
 		self.rates_in(shown, listed, Mode::default())
 	}
 
-	/// [`Plan::rates`] with the lever and the stopwatch in it (`todo/dash/19`).
+	/// [`Plan::rates`] with the lever and the stopwatch in it (`ARCHITECTURE.md`, "The dash").
 	///
 	/// - The rocker's channel is read at [`LEVER_OPEN_PERIOD_MS`] with the gate open,
 	///   [`LEVER_CLOSED_PERIOD_MS`] with it closed, [`LEVER_STOPWATCH_PERIOD_MS`] while the
@@ -768,7 +768,7 @@ impl Plan {
 
 	/// How often the channels in `set` need the channel at `index` read, `None` where they do
 	/// not need it at all. At its own rate where it is one of them, or the specified value of
-	/// one (`todo/dash/18` §2) — the cell draws the two together. Where it is only the
+	/// one (`ARCHITECTURE.md`, "The dash") — the cell draws the two together. Where it is only the
 	/// standstill's source, which a `zero_at_rest` channel in `set` cannot be shown without, no
 	/// faster than the fastest of those: a 10 Hz cell zeroed at rest is served by its source at
 	/// 10 Hz, whatever the source's own `hz`.
@@ -1087,7 +1087,7 @@ mod tests {
 		assert_eq!(SHOWN_PLAN.shown(1, None, Some(true)), None, "no answer is not a zero");
 	}
 
-	/// `todo/dash/26`: one fact of the plan, from its source, decided once per frame — today the
+	/// Standstill is one fact of the plan (`ARCHITECTURE.md`), decided once per frame — today the
 	/// stopwatch's speed reading exactly 0, the test the stopwatch arms on.
 	#[test]
 	fn the_car_stands_while_the_standstill_source_reads_exactly_0() {
@@ -1235,7 +1235,7 @@ mod tests {
 		assert_eq!(all, [boost, load], "slots are dense and in plan order");
 	}
 
-	/// `todo/dash/27`: the generator writes every join as an index, and the image refuses to
+	/// The generator writes every join as an index (`ARCHITECTURE.md`), and the image refuses to
 	/// build on one that points past its table.
 	#[test]
 	fn the_joins_hold_only_where_every_index_names_something_and_the_slots_are_dense() {
@@ -1331,7 +1331,7 @@ mod tests {
 	}
 
 	/// `21` (busyRepeatRequest, ISO 14229-1) says nothing of what the unit is, only that it
-	/// is busy — searching its fault memory for the board's own count, say (`todo/dash/20`).
+	/// is busy — searching its fault memory for the board's own count, say (`ARCHITECTURE.md`, "The dash").
 	/// Asked again after the backoff's cap; a busy unit is never the wrong part for the boot.
 	#[test]
 	fn a_busy_unit_is_asked_its_part_number_again_not_declared_a_mismatch() {

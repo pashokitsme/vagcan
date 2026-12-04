@@ -1,4 +1,4 @@
-//! **The one-source guard, end to end** (CLAUDE.md, "ODIS and VCDS are independent sources").
+//! **The one-source guard, end to end** (AGENTS.md, "ODIS and VCDS are independent sources").
 //!
 //! A home holding both sources, each marking every name, id and wording with its own word, and
 //! the readers a car command goes through — `extracted::current`, the fault namers, the VCDS

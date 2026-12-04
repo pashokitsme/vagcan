@@ -49,8 +49,8 @@ jobs:
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
-      - name: system deps for btleplug (BlueZ over D-Bus)
-        run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev pkg-config
+      - name: system deps for btleplug (BlueZ over D-Bus) and serialport (libudev)
+        run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev libudev-dev pkg-config
       # --all-targets is correct HERE: clippy should lint tests, benches and
       # examples too. It is only wrong for the dead-code job below.
       - uses: extractions/setup-just@v2
@@ -71,8 +71,8 @@ jobs:
           # longer builds for wasm fails this job instead of shipping an empty one.
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
-      - name: system deps for btleplug (BlueZ over D-Bus)
-        run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev pkg-config
+      - name: system deps for btleplug (BlueZ over D-Bus) and serialport (libudev)
+        run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev libudev-dev pkg-config
       - uses: extractions/setup-just@v2
       - name: just test (with the renderer for wasm)
         run: just test
@@ -121,9 +121,8 @@ jobs:
       - name: just no-std (vag-uds-transport, vag-uds-client, vag-uds-can, vag-dash-core)
         run: just no-std
 
-  # The board's firmware and the bench rig that stands in for its panel. Both
-  # are outside the workspace, so nothing above sees them — which is how a
-  # clippy error sat in `dash.rs` unnoticed. Each is built from its own
+  # The board's firmware is outside the workspace, so nothing above sees it —
+  # which is how a clippy error sat in `dash.rs` unnoticed. Built from its own
   # directory, as the workspace's `exclude` comment says it must be.
   firmware:
     name: firmware (vag-dash-fw)
@@ -157,7 +156,7 @@ jobs:
       # (`cantest`, `cantx`, `rxprobe`) and of `rxwatch --features ack`, the car-run build.
       - name: just fw-check
         run: just fw-check
-      # The board's RAM (CLAUDE.md, "Firmware RAM"). Builds `dash` with and without BLE
+      # The board's RAM (AGENTS.md, "Firmware RAM"). Builds `dash` with and without BLE
       # and fails when statics (.data + .bss + .noinit) pass a ceiling or the stack the
       # linker leaves (.stack, the rest of the one data-RAM region) falls under a floor.
       # The limits, what they were measured at and why, are in ram-budget.sh alone.
@@ -167,8 +166,8 @@ jobs:
       - name: just fw-ram (dash, with and without BLE)
         run: just fw-ram
 
-  bench-host:
-    name: bench host (dashsim, bleecho, bleuds, benchecu)
+  research:
+    name: research (roles-sweep, odis-dtc-dump)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -179,14 +178,16 @@ jobs:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: research/dash/host
-      # libudev-dev: `serialport`'s default `libudev` feature (USB VID/PID in
-      # its port list) builds `libudev-sys`, which finds libudev via pkg-config.
+          workspaces: |
+            research/measure/roles-sweep
+            research/odis-dtc/dump
+      # `roles-sweep` depends on `vag-cli-core` (`btleplug` → BlueZ over D-Bus,
+      # `serialport` → libudev via pkg-config).
       - name: system deps for btleplug (BlueZ over D-Bus) and serialport (libudev)
         run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev libudev-dev pkg-config
       - uses: extractions/setup-just@v2
-      - name: just host-check (fmt, clippy, tests)
-        run: just host-check
+      - name: just research-check (fmt, clippy, tests)
+        run: just research-check
 
   dead-code:
     name: dead-code
@@ -197,9 +198,9 @@ jobs:
           lfs: false
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: system deps for btleplug (BlueZ over D-Bus)
-        run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev pkg-config
-      # MANDATORY (CLAUDE.md): --workspace, NEVER --all-targets. --all-targets
+      - name: system deps for btleplug (BlueZ over D-Bus) and serialport (libudev)
+        run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev libudev-dev pkg-config
+      # MANDATORY (AGENTS.md): --workspace, NEVER --all-targets. --all-targets
       # recompiles the binary as a test harness where `main` is unreachable and
       # reports ~140 false positives ("fn main is never used"). --force-warn
       # sees through any #[allow(dead_code)]. The lints only WARN (exit 0), so we

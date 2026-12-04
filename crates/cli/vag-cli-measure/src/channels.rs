@@ -26,8 +26,8 @@
 //! engine's variant: a variant that declares its OBD-II rows says what the
 //! engine answers and outranks the standard's prediction — the reference
 //! engine answered 38 `F4xx` values in its parked survey besides the four
-//! support bitmaps (`research/dumps/survey-parked.jsonl`, kept out of git, on
-//! the owner's machine), its variant declares every one of them and no `F410`,
+//! support bitmaps (from a local parked survey), its variant declares every
+//! one of them and no `F410`,
 //! which a prediction would have polled for nothing. A variant of one unrelated
 //! row — the reference project has such stubs, a key counter and nothing else —
 //! declares nothing of the kind, and the prediction stands in. The basis is

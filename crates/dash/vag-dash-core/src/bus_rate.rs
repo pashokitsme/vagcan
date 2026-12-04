@@ -1,6 +1,6 @@
 //! How many exchanges the board's bus makes, counted where they happen: the number the build's
 //! bus-time estimate (`vag-cli-core`'s `dash/bus_time.rs`) takes as a constant, measured on the
-//! car instead (`.archive/tasks/done/dash/24-bus-time-check.md`).
+//! car instead (`ARCHITECTURE.md`, "The dash" — bus-time estimate).
 //!
 //! The panel's bus task tells [`BusRate`] of every exchange that ends — its unit, when it went
 //! out, when it ended, whether the unit answered — and closes a window every [`WINDOW_MS`]. A

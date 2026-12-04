@@ -9,7 +9,7 @@
 //! that cannot be dismissed is one the driver learns to ignore, and then it may as well not
 //! exist.
 //!
-//! Three mechanisms, all of them required (`todo/dash/04-alarms.md`):
+//! Three mechanisms, all of them required (`ARCHITECTURE.md`, "Permanent dash invariants"):
 //!
 //! 1. **An "off" value apart from the bound.** It fires at the bound and goes off only once the
 //!    value is back past its off value, further inside. A single threshold with a value hovering
@@ -131,7 +131,7 @@ pub enum Rule {
 	/// both. With both, `min.off < max.off`: there is a value that is off for both.
 	Bounds { max: Option<Bound>, min: Option<Bound> },
 	/// The reading too far from what its control unit asked for
-	/// (`todo/dash/18-setpoints-and-drift.md` §4).
+	/// (`docs/dash/dash-toml.md`, "Alarms").
 	Drift {
 		/// The channel holding the specified value: the plan pairs them, so the rule reads both
 		/// halves through the same lookup the rest does.
@@ -260,7 +260,7 @@ enum Episode {
 	/// Nothing wrong, armed.
 	Clear,
 	/// Out of bounds, but not yet for as long as the rule asks. Nothing is on the screen
-	/// (`todo/dash/18` §4: a turbo lags its setpoint on every throttle stab).
+	/// (a turbo lags its setpoint on every throttle stab; `docs/dash/dash-toml.md`).
 	Rising { since_ms: u64 },
 	/// Out of bounds now. The blink counts from `blink_from_ms`: when it fired, fired again
 	/// out of the hold, or its page took the glass.

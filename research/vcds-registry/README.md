@@ -9,19 +9,19 @@ This overturns the standing conclusion that "scaling is live-only" and that "the
 holds no read identifier". Both rested on two mistakes, now corrected:
 
 1. The `MWB` row's leading number was read as a **text-id** (a name pointer). It is a
-   **row number** into `RM.rod`. `.archive/research/labels/label-linkage.md` §3's counting
+   **row number** into `RM.rod`. `research/.archive/labels/label-linkage.md` §3's counting
    argument ("the per-ECU code has no per-ECU degree of freedom") fails at its premise: the
    per-ECU freedom is *which row the unit selects*.
 2. `TTTEXT`'s per-record cipher key was thought unknown. It is `srand(record id)` — the same
    generator (`glyphs.rs::TableAlphabet::for_key`) we reversed for `RD.rod` in
-   `.archive/research/labels/fault-naming-hop.md` §11. It was simply never tried on the name table.
+   `research/.archive/labels/fault-naming-hop.md` §11. It was simply never tried on the name table.
 
 Found by cross-checking a VW ODIS project (which declares the whole chain per variant) against
 the VCDS files as a large known-plaintext crib, 2026-09-27/28. **ODIS was the oracle only** —
 none of its data is needed at run time or shipped. In vagcan: the exact `TTTEXT` read
 (2026-09-28, `label-lookup/02` phase 1); the registry, as `setup`'s step 5 (2026-09-28, §7).
 
-Companion to `.archive/research/labels/` (read `label-linkage.md`, `tttext-codec.md`,
+Companion to `research/.archive/labels/` (read `label-linkage.md`, `tttext-codec.md`,
 `fault-naming-hop.md` first). This file is the forward-looking record; the archive keeps the
 reasoning those files were right and wrong about, each now cross-referenced here.
 
@@ -112,7 +112,7 @@ research/vcds-registry/
     ivcache.json            recovered IV keys for the files opened here
 ```
 
-Inputs the scripts read (not in the repo, per CLAUDE.md's data rule):
+Local inputs read by the scripts:
 - `~/vcds-en/UDS_EV/` — the VCDS 26.3 English install (`.rod` corpus, `RM.rod`, `TTTEXT.ROD`, …).
 - `~/.vagcan/data/SK37X/cache.sqlite` — the ODIS project, the oracle (`reading` table).
 - `~/.vagcan/data/SK37X/measurements/*.json` — the car-proven rows, the ground truth.
@@ -148,7 +148,7 @@ shifted section will search for hours (§6).
 ## 6. Not done, and the limits
 
 - **Shifted-IV files: ~41% of the corpus (63/542 matched variants here).** The IV mask is a
-  runtime global inside VCDS, not derivable offline (`.archive/research/labels/tttext2.md`
+  runtime global inside VCDS, not derivable offline (`research/.archive/labels/tttext2.md`
   §3.3a); opening one is hours of brute force per file. None of the reference car's 15 units is
   shifted. The 63 blocked variants of this project (`scratch/out/plan.json`, `reachable: false`)
   are mostly newer blocks: the ESC `Brake1ESCMQB37CLASS` (6) and late MK100 `IPB`/`OMG`, the EPS
@@ -162,8 +162,8 @@ shifted section will search for hours (§6).
 - **BCM (`EV_BCMMQB`) has no file in any of the three installs of §6a** — a missing file, not
   encryption. `ReDir.rod` sends its variant to another file: §6b (2026-10-20).
 - **Undecoded:** `f2` types 1/5/6/12, fields `f11`/`f12`, ~620 RM rows with an empty DID; the
-  first row of a TEA `MWB` (block 0 not repaired); 3 unresolved `INC` first rows; how VCDS
-  assembles the `ECM00*`/`GV_` engine lists.
+  first row of a TEA `MWB` (block 0 not repaired); 3 unresolved `INC` first rows. How VCDS
+  assembles the `ECM00*`/`GV_` engine lists: §6c (2026-10-25) — it does not, specially.
 - **`TTDOP` enum levels checked against the 25.12 table**, not re-cracked for 26.3.
 - **`TTTEXT2.ROD` no longer matters for the DID** (it comes from RM); still unopened.
 - **Budget spent:** ~111 CPU-min, incl. ~1,191 CPU-s wasted before the driver learned to skip
@@ -276,9 +276,87 @@ project moved nine units to their `_SK37` names (eight through `ReDir`), with id
 the gateway (`EV_GatewNF_SK37 → EV_GatewNF_VW37.rod`: 1,129 rows, the 1,123 of `EV_GatewNF_SK26`
 plus 6), and needed 5 more section keys (one search each on first run).
 
+### 6c. How VCDS assembles a unit's lists — engines and `GV_` included (2026-10-25)
+
+Observed in VCDS 26.3 ARM64 (ImageBase `0x140000000`) and checked against the decoded EN 25.12
+installation (10,108 `EV_`/`GV_` files, the 4,356 stores their `[INC]` names, `ReDir.rod`,
+`RM.rod`). Classic files only: a file whose `[CMP]` number has 8 digits is out of scope.
+**Observed** means verified in the code; **inferred** says so.
+
+**`GV_` has no special case.** The build holds no `GV_` string. A `GV_` file is opened as a
+`ReDir.rod` target (24 of 138 in EN 25.12, 15 of 127 in EN 26.3), or when the unit's `F19E` is
+itself a `GV_` name; inside it is an ordinary unit file with an `[INC]`. So "the engine-list
+assembly" is the assembly every unit gets (observed; that an engine reports a `GV_` `F19E` is
+inferred — no car has shown it).
+
+**1. Inputs** (`LoadASAMData`, `0x140025b48`): the unit's `F19E` (`obj+0xa46ec6`) and `F1A2`
+(`obj+0xa46f06`); the chassis from VIN characters 7–8 through `FUN_14002a200` (inferred to be
+`chassis.clb`), or from the first two characters of a part number without a VIN. When
+`XPAChassis` is set, a chassis containing `38`, `VN3S`, `VN47` or `VN54` and not ending in `P`
+gets a `P` appended. The version tag is `%c%02d`: `F1A2`'s first character, then its next two as
+a number (`001007` → `_001`).
+
+**2. Which file is the unit's** — a ladder, first file that opens wins (observed):
+
+- Pass 1, the exact version: file `<F19E>_<v>_<chassis>`, ReDir source `<F19E>_<v>_<chassis>`,
+  file `<F19E>_<v>`, ReDir source `<F19E>_<v>`. A chassis containing `VW32` or `VW36` then tries
+  the same two names with the other one of that pair.
+- Pass 0, older versions: the same steps with the version counted down — files to `_<c>00`, ReDir
+  sources to `_<c>01` — then with no version. The first character never changes: `_190` falls to
+  `_100`, never to `_0xx`.
+- Last, the same ladder with a second chassis value (`obj+0x148d93`; where it is set is unknown).
+- Nothing opened: the unit has no label data (`obj+0xa46ec5 = 1`).
+
+**3. ReDir** (`0x140032990`): binary search over the upper-cased source column (0xA0-byte
+entries, the target XOR-obfuscated); the target is opened with no version inserted and **no
+second ReDir lookup** — chains are not followed. `EMPTY` gets no handling on this path: it fails
+to open and the ladder goes on (observed; the string is used elsewhere).
+
+**4. Opening a file** (`0x1400278c0`): `[CMP]` reads `key,19B0,<stem>,19`; its second field,
+read `%04X`, must be below `0x1A31`. A file opened by the unit's own name must carry the `F19E`
+in its `[CMP]` name (case-insensitive substring); a ReDir target or a store is checked by stem
+only. A file that fails a check does not open, and the ladder goes on.
+
+**5. Sections, in this order** (`0x1400270b0`): the file's `[DTC]`; the global tables once;
+its `[FFMUX]`; its `[INC]`; then for every `[INC]` row in file order the store
+`UDS_EV\<row>.ROD` — its FFMUX, DTC, MWB, SOT, ADP, GES, SLV and XPL, whatever its name's last
+letter (a missing store is logged and skipped; `[INC]` names never go through ReDir); then the
+file's own MWB, SOT, ADP, GES, SLV and XPL; `SRI` at address `0x17` only.
+
+**6. Merging** (`0x14002c260`): plain concatenation, no de-duplication. DTC and FFMUX: the
+file first, then the stores; MWB, SOT, ADP, GES, SLV, XPL: the stores in `[INC]` order, then the
+file. Caps per list (DTC 23000, MWB 4100, SOT 675, ADP 4475, GES 575, SLV 1, IDN 8, INC 32, FFMUX
+5015, XPL 515): a full list logs `file:section` and stops.
+
+**7. Rows:** `%06d` (`%08d` for DTC only) is a 1-based row of the registry; a row outside it is
+logged once and kept uninitialised. A registry key of 999998 or 999997 takes the row out of the
+list (MWB, SOT, ADP); 999999 is a placeholder (DTC, FFMUX, XPL). EN 25.12's `RM.rod` (278,012
+rows) has none of those keys.
+
+**Checked against the installation:**
+
+- Classic files: one source per section kind, never two stores of a kind nor a store beside the
+  file's own section; every store holds exactly the section its letter names (3,639 of 3,639
+  with an open section; the 337 empty ones are shifted); no `[INC]` row names a missing store or
+  a `GV_` file. Largest list 3,624 MWB rows, largest `[INC]` 7 rows: no cap is reached.
+- The reference car's engine: no versioned or chassis name exists, so pass 0 ends on the bare
+  name; its `[INC]` names five stores, one per kind, and its MWB rows come to 1,102, all inside
+  `RM.rod`. The cache `setup` builds holds the same pieces: **today's chain and VCDS agree for
+  this engine.**
+
+**Where vagcan differs** (recorded from historical branch `fix/vcds-file-ladder`): it ranks `<name>_<vvv>` and
+`<name>_<project>` by `OdxMatch` with no older-version fallback and no `VW32`↔`VW36` swap; it
+follows ReDir chains and treats a ranked `EMPTY` as "no data"; it does not check `[CMP]`; and it
+drops the first row of 11 TEA `MWB` sections that VCDS reads.
+
+**Not known:** where the second chassis and the preset file (`obj+0x148dd7`) are set; what sets
+the PA flags (`DAT_14059f7b0`, `DAT_14020bbe4`), the "+1 to every row" flag (`DAT_15189ae8d`) and
+mode 5 of `DAT_1405e2b90` (skips SOT/ADP/GES); `FUN_14002a200` uninspected; the build's own
+version (checked against the 25.12 data).
+
 ## 7. Next — implementation (its own branch, reviewed)
 
-**Built 2026-09-28**: [`.archive/tasks/done/label-lookup/02-vcds-registry.md`](../../.archive/tasks/done/label-lookup/02-vcds-registry.md)
+**Built 2026-09-28**: PR #15 (VCDS registry build 2026-09-28; original task brief retired to git history)
 has what landed, the acceptance on the reference car and what is left.
 
 1. **Done 2026-09-28** (`label-lookup/02` phase 1): **read `TTTEXT` with
@@ -300,17 +378,17 @@ has what landed, the acceptance on the reference car and what is left.
 
 ## 8. What this refutes in the archive (each marked in place)
 
-- `.archive/research/labels/tttext-codec.md` §5 ("key is not a function of the record id") and
+- `research/.archive/labels/tttext-codec.md` §5 ("key is not a function of the record id") and
   §6 ("numeric class unbroken") — **both wrong**: the key is `srand(record id)`.
-- `.archive/research/labels/label-linkage.md` §3 — the premise ("`MWB` id is a text-id") is
+- `research/.archive/labels/label-linkage.md` §3 — the premise ("`MWB` id is a text-id") is
   wrong; it is a registry row number, and the row is the per-ECU degree of freedom.
-- `.archive/research/labels/scaling-audit.md` / `rod-labels.md` §4.0c — "`(DID → scaling)` not
+- `research/.archive/labels/scaling-audit.md` / `rod-labels.md` §4.0c — "`(DID → scaling)` not
   in the corpus / scaling live-only": **wrong**, it is in `RM.rod`.
-- `.archive/README.md` "Do not look for a stored scaling in the label corpus" — **reversed.**
+- `research/.archive/README.md` "Do not look for a stored scaling in the label corpus" — **reversed.**
 - `catalogs`/`names.json` — the shipped name catalog differs from the exact read in 1,870 of
   14,736 entries (1,153 digits/punctuation, 685 letter misreads, 32 unrelated); item 1 fixes it.
 
-`.archive/tasks/roadmap-history.md` is dated history and is left as written; the dated status
+The retired roadmap history (in git history) is dated history and is left as written; the dated status
 that superseded it points here.
 
 ---
@@ -326,7 +404,7 @@ after one or two fields of its own each carries **RM's value description in RM's
 `flags & 63`, bit 6 little-endian, bit 7 signed; value = `(raw·num + off)/den`). Read by
 `vag-data-labels::registries`, stored by `setup`'s step 5 and `registry::ensure` in
 `cache.sqlite`'s `registry_row` / `registry_level` under the name the unit's channels go by
-(the file stem, or the `ReDir.rod` source), beside them. `vagcan adaptations` reads the `[ADP]` rows back (2026-10-21), in a run of VCDS (never mixed with an ODIS project's rows, CLAUDE.md); nothing reads the others yet.
+(the file stem, or the `ReDir.rod` source), beside them. `vagcan adaptations` reads the `[ADP]` rows back (2026-10-21), in a run of VCDS (never mixed with an ODIS project's rows, AGENTS.md); nothing reads the others yet.
 
 **What may ever use them.** Adaptations are read with `0x22` and freeze frames with `0x19`.
 Basic settings are routines (`0x31`) and output tests input/output control (`0x2F`): both are

@@ -211,7 +211,7 @@ pub fn short_status(status: u8) -> String {
 
 /// The identifiers by which a unit names its own description file: the ODX
 /// name, and the coding index whose first three digits pick the variant
-/// (`.archive/research/labels/fault-naming-hop.md` §10.4). Both come off the car.
+/// (`research/.archive/labels/fault-naming-hop.md` §10.4). Both come off the car.
 const ODX_NAME: u16 = 0xF19E;
 const ODX_VERSION: u16 = 0xF1A2;
 
@@ -222,7 +222,7 @@ fn ident_text(bytes: &[u8]) -> String {
 
 /// How a code is named, from the run's one source.
 ///
-/// **One source per run** (CLAUDE.md, "ODIS and VCDS are independent sources"). An ODIS
+/// **One source per run** (AGENTS.md, "ODIS and VCDS are independent sources"). An ODIS
 /// project carries a fault table per ECU variant with the text in the clear, and a VCDS
 /// installation names a code through a registry, a per-unit catalogue and a text store,
 /// each of which can be missing or sealed. A run reads one of them

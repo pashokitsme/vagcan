@@ -165,7 +165,7 @@ fn a_request_that_expects_no_answer_does_not_back_the_unit_off() {
 }
 
 /// The board's fault count ends its own exchange 2 s from its start, and a unit that has asked
-/// for more time (`7F 19 78`) is often still searching then (`todo/dash/20`). That unit is there:
+/// for more time (`7F 19 78`) is often still searching then (`ARCHITECTURE.md`, "The dash"). That unit is there:
 /// it is never `NoAnswer`, which the panel takes for an absent unit and answers by dropping its
 /// cells and asking its part number again (review round 1). It is backed off as silence backs it
 /// off, its readers told `Busy` (round 3) — unless a run is timing it: then one such exchange

@@ -1095,7 +1095,7 @@ pub fn recorded_projects(project: &Project) -> BTreeMap<(String, String), Vec<St
 /// Why a shifted file did not open, in words a reader needs: its mask is the
 /// answer the VCDS interface gives to a challenge (cable command `0x45`), which
 /// nothing offline computes, and `setup` never runs the hours-long search for it
-/// (`.archive/research/labels/tttext2.md` §3.3b).
+/// (`research/.archive/labels/tttext2.md` §3.3b).
 const OPENS_ONLY_IN_VCDS: &str = "it opens only inside VCDS itself";
 
 fn registry_why(load: &RegistryLoad) -> String {

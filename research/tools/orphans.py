@@ -5,7 +5,7 @@ FOR: after a removal, finding what it orphaned. `RUSTFLAGS="--force-warn dead_co
 --workspace` does not warn on a library crate's pub items, so a pub function whose last caller
 went stays silent. Found, after `dev survey` was removed on 2026-09-28,
 `AsyncUdsClient::read_data_by_identifiers` and `anomaly::Monitor::seed`/`heard`/`silent_span`
-(todo/label-lookup/04 item 3). Written by a review subagent; kept per the cleanup skill's
+(.planning/BACKLOG.md, `label-lookup/04` item 3). Written by a review subagent; kept per the cleanup skill's
 2026-09-22 and 2026-09-27 rules.
 
 IN: one directory holding two checkouts, `base/` (before the change) and `head/` (after), e.g.
@@ -36,8 +36,7 @@ def rs_files(tree):
     for top in ("crates", "research"):
         base = os.path.join(tree, top)
         for dirpath, dirnames, filenames in os.walk(base):
-            if "target" in dirnames:
-                dirnames.remove("target")
+            dirnames[:] = [d for d in dirnames if d not in ("target", ".archive")]
             for f in filenames:
                 if f.endswith(".rs"):
                     yield os.path.join(dirpath, f)

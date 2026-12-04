@@ -6,7 +6,7 @@
 #   crates/dash/vag-dash-fw/ram-budget.sh
 #
 # CI runs it in the `firmware` job; run it before and after a firmware change and
-# compare (CLAUDE.md, "Firmware RAM").
+# compare (AGENTS.md, "Firmware RAM").
 #
 # What is measured. The ESP32-C3's data RAM is one fixed region, and the linker lays
 # it out as: `.rwdata_dummy` (the DRAM shadow of the code that runs from IRAM — the two
@@ -36,7 +36,7 @@ cd "$FW"
 #   no-ble  129,388  145,000   188,464  168,000
 #
 # Crossing one is not forbidden, it is a decision: raise the number here, in the same
-# commit, with the reason beside it (CLAUDE.md, "Firmware RAM").
+# commit, with the reason beside it (AGENTS.md, "Firmware RAM").
 BUILDS=(
 	"ble||156000|140000"
 	"no-ble|--no-default-features|145000|168000"
@@ -116,6 +116,6 @@ for build in "${BUILDS[@]}"; do
 done
 
 if ((over)); then
-	echo "RAM over budget. Shrink it, or raise the limit in ram-budget.sh with the reason (CLAUDE.md, \"Firmware RAM\")."
+	echo "RAM over budget. Shrink it, or raise the limit in ram-budget.sh with the reason (AGENTS.md, \"Firmware RAM\")."
 	exit 1
 fi

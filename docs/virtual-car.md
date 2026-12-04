@@ -225,7 +225,7 @@ times are `[..] ms`, `watch`'s rows are `...`.
   over the case's.
 - **Another port.** `--device <path>`, not `VAGCAN_DEVICE=`, for the same reason.
 - **Data.** Profiles, part numbers, ODX names, channels and fault texts in `tests/e2e/` are
-  made up. Never put a real car's or Ross-Tech's data there.
+  made up. Use synthetic data only (see `AGENTS.md`).
 
 A change to a command's output is checked with `just e2e`, blessed with `just e2e-bless`, and
-its case diff shown in the PR (CLAUDE.md, "Command output").
+its case diff shown in the PR (AGENTS.md, "Command output").

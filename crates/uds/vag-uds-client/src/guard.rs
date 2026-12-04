@@ -3,7 +3,7 @@
 //! The dash board is always visible over BLE and does no pairing, so whoever is
 //! on the other end is not trusted: every request it relays passes through a
 //! [`Guard`] first. A check the host makes is a courtesy, never the enforcement.
-//! The rules are `.archive/tasks/done/dash/16-uds-over-ble.md`, "The board's own guards":
+//! The rules are in `ARCHITECTURE.md` ("The dash" — BLE, always on):
 //!
 //! - **Services:** only the read-only allowlist `0x22 0x19 0x10 0x3E` (the same
 //!   list the client refuses to leave).
@@ -51,7 +51,7 @@
 //! # Two profiles
 //!
 //! [`Guard::new`] is the radio's, everything above. [`Guard::cable`] is for the
-//! board's USB cable, which is trusted more (`CLAUDE.md`: the board guards itself on
+//! board's USB cable, which is trusted more (`AGENTS.md`: the board guards itself on
 //! links that are *not* a cable), the way a CANable on the same laptop is:
 //!
 //! | rule                                               | radio | cable |
@@ -217,7 +217,7 @@ pub enum Refusal {
 	/// Decided by the board's session over the planner every connection shares
 	/// (`remote::Session`), not by a guard, which sees one connection. The planner does not say
 	/// whose a subscription is, so the text names both: "another client" alone sent a person
-	/// looking for a second host when the board's own run held it (`todo/dash/19`).
+	/// looking for a second host when the board's own stopwatch run held it (`ARCHITECTURE.md`, "The dash").
 	TimingChannelHeld,
 	/// This connection's timing channel was preempted by the cable host — the owner comes
 	/// first (`remote::Session`, S-F3). Only a radio host is ever told this.

@@ -6,7 +6,7 @@
 //! for nothing. `--device` stays available for the ambiguous cases; when it is
 //! omitted we pick the obvious candidate and say which one we picked.
 //!
-//! **The dash board over BLE is the other way in** (`.archive/tasks/done/dash/16-uds-over-ble.md`,
+//! **The dash board over BLE is the other way in** (`ARCHITECTURE.md`, "The dash",
 //! "Choosing the device" and "Zero friction"). `--device ble` (`--ble` for short, [`DeviceArg`])
 //! scans for it, takes the one board heard and says so, and offers a menu when there are
 //! several; `--device ble:<name>` picks one by name without asking. **Nothing else ever scans** (owner,
@@ -15,8 +15,8 @@
 //! the process killed, and it prompts somebody who has no board at all. A command the BLE
 //! link cannot carry resolves a cable only ([`resolve_cable_for`]).
 //!
-//! **The dash board on its USB cable is the third** (`todo/dash/14-one-bus-three-clients.md`
-//! §3). Its ids are every ESP32's, so each such port is asked: a board that answers Hello
+//! **The dash board on its USB cable is the third** (`ARCHITECTURE.md`, "The dash" —
+//! USB cable). Its ids are every ESP32's, so each such port is asked: a board that answers Hello
 //! runs the `dash` image and is read through, as over BLE, with its panel still running
 //! ([`Target::BoardUsb`]); one that answers slcan's `V` runs the `slcan` image and is an
 //! adapter. Either is a recognised adapter in the choice. `--slcan` makes a `dash` board a

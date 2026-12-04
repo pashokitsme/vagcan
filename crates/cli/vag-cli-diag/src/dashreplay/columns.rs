@@ -255,7 +255,7 @@ pub fn match_columns(columns: &[Column], offered: &[Offered], plan: &Plan) -> Ma
 /// lever reads, and the stopwatch's speed when nothing the replay runs shows it — no page, no
 /// alarm, and no page channel it is the specified value or the standstill of. Neither the lever
 /// nor the stopwatch is replayed (`super::unreplayed`, said first), so a recording without these channels misses
-/// nothing, and they are named in no note about columns (`todo/dash/19`).
+/// nothing, and they are named in no note about columns (`ARCHITECTURE.md`, "The dash").
 fn unused(plan: &Plan) -> BTreeSet<usize> {
 	let mut out = BTreeSet::new();
 	if let Some(stalk) = &plan.stalk {
@@ -691,7 +691,7 @@ mod tests {
 		}];
 		assert_eq!(missing(&owned), "speed (01:1002), absent (01:1009)");
 		// Nor on no page when a `zero_at_rest` channel a page shows asks it whether the car
-		// stands (`todo/dash/26`): the replay reads it with that channel.
+		// stands (`ARCHITECTURE.md`, "Permanent dash invariants"): the replay reads it with that channel.
 		let mut resting = owned.clone();
 		resting.pages = vec![Page::Values {
 			title: "T".into(),

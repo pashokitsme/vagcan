@@ -37,7 +37,7 @@ pub enum RodStatus {
 	/// `78 da` under the tag-derived IV, or there is nothing to search against.
 	/// In **40 % of the label files** they do not — those files carry a per-file XOR
 	/// on the first-block IV of every section after `[CMP]`
-	/// (`.archive/research/labels/tttext2.md`).
+	/// (`research/.archive/labels/tttext2.md`).
 	///
 	/// Reported apart from [`RodStatus::Undecodable`] because the two say
 	/// opposite things. A file that is undecodable has been tried; one that is
@@ -84,7 +84,7 @@ pub(crate) fn rod_block0_iv(tag: &[u8]) -> [u8; 8] {
 
 /// The first-block IV for a section under a given 5-byte `product`: the seed is
 /// the tag's first three bytes and then those five, each byte shifted by `KS`
-/// and multiplied by `MT` (`.archive/research/labels/rod-labels.md` §1.1).
+/// and multiplied by `MT` (`research/.archive/labels/rod-labels.md` §1.1).
 /// With five zero bytes this is [`rod_block0_iv`].
 pub(crate) fn rod_iv(tag: &[u8], product5: [u8; 5]) -> [u8; 8] {
 	let m = tag[1] as usize;
@@ -126,7 +126,7 @@ fn product5(product: u64) -> [u8; 5] {
 }
 
 /// The first-block IV of section `tag` in the file named `file`, before any
-/// per-file mask (`.archive/research/labels/tttext2.md` §3.3a).
+/// per-file mask (`research/.archive/labels/tttext2.md` §3.3a).
 ///
 /// VCDS also adds a byte `C` to every seed byte when the file is `TTTEXT` or
 /// `UNIT` (tttext2.md §3.3a). It is zero in every install checked: both files
@@ -149,14 +149,14 @@ fn rod_block0_iv_recovered(tag: &[u8], iv3to8: [u8; 5]) -> [u8; 8] {
 /// Every value deflate byte 0 can take at the head of a zlib stream in this
 /// label files: `BTYPE = 2` (dynamic Huffman), `HLIT ≤ 29`, either `BFINAL`.
 ///
-/// Sixty values, and they matter because a shifted file (`.archive/research/labels/tttext2.md`
+/// Sixty values, and they matter because a shifted file (`research/.archive/labels/tttext2.md`
 /// §3.3) destroys exactly this byte. The layout is RFC 1951 §3.2.7:
 /// `BFINAL | BTYPE << 1 | HLIT << 3`. Stored and fixed-Huffman first blocks are
 /// excluded, which **is a known gap, not a property of the data**: this comment
 /// used to claim no section used either, and a census of the whole corpus
 /// refuted it — **1,559 of 22,107 classic sections (7.1 %) open with a fixed
 /// block** (`0x33`/`0xb3`), so roughly a thousand shifted sections cannot be
-/// opened by this sweep at all (`.archive/research/labels/tttext2.md` §5). Admitting them
+/// opened by this sweep at all (`research/.archive/labels/tttext2.md` §5). Admitting them
 /// doubles a search that is already the expensive part, which is why the
 /// widening lives behind the research driver's `--all-btypes` rather than here
 /// — but the reason is cost, and it was never that the blocks do not occur.
@@ -177,7 +177,7 @@ fn inflate_with_iv(sc: &SectionCipher<'_>, iv: [u8; 8]) -> Option<Vec<u8>> {
 }
 
 /// Decode a compressed section whose first-block IV carries the per-file XOR of
-/// `.archive/research/labels/tttext2.md` §3.3, given the recovered `iv[3..8]`.
+/// `research/.archive/labels/tttext2.md` §3.3, given the recovered `iv[3..8]`.
 ///
 /// Two of the three shifted bytes cost nothing, because the plaintext there is
 /// known: `iv[0] = t[0] ^ 0x78` and `iv[1] = t[1] ^ 0xda`. The third sits under
@@ -503,7 +503,7 @@ pub fn recover_zlib_iv3to8(tag: &[u8], payload: &[u8]) -> Option<[u8; 5]> {
 /// and the search declines rather than fails.
 ///
 /// A section that answers `false` here is not corrupt: 40 % of the label files
-/// carries a per-file XOR on this IV (`.archive/research/labels/tttext2.md`). One key of such
+/// carries a per-file XOR on this IV (`research/.archive/labels/tttext2.md`). One key of such
 /// a file gives the whole XOR and opens the rest of it ([`regime`]), but the key
 /// itself costs the anchor sweep, which is why the two cases are reported apart.
 fn search_has_a_crib(tag: &[u8], cipher: &[u8]) -> bool {
@@ -522,8 +522,8 @@ fn search_has_a_crib(tag: &[u8], cipher: &[u8]) -> bool {
 /// tag-derived and exact, so `plaintext[0..2]` reads `78 da` and deflate byte 0
 /// comes free: one search over the multiplicatively-reduced candidate sets, and
 /// a minute or two. A **shifted** file XORs a mask — the VCDS interface's answer
-/// to a challenge (`.archive/research/labels/tttext2.md` §3.3b) — over the finished IV
-/// (`.archive/research/labels/tttext2.md` §3.3), which destroys both the anchor and the
+/// to a challenge (`research/.archive/labels/tttext2.md` §3.3b) — over the finished IV
+/// (`research/.archive/labels/tttext2.md` §3.3), which destroys both the anchor and the
 /// reduction — so the only route is every legal anchor against the full space,
 /// sixty searches wide, and that is hours to days rather than minutes.
 ///
@@ -620,7 +620,7 @@ pub enum Search {
 	All,
 }
 
-/// Which IV regime a file is in (`.archive/research/labels/tttext2.md` §3).
+/// Which IV regime a file is in (`research/.archive/labels/tttext2.md` §3).
 enum Regime {
 	/// Every section's IV is the name's ([`rod_named_iv`]).
 	Classic,
@@ -827,7 +827,7 @@ pub fn decode_rod_with(data: &[u8], file: &str, cache: &mut IvCache, search: Sea
 	sections.iter().map(|framed| open_framed(framed, file, &regime, cache, search)).collect()
 }
 
-/// Building `.rod` files for tests, with no Ross-Tech data in them.
+/// Synthetic `.rod` file builder for unit tests.
 ///
 /// The tool only ever reads these files; a test that needs one writes it. Each
 /// section is framed as the real ones are, its first block under a chosen
@@ -857,7 +857,7 @@ pub(crate) mod testkit {
 	}
 
 	/// [`section`] with `mask` XORed over the first-block IV, the way a shifted
-	/// file's sections after `[CMP]` are (`.archive/research/labels/tttext2.md` §3.3a).
+	/// file's sections after `[CMP]` are (`research/.archive/labels/tttext2.md` §3.3a).
 	pub(crate) fn masked_section(tag: &str, plain: &[u8], compressed: bool, product: Option<[u8; 5]>, mask: [u8; 8]) -> Vec<u8> {
 		let unmasked = rod_iv(tag.as_bytes(), product.unwrap_or_default());
 		let iv: [u8; 8] = std::array::from_fn(|i| unmasked[i] ^ mask[i]);
@@ -893,7 +893,7 @@ mod tests {
 	/// Self-contained synthetic 94-byte `.rod` fixture: TEA-CBC-encrypted
 	/// (with `KEY_ROD` + the embedded `MT`/`KS` tables, `product = 0`) one
 	/// uncompressed `CMP` section and one zlib-compressed `MWB` section.
-	/// Reproducible from the embedded tables — not proprietary data.
+	/// Reproducible from the embedded tables.
 	const FIXTURE_HEX: &str = "5b434d505d0d0a80001000000ab75c46a2db4dfe23fd889ce32ef7e0280d0a5b2f434d505d0d0a5b4d57425d0d0a00002000001690c062e9b4ddca7d5e070d008f36c71d9b12ac9a75629c79da399231ecaaed810d0a5b2f4d57425d0d0a";
 
 	fn hex_decode(s: &str) -> Vec<u8> {
@@ -1000,7 +1000,7 @@ mod tests {
 		assert_eq!(&spliced[3..8], &[1, 2, 3, 4, 5]); // recovered tail
 	}
 
-	// --- the per-file IV shift (`.archive/research/labels/tttext2.md`) ----------------------
+	// --- the per-file IV shift (`research/.archive/labels/tttext2.md`) ----------------------
 
 	/// Build a zlib section encrypted under an IV that has been XORed with a
 	/// per-file mask, the way 40 % of the label files are.
@@ -1029,7 +1029,7 @@ mod tests {
 
 	#[test]
 	fn a_shifted_section_presents_no_crib_and_is_not_called_undecodable() {
-		// The distinction the whole of `.archive/research/labels/tttext2.md` turns on: the
+		// The distinction the whole of `research/.archive/labels/tttext2.md` turns on: the
 		// search cannot start here, which is not the same as the section being
 		// beyond reach. A mask over the IV destroys the known plaintext.
 		let tag = b"MWB";
