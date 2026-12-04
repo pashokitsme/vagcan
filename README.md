@@ -123,7 +123,7 @@ Updated 2026-10-22 (unit names and numbers from the run's one source).
 - [ ] Alarms as keys of a channel: a maximum, a minimum and an off value for each, any number of them, an explicit priority; `[[alarm]]` removed (built 2026-10-19, waiting for the car)
 - [ ] Electrical consumption in watts in the dash's strip, beside the voltage (not started: needs derived channels, and the currents checked on the car)
 
-Details: [`todo/README.md`](todo/README.md).
+Details: [`.planning/ROADMAP.md`](.planning/ROADMAP.md).
 
 ## Requirements
 

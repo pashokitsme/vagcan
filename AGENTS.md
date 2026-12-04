@@ -186,8 +186,8 @@ One repository-wide boundary for third-party diagnostic software and data:
 
 Goal, tech stack, architecture and development workflow are **the sections below in
 this file**. Planning and task tracking live in **[`.planning/`](.planning/)**
-(`ROADMAP.md`, `STATE.md`, and phase plans; legacy `todo/` is being migrated into
-`.planning/`).
+(`ROADMAP.md`, `STATE.md`, `DECISIONS.md`, `HARDWARE-CHECKPOINTS.md`, `BACKLOG.md`,
+and phase plans).
 
 TL;DR: read the whole car over CAN, with channels, scalings and fault text from either a VW
 ODIS-Service project or a VCDS installation — two independent sources (below), on
@@ -290,8 +290,7 @@ research/        research writeups + tooling (NOT shipped) for work still in pro
   tools/               one-shot tools that found bugs: `orphans.py` (pub items only tests
                        use), `sigint.py` (does Ctrl-C end a long command),
                        `skill-commands.py` (the skills' commands against `--help`)
-  .archive/            retired research kept as evidence — see research/.archive/README.md
-                       (root `.archive/` was removed):
+  research/.archive/   retired research kept as evidence — see research/.archive/README.md:
     labels/              VW's label files — the `.rod`/`.clb`/`.lbl` format, the TTTEXT
                          name codec, `Codes.dat`, the fault-naming chain. Key reads:
                          `rod-labels.md`, `tttext-codec.md` (→ names.json),
@@ -308,13 +307,16 @@ research/        research writeups + tooling (NOT shipped) for work still in pro
     *.md                 HEX-clone framing, clone crypto — negative results, do not retry
 docs/            reference for users (docs/odis-project-mapping.md)
 .planning/       GSD planning store (`PROJECT.md`, `REQUIREMENTS.md`, `ROADMAP.md`,
-                 `STATE.md`, `phases/`); replaces `todo/`
-todo/            legacy task tracking being migrated into `.planning/`
+                 `STATE.md`, `DECISIONS.md`, `HARDWARE-CHECKPOINTS.md`, `BACKLOG.md`,
+                 `phases/`)
 ```
 
 
-Start-here docs: [`README.md`](README.md) (features, roadmap), [`.planning/ROADMAP.md`](.planning/ROADMAP.md),
-[`ARCHITECTURE.md`](ARCHITECTURE.md).
+Start-here docs: [`README.md`](README.md) (features, roadmap),
+[`.planning/ROADMAP.md`](.planning/ROADMAP.md),
+[`.planning/DECISIONS.md`](.planning/DECISIONS.md),
+[`.planning/HARDWARE-CHECKPOINTS.md`](.planning/HARDWARE-CHECKPOINTS.md),
+[`.planning/BACKLOG.md`](.planning/BACKLOG.md), [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ## Documentation for people (MANDATORY)
 
@@ -326,7 +328,7 @@ The documents a person reads are split by audience and stay split:
   owner on 2026-09-13; do not bring it back.
 - **`README.md`'s Roadmap is always current.** Any commit that finishes, adds or drops a
   roadmap item updates it in the same commit, with the date on its first line. The detail
-  behind it is `.planning/ROADMAP.md` (and legacy `todo/README.md` while migration completes).
+  behind it is `.planning/ROADMAP.md`.
 - **[`docs/`](docs/)** — reference a user looks things up in.
 - **[`ARCHITECTURE.md`](ARCHITECTURE.md)** — why it is built this way: data sources, file
   formats, `setup`, the crates, the dash.
@@ -334,7 +336,7 @@ The documents a person reads are split by audience and stay split:
 How that text is written (owner, 2026-09-14): **short, plain, unambiguous.** State what
 the tool does and what to type. No lecturing, no reasoning the reader did not ask for, no
 hedging. Formatting matters: tables for commands, one idea per bullet, fenced blocks for
-anything typed. `AGENTS.md`, `.planning/`, `todo/` and `research/` are for agents and keep
+anything typed. `AGENTS.md`, `.planning/` and `research/` are for agents and keep
 their own style.
 
 ## ODIS and VCDS are independent sources (MANDATORY)
