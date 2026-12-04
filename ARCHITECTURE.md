@@ -234,7 +234,7 @@ was going to drive to make them.
 
 ## The file formats
 
-Full writeups under [`.archive/research/labels/`](.archive/research/labels/).
+Full writeups under [`research/.archive/labels/`](research/.archive/labels/).
 
 **`.lbl` — plain text.** The old format, still shipped for older control units. One
 file per part number, human readable, with a `; Component: … (#02)` header naming the
@@ -274,7 +274,7 @@ mask decide everything:
   section starts with has eight digits (6,204 of 6,204 files; the six-digit ones never are).
   VCDS builds a 32-byte challenge from that number and the file name, sends it to the cable
   (command `0x45`) and takes the mask from the reply (2026-10-20,
-  `.archive/research/labels/tttext2.md` §3.3b). The function is the hardware's: offline it
+  `research/.archive/labels/tttext2.md` §3.3b). The function is the hardware's: offline it
   cannot be computed, and measured from the outside it matches nothing structural.
 - **It is eight bytes wide, so it reaches `IV[3..8]`.** Provable without cracking
   anything: byte 6 of a `<6-digit id>,<2-char code>` record is a comma, its multiplier
@@ -297,7 +297,7 @@ unmasked and opens in minutes; `TTText-RUS.rod` is masked, so `vagcan setup` che
 before it starts and says so rather than spinning for a day. Fault text and labels are
 unaffected — only the names are out of reach, and the one thing that would change that
 is reading the mask out of a running VCDS, not out of the files.
-[`.archive/research/labels/tttext2.md`](.archive/research/labels/tttext2.md) has the full argument.
+[`research/.archive/labels/tttext2.md`](research/.archive/labels/tttext2.md) has the full argument.
 
 **A control unit tells you which `.rod` is its own.** Identifier `F19E` returns an ODX
 file name — `EV_ECM18TFS0208V0906264H`, say. That is how `vagcan dev vcds labels
@@ -339,7 +339,7 @@ Each `RD.rod` table's digits are substituted under a per-table alphabet, and tha
 alphabet turned out to be *generated* from the table key by `srand(key)` and two
 Fisher-Yates shuffles sharing one stream — exact, not inferred. 95 of
 95 alphabets, 219,490 of 219,490 name fields, zero wrong. See
-[`.archive/research/labels/fault-naming-hop.md`](.archive/research/labels/fault-naming-hop.md).
+[`research/.archive/labels/fault-naming-hop.md`](research/.archive/labels/fault-naming-hop.md).
 
 **`TTTEXT.ROD` — the names.** Every record of its `[TXT]` section is `<id>,<payload>`,
 the payload enciphered under the alphabet `srand(id)` generates — the same generator as
@@ -349,7 +349,7 @@ included: `<name>,` or `<name>,<kind>,<value>`, where kind 2 is an `IDE` and kin
 logs as `ENG######` come back verbatim. See
 [`research/vcds-registry/README.md`](research/vcds-registry/README.md); the dictionary
 solver this replaced is in
-[`.archive/research/labels/tttext-codec.md`](.archive/research/labels/tttext-codec.md).
+[`research/.archive/labels/tttext-codec.md`](research/.archive/labels/tttext-codec.md).
 
 ---
 
@@ -590,19 +590,42 @@ An ESP32-C3 with a CAN transceiver and an OLED, on the OBD port. Firmware in
 and needs no chip for is `vag-dash-core`, in the workspace, `no_std`: the firmware links it,
 and its tests are the board's.
 
-**The board executes a plan; it resolves no label data.** `build.rs` runs the same generator as
-`vagcan dev dash build`: it reads `~/.vagcan/dash/<VIN>/dash.toml`, the car's record of its
-units (`units.json`) and the project's cache, and writes a Rust `static` with every channel resolved — unit,
-identifier, bit layout, scaling, unit, label. The image links it. A project cache is
-~88 MB and the C3 has 400 KB of RAM, so nothing else could work; and a board holding a
-fixed list of identifiers cannot sweep. What may be written in that file — channels and their
-alarms, pages, a channel's specified value, the cruise lever (`[stalk]`), the stopwatch
-(`[stopwatch]`), buttons on the board's pins (`[[button]]`) — is
-[`docs/dash/dash-toml.md`](docs/dash/dash-toml.md).
+### Permanent dash invariants
+
+Five rules govern the device permanently:
+
+1. **The board resolves no label data; it executes a plan.** `build.rs` runs the same generator
+   as `vagcan dev dash build`: it reads `~/.vagcan/dash/<VIN>/dash.toml`, the car's record of
+   its units (`units.json`), and the active source's cache, and writes a Rust `static` with
+   every channel resolved — unit, identifier, bit layout, scaling, unit, label. The image links
+   it. A project cache is ~88 MB and the C3 has 400 KB of RAM, so nothing else could work; and a
+   board holding a fixed list of identifiers cannot sweep. Besides each plan unit's `F187`, the
+   one identifier the board asks outside the plan is the gateway's installation list (`22 2A26`,
+   once per boot, followed by `19 02 08` per unit for the fault count — a protocol read bounded
+   by `MAX_UNITS = 64` and VW's block `0x700..=0x7BF`). What may be written in `dash.toml` —
+   channels and their alarms, pages, a channel's specified value, the cruise lever (`[stalk]`),
+   the stopwatch (`[stopwatch]`), buttons on the board's pins (`[[button]]`) — is documented in
+   [`docs/dash/dash-toml.md`](docs/dash/dash-toml.md).
+2. **Built for one car, and that is allowed** (owner, 2026-08-20). The plan and the firmware
+   image are generated under `~/.vagcan/` and `target/`, never committed. Because the image is
+   for one car, it verifies it is in that car: a unit is polled only when the part number
+   (`F187`) it reports matches the plan. The danger is a plausible number from the wrong
+   identifier, not a refusal.
+3. **No write services, ever.** The UDS allowlist (`0x22`, `0x19`, `0x10`, `0x3E`) does not move
+   for a device that lives in the car. No clearing faults, no mode switching, no writing.
+4. **No invented data.** A channel that does not answer shows dashes. No demo ramps, no
+   placeholder values.
+5. **Charts use a fixed vertical scale** from the plan. Autoscale turns a flat trace into drama
+   and a real collapse into a flat line.
 
 **One bus, one conversation, on the board too.** `can_task` owns the TWAI controller and
 runs every exchange through one scheduler, `vag_uds_client::schedule::Planner`, one at a
-time. It reads each unit's part number (`F187`) first and subscribes to the unit's channels
+time, under a ceiling of 100 exchanges/s with a 25 exchanges/s foreground floor for the panel
+and a 5 s starvation ceiling (`starve_after_ms`) for background/remote reads; due identifiers of
+one unit batch into a single `0x22` request (up to 8 on cable, 4 over BLE), learning single-only
+units from NRC `0x13`/`0x14`. On the board, foreground under its 25/s floor precedes timing
+(`Budget::timing_yields_to_floor`) so a slow host timing unit cannot starve the glass.
+`can_task` reads each unit's part number (`F187`) first and subscribes to the unit's channels
 only when it matches the plan: the visible page and every channel with an alarm at each channel's `hz` from `dash.toml`
 (2 Hz by default), other pages at 1 Hz. `Plan::rates_in` sets the exceptions: the lever at
 20 Hz while cruise and its switch both read off, 2 Hz otherwise, 10 Hz while the stopwatch is up with a factor; the
@@ -627,7 +650,7 @@ plan unit has answered, the board reads the gateway's installation list (`22 2A2
 the engine, the gearbox, the gateway and every listed unit for its stored codes (`19 02 08`).
 Stored and failing now are counted as `vagcan faults` counts them; the units differ in one
 way: a listed id that shares a CAN id with a unit already asked is skipped, where the laptop
-asks it. Only VW's block of the list is decoded, and a walk that would pass 64 units — the
+asks it. Only VW's block of the list is decoded (`0x700..=0x7BF`), and a walk that would pass 64 units — the
 listed ids and the three never listed, less those skipped or unaddressable — is refused.
 Each request is one background exchange through the planner, so the panel and a host keep
 their turns; each ends 2 s from its start, the send and any `78`s included, where every other
@@ -651,22 +674,39 @@ does not answer in time is busy, not silent: its readers miss one sample, its pa
 again, and it is backed off as a silent unit is — a unit a run is timing only from its second
 busy exchange in a row.
 
-**Input is commands, from any mix of backends.** Buttons on GPIO 3, 4 and 5 (`[[button]]`),
+**Input is commands, from any mix of backends.** Buttons on GPIO 3, 4 and 5 (`[[button]]`,
+active-low pull-up, one action each, no long press),
 the cruise lever (`[stalk]`) and `dashsim` each turn a press into a `Command` — next, previous,
 stopwatch — in a small machine of `vag-dash-render` (`control`, `stalk`), so each is tested on
-the host. Every command goes through one bounded queue to one task, which applies it through
-`Screen::command`: the screen does not know which input it was, so a press means one thing
-whatever was pressed. A full queue drops the newest and says so; no input waits on the settings,
-and the bus task only offers the lever's command. The lever closing the stopwatch — cruise
-taken, or its data missing over 3 s (`stalk::Closer`) — is not a command: the bus task applies it
-through `Screen::close_stopwatch`, as the adapter screen ends the mode, so it never silences an
-alarm, is never dropped by a full queue and never waits for the settings. The board's BOOT and
-RESET buttons are not inputs; `GPIO9` is left to the ROM.
+the host. The cruise lever uses a **dual-witness OFF-only gate** (`switch_off` on the stalk and
+`cruise_off` from the engine must both read off; CANCEL is never accepted; stale or absent
+counts as engaged) and debounces on two consecutive identical answers. Every command goes
+through one bounded queue (`vag_dash_core::input::CommandQueue`) to one task, which applies it
+through `Screen::command`: the screen does not know which input it was, so a press means one
+thing whatever was pressed. A full queue drops the newest and says so; no input waits on the
+settings, and the bus task only offers the lever's command. The lever closing the stopwatch —
+cruise taken on two consecutive reads, or its data missing over 3 s (`stalk::STALE_CLOSE_MS`,
+`stalk::Closer`) — is not a command: the bus task applies it through `Screen::close_stopwatch`,
+as the adapter screen ends the mode, so it never silences an alarm, is never dropped by a full
+queue and never waits for the settings. The board's BOOT (`GPIO9`) and RESET buttons are
+technical only and never inputs; `GPIO9` is left to the ROM. The stopwatch requires a speed poll
+period of at most 133 ms (`SLOWEST_SPEED_PERIOD_MS`, ≥7.5 Hz) for its constant-jerk launch fit,
+aborts on silence past 1.3 s (`SILENCE_MS`), and **never writes flash at speed** — a finished
+run stays in RAM (`run_pending`) and writes at the next standstill before `GO` (or via explicit
+BLE `save`).
 
-**An alarm is part of a channel** (owner, 2026-10-19): a channel's `alarm_max`, `alarm_min` and
-drift keys, not a rule of its own. Each is one rule in the plan, raising the first values page
-that shows its channel, else its chart page; `alarm_priority`, then the order in the file, is
-the priority. The
+**An alarm is part of a channel** (owner, 2026-10-19): a channel's `alarm_max`, `alarm_min`
+(each with hysteresis via `alarm_max_off` / `alarm_min_off`) and drift keys (`setpoint` on the
+same unit batched in one `0x22`, `drift_percent`, `drift_off_percent`, `drift_hold_ms`,
+`drift_min_setpoint`), not a rule of its own. Each is one rule in the plan, raising the first
+values page that shows its channel, else its chart page; `alarm_priority`, then the order in
+the file, is the priority. Alarms prevent flicker with three mechanisms: hysteresis, a **2.5 s
+hold** after release, and return to the previous page; any input command silences the active
+episode until it releases and re-arms. Offending cells highlight by cell-only inversion,
+blinking at 400 ms (`alarm::BLINK_MS`) anchored at takeover `from`
+(`((now_ms − from) / BLINK_MS) % 2 == 0`, so the first frame is always inverted) while firing
+and holding steadily inverted during the 2.5 s hold; both the board and the replay assert a
+frame period ≤ `BLINK_MS / 2` (200 ms) at compile time so neither half is aliased. The
 board's alarm state is sized by the plan, so nothing counts the rules. What limits them is bus
 time, and the build estimates it: the board's own planner run over the plan offline, each page on
 the glass with cruise off and on and a stopwatch run, every exchange at one cost
@@ -680,10 +720,12 @@ drive has given that number.
 
 **Rendering is shared with the laptop.** `vag-dash-render` turns a `Frame` (a values page
 of up to four cells, or a chart page) into pixels on any `embedded-graphics` target. On
-the board that is a 1-bit framebuffer. The board sends it to the OLED — an SSD1322 over
-SPI, four bits a pixel, widened row by row as it is sent, and only the rows that changed —
-and over USB, where `dashsim` (`research/dash/host`) draws it in a terminal. The layout is
-decided only on the board.
+the board that is a 1-bit framebuffer (`vag_dash_core::ssd1322`). The board sends it to the
+OLED — an SSD1322 over 4SPI (`B3 F1` scan clock; standard wiring SCLK `GPIO10`, SDIN `GPIO8`,
+D/C `GPIO0`, CS `GPIO20`, RES `GPIO21`), four bits a pixel, widened row by row as it is sent,
+with per-row checksums sending only the dirty span (plus a full picture and brightness refresh
+every 10 s) — and over USB, where `dashsim` (`research/dash/host`) draws it in a terminal. The
+layout is decided only on the board.
 
 **A recorded drive on the panel, without the board.** `vagcan dev recording dash` runs a
 `watch --out` recording through the board's own `Screen`, alarms, `Plan::rates` and
@@ -724,10 +766,12 @@ key. A `dash.toml` that is a link is saved where it points, with its permissions
 **BLE, always on.** The board advertises a Nordic UART service from boot and again after
 every disconnect; no button, no pairing. `dashcfg` sends text commands (`state`,
 `set brightness N`, `set page N`, `save`, `load`, `defaults`). Settings — brightness, the
-active page, the stopwatch's last run — are stored in a flash partition with the id of the
-plan they were saved against (`vag_cli_core::dash::plan_id`, a hash of the generated
-`plan.rs`); the pages are the plan's. Saved against another plan, they are kept, and a page
-the plan does not have becomes the first. The board names its plan's id in its Hello reply
+active page, the stopwatch's last run — are stored in a flash partition as **schema 3**
+(`vag-dash-core/src/schema.rs`) with the FNV-1a 64 id of the plan they were saved against
+(`vag_cli_core::dash::plan_id`, hashed over the generated `plan.rs`); the pages are the plan's.
+Saved against another plan, brightness and the run are kept, and a page the plan does not have
+becomes the first without marking `unsaved`. An automatic write never overwrites a record from
+a newer image that this firmware cannot read. The board names its plan's id in its Hello reply
 and its `state` line. Framed UDS messages (`vag_uds_transport::link`) share the service: each request
 passes the board's guard (`vag_uds_client::guard`) and then the planner; subscriptions are
 polled on the board's clock. `vag_uds_client::remote` is that session, host-tested.
@@ -762,20 +806,24 @@ came, so it never switches a `dash` image by asking.
 ## The repository
 
 ```
-crates/         the Rust workspace — uds/, data/, dash/, cli/
-docs/           reference for users (which cars an ODIS project covers)
-research/       work in progress: dash/ (bench rig, hardware record), odis-dtc/, tuning/
-.archive/       retired paths, kept as evidence — research/, specs/, tasks/
-todo/           the detailed roadmap and open task files
+crates/            the Rust workspace — uds/, data/, dash/, cli/
+docs/              reference for users (ODIS project mapping, virtual car, dash.toml)
+research/          active investigations: dash/ (bench rig, hardware record), odis-dtc/,
+                   vcds-registry/, new-cars/, measure/, tuning/, tools/
+research/.archive/ retired research notes and dead-end evidence — labels/, car/, clb-crack/,
+                   dash-probes/, layout-editor/
+.planning/         GSD planning store — ROADMAP.md, STATE.md, DECISIONS.md,
+                   HARDWARE-CHECKPOINTS.md, BACKLOG.md, phases/
 ```
 
 **Nothing this tool reads at run time is in here.** Runtime diagnostic data and per-car
 records live under `~/.vagcan/`.
 
-**Nothing is deleted; things are moved.** Most of what this project knows was measured on
-one car, once, and several of its most valuable documents record what did *not* work.
-`.archive/` keeps them, so a refutation is not paid for twice.
+**Negative results stay recorded.** Most of what this project knows was measured on one
+car, once, and several of its most valuable documents record what did *not* work.
+[`research/.archive/`](research/.archive/README.md) keeps them, so a refutation is not
+paid for twice.
 
 Start here: [`README.md`](README.md) for features and the roadmap,
-[`todo/README.md`](todo/README.md) for the detail, [`AGENTS.md`](AGENTS.md) for the
-working rules.
+[`.planning/ROADMAP.md`](.planning/ROADMAP.md) and [`.planning/DECISIONS.md`](.planning/DECISIONS.md)
+for planning detail and owner decisions, and [`AGENTS.md`](AGENTS.md) for the working rules.
