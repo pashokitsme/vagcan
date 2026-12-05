@@ -33,6 +33,13 @@ Rendered locally with `just demos` (Charm VHS + `vagcan dev sim` + `img2webp`). 
 | `docs/assets/demos/measure.webp` | `vagcan measure` acceleration timing run | Feature section |
 | `docs/assets/demos/info.webp` | `vagcan info` vehicle identity card | Expandable showcase (`<details>`) |
 | `docs/assets/demos/units.webp` | `vagcan units` control-unit list | Expandable showcase (`<details>`) |
+| `docs/assets/demos/adaptations.webp` | `vagcan adaptations 09` read-only channel dump | Expandable showcase (`<details>`) |
+
+### Browser UI screenshots (`docs/assets/ui/`)
+
+| File | Command shown | Placement in `README.md` |
+|---|---|---|
+| [`docs/assets/ui/dash-edit.webp`](assets/ui/dash-edit.webp) | `vagcan dev dash edit <VIN>` WebAssembly layout editor | Dash display section |
 
 ## Hardware photo, OLED video, and browser UI capture checklist
 
@@ -43,19 +50,17 @@ Capture these on physical hardware and optimize them before committing or upload
 | `dash-hero-in-car` | Assembled dash OLED mounted in-car (day & night lighting) | `.webp`, 1400 px wide, `<250 KB` | Strip EXIF/GPS; frame cleanly with no license plate or personal VIN visible |
 | `dash-bench-setup` | Desk bench setup: ESP32-C3 SuperMini + SN65HVD230 + SSD1322 OLED + CANable + OBD-II plug | `.webp`, 1400 px wide, `<250 KB` | Well-lit overhead or 45° shot showing wiring clearly; strip EXIF/GPS |
 | `dash-oled-video` | 5–10 s phone video of live OLED: cruise-stalk paging, alarm blink takeover, 0–100 stopwatch run | `.mp4` (H.264 `yuv420p`, muted), `≤10 MB` | Upload via GitHub `user-attachments` bare URL; never commit raw `.mp4` files to git |
-| `dash-edit-ui` | Browser screenshot of `vagcan dev dash edit <VIN>` | `.png` or `.webp`, `1280×800` | Use a synthetic VIN (`SIMVIN00000000001`) or crop/blur the VIN in the address bar |
 | `measure-view-chart` | Browser screenshot of `vagcan measure view` HTML report chart | `.png` or `.webp`, `1280×800` | Strip personal VIN if taken from a real-car session |
 
 ## README slot map
 
-Each `<!-- MEDIA SLOT: <id> (see docs/media-checklist.md) -->` HTML comment in `README.md` marks where a real-world capture drops in:
+Each `<!-- MEDIA SLOT: <id> (see docs/media-checklist.md) -->` HTML comment in `README.md` marks where a remaining real-world capture drops in:
 
 | HTML comment in `README.md` | Target path or URL | Replacement Markdown |
 |---|---|---|
 | `<!-- MEDIA SLOT: dash-hero-in-car (see docs/media-checklist.md) -->` | `docs/assets/hardware/dash-in-car.webp` | `![vagcan dash mounted in-car](docs/assets/hardware/dash-in-car.webp)` |
 | `<!-- MEDIA SLOT: dash-bench-setup (see docs/media-checklist.md) -->` | `docs/assets/hardware/dash-bench.webp` | `![ESP32-C3 dash bench setup](docs/assets/hardware/dash-bench.webp)` |
 | `<!-- MEDIA SLOT: dash-oled-video (see docs/media-checklist.md) -->` | GitHub `user-attachments` `.mp4` URL | Paste the bare `https://github.com/user-attachments/assets/...` URL on its own line (GitHub renders an inline video player) |
-| `<!-- MEDIA SLOT: dash-edit-ui (see docs/media-checklist.md) -->` | `docs/assets/ui/dash-edit.webp` | `![vagcan dev dash edit layout editor](docs/assets/ui/dash-edit.webp)` |
 | `<!-- MEDIA SLOT: measure-view-chart (see docs/media-checklist.md) -->` | `docs/assets/ui/measure-view.webp` | `![vagcan measure view HTML report](docs/assets/ui/measure-view.webp)` |
 
 ## EXIF/GPS stripping & optimization commands

@@ -32,10 +32,11 @@ All commands are strictly read-only — no coding, adaptation writes, fault clea
 *`vagcan measure`: acceleration run timing (`ARMED` → `RUN` → `DONE`) from the car's speed signal.*
 
 <details>
-<summary>More demos: info and units</summary>
+<summary>More demos: info, units, and adaptations</summary>
 
 <p><img src="assets/demos/info.webp" alt="vagcan info vehicle identity card" width="760"></p>
 <p><img src="assets/demos/units.webp" alt="vagcan units control-unit table" width="760"></p>
+<p><img src="assets/demos/adaptations.webp" alt="vagcan adaptations read-only channel dump" width="760"></p>
 
 </details>
 

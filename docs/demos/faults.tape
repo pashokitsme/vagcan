@@ -1,4 +1,5 @@
 Source docs/demos/common.tape
+Set Rows 32
 Output target/demo-frames/faults.mp4
 
 Hide

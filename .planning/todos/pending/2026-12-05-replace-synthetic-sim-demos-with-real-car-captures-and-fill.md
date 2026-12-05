@@ -21,11 +21,11 @@ Before public release, visitors landing on `README.md` should see real VAG contr
 
 | Asset | What is still synthetic / `SIM*` today | Target real-data rebuild |
 |---|---|---|
-| `docs/assets/demos/watch.webp` | Real 1.8T telemetry numbers (`0.99 → 1.68 bar`, `101 → 90 °C`), but unit names (`01 SIM 1.8T ENGINE`, `02 SIM 7-SPD DCT`) and DIDs (`1001`–`1011`) are synthetic | Re-record via `VAGCAN_DEMO_HOME=~/.vagcan` against a local real-car profile (`units.json` + 10 Hz road-pull recording, anonymized VIN) showing real VAG unit names (`01 Engine`, `02 Gearbox`, real part/component strings) and real DIDs |
-| `docs/assets/demos/measure.webp` | Realistic 0–100 (`~7.7 s`) and boost (`1.68 bar`), but prints `no car file for SIMVIN00000000001 — default mode: times, speeds and telemetry, no power` | Re-record with a real anonymized car profile + vehicle mass/power config so `vagcan measure` displays full power/torque telemetry without the `SIMVIN` warning |
-| `docs/assets/demos/info.webp` | `SIMVIN00000000001`, `SIM 1.8T ENGINE`, `SIM906000A`, `SIM 7-SPD DCT`, `EV_SimEngine` | Re-record from real `~/.vagcan/cars/<VIN>/units.json` (with a redacted/placeholder VIN) + `~/.vagcan` ODIS/VCDS cache so real MQB engine/gearbox/gateway identity and software versions are shown |
-| `docs/assets/demos/units.webp` | Only 5 made-up units (`SIM 1.8T ENGINE`, `SIM 7-SPD DCT`, `SIM GATEWAY`, `SIM ESC`, `SIM CLUSTER`, plus silent `body`) | Re-record from real gateway list (~15–20 real MQB units with real addresses, part numbers, and decoded names from ODIS/VCDS) |
-| `docs/assets/demos/faults.webp` | Made-up DTCs (`P000129 Made-up boost pressure sensor`, `P047120 Made-up wheel speed sensor`) on `SIM` units | Re-record from real car DTC + freeze-frame capture (or anonymized real-car fault profile against `~/.vagcan` ODIS/VCDS label cache) so authentic VAG fault text and decoded freeze frames appear |
+| `docs/assets/demos/watch.webp` | ✅ Done (rebuilt from real 10 Hz `drive-watch.csv` on `01 1.8l R4 TFSI` + `02 GSG DQ200G2_M`, real DIDs `202A/2029`, `202F`, `F405`, `F40C`, `028D`, `F40D`) | — |
+| `docs/assets/demos/measure.webp` | Deferred until dry spring roads (winter safety); still synthetic `SIMVIN` | Re-record with a real anonymized car profile + vehicle mass/power config in dry weather |
+| `docs/assets/demos/info.webp` | ✅ Done (rebuilt on anonymized 15-unit MQB profile `TMBAJ7NE0H0000000` + ODIS `SK37X`) | — |
+| `docs/assets/demos/units.webp` | ✅ Done (rebuilt on anonymized 15-unit MQB profile `TMBAJ7NE0H0000000` + ODIS `SK37X`, all 15 named) | — |
+| `docs/assets/demos/faults.webp` | ✅ Done (rebuilt from real `faults-vv.log` on `70E BCM MQBAB M+` + `714 KOMBI` with decoded VCDS English freeze frames) | — |
 
 ### 2. New demos & real-world captures still needed
 
@@ -34,10 +34,10 @@ Before public release, visitors landing on `README.md` should see real VAG contr
 | `dash-hero-in-car` | `docs/assets/hardware/dash-in-car.webp` | Mounted 256×64 OLED dash photo in the car (day/night lighting, 1400 px wide, `<250 KB`, EXIF/GPS stripped, no license plate or personal VIN) |
 | `dash-bench-setup` | `docs/assets/hardware/dash-bench.webp` | Overhead / 45° bench photo of ESP32-C3 SuperMini + SN65HVD230 + SSD1322 OLED + CANable + OBD-II plug showing wiring cleanly (1400 px wide, `<250 KB`, EXIF/GPS stripped) |
 | `dash-oled-video` | GitHub `user-attachments` `.mp4` URL (≤10 MB, H.264 `yuv420p`, muted, no EXIF) | 5–10 s phone video of live OLED in-car: cruise-stalk paging, alarm blink takeover, and 0–100 stopwatch run |
-| `dash-edit-ui` | `docs/assets/ui/dash-edit.webp` | Browser screenshot (`1280×800`) of `vagcan dev dash edit <VIN>` showing real pages/channels with VIN redacted in address bar/header |
+| `dash-edit-ui` | `docs/assets/ui/dash-edit.webp` | ✅ Done (`2560×1600` lossless WebP, 90.6 KB, wired into `README.md`, VIN masked as `TMBAJ7NE0H0000000`) |
 | `measure-view-chart` | `docs/assets/ui/measure-view.webp` | Browser screenshot (`1280×800`) of `vagcan measure view` HTML report chart from a real 0–100 run (speed, acceleration, boost, power) |
 | Dash assembly photos + walkthrough | `docs/dash/hardware.md` (`## Assembly walkthrough` TODO) | Step-by-step wiring/soldering/enclosure assembly guide and photos for the "Build your own dash" section |
-| New CLI demos (optional) | `docs/assets/demos/adaptations.webp`, `docs/assets/demos/sensors.webp` | Noir terminal `.webp` demos for `vagcan adaptations <unit>` (now verified on car) and `vagcan sensors` to cover remaining flagship commands |
+| New CLI demos (optional) | `docs/assets/demos/adaptations.webp` | ✅ Done (rebuilt from real `adapt-09-vv.log`, 132 answered DIDs / 2419 channels on `09 70E BCM MQBAB M+`, wired into `README.md` + `docs/commands.md`) |
 
 ## Solution
 

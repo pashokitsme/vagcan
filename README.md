@@ -46,10 +46,11 @@ vagcan watch --device /dev/ttysNNN
 <!-- MEDIA SLOT: measure-view-chart (see docs/media-checklist.md) -->
 
 <details>
-<summary>More CLI demos: info and units</summary>
+<summary>More CLI demos: info, units, and adaptations</summary>
 
 <p align="center"><img src="docs/assets/demos/info.webp" alt="vagcan info vehicle identity card" width="760"></p>
 <p align="center"><img src="docs/assets/demos/units.webp" alt="vagcan units control-unit table" width="760"></p>
+<p align="center"><img src="docs/assets/demos/adaptations.webp" alt="vagcan adaptations read-only channel dump" width="760"></p>
 
 </details>
 
@@ -66,7 +67,10 @@ Standalone 256×64 OLED layouts — live values, setpoint deviation, boost chart
 <!-- MEDIA SLOT: dash-hero-in-car (see docs/media-checklist.md) -->
 <!-- MEDIA SLOT: dash-bench-setup (see docs/media-checklist.md) -->
 <!-- MEDIA SLOT: dash-oled-video (see docs/media-checklist.md) -->
-<!-- MEDIA SLOT: dash-edit-ui (see docs/media-checklist.md) -->
+<p align="center">
+  <img src="docs/assets/ui/dash-edit.webp" alt="vagcan dev dash edit browser layout editor" width="760"><br>
+  <em><code>vagcan dev dash edit</code>: browser layout editor backed by the board's own WebAssembly renderer.</em>
+</p>
 
 ## Quick start
 
