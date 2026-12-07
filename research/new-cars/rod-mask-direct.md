@@ -1,6 +1,6 @@
 # The shifted-`.rod` mask over a genuine interface — direct-path PoC
 
-**2026-10-25; crypto corrections and PoC 2026-10-26.** Target:
+**2026-10-25; crypto corrections and PoC 2026-10-26; cable transport RE 2026-12-07.** Target:
 `research/.archive/clb-crack/bin/VCDS-arm64-unpacked.exe` (PE ARM64, ImageBase
 `0x140000000`, sha256 `db94f060…07eab57`), static reference notes.
 Companion to `labels.md` §1.3 and `research/.archive/labels/tttext2.md` §3.3b.
@@ -18,7 +18,7 @@ binary, synthetic protocol tests and offline decoding of a real ROD. It is not a
 | Is the direct path blocked by an unreversed custom re-key? | **No.** This build installs the session key through RSA-1024 **OAEP-SHA256**, and the encrypted CB body uses **AES-256-CBC**. | high (static) |
 | Is there a second old-scheme key-install branch? | **No.** The sole AES-256 set-key routine `FUN_14007b140` has one caller, the RSA install path. | high (xref) |
 | Is the PoC implemented? | **Yes.** The existing ROD parser accepts a mask directly; an example builds/decrypts CB blocks and unwraps a local RSA key. | measured |
-| What remains unknown? | The genuine cable's init capture, outer USB framing and whether that cable negotiates this RSA link. The empty OAEP label also remains to be confirmed against a live vector. | — |
+| What remains unknown? | The genuine cable's live init (wrapped-key trigger, initial `msg_type`) and whether the clone answers `0x45` at all; the outer USB framing is resolved statically (§5b). The empty OAEP label also remains to be confirmed against a live vector. | — |
 
 This does not change the project answer in `labels.md` §1.3: ODIS remains the practical route for
 shifted units. It removes the earlier, incorrect claim that the direct route is blocked by an
@@ -145,9 +145,8 @@ synthetic RSA key.
 ## 4. Implemented PoC
 
 **Not on `master`.** The code below lives on the branch `feat/rod-shifted-poc` (`d44360cd`,
-`779ac404`; worktree `.worktrees/rod-shifted`), with its e2e case `tests/e2e/vcds-only/rod-mask.md`.
-Only this note and `labels.md` were brought to `master` (2026-11-07); the paths and commands in
-§4–§5 work on that branch.
+`779ac404`), with its e2e case `tests/e2e/vcds-only/rod-mask.md`. Only this note and `labels.md`
+were brought to `master` (2026-11-07); the paths and commands in §4–§5 work on that branch.
 
 The implementation is in the existing parser, not a parallel ROD implementation:
 
@@ -291,12 +290,60 @@ not on `master`.
 
 ---
 
+## 5b. The cable transport — resolved from `RT-USB.dll` (static RE, 2026-12-07)
+
+`RT-USB.dll` (`research/.archive/clb-crack/bin/`) is a rebranded FTDI D2XX v2.10 library: its export
+table is named `FTD2XX.dll`, its PDB is `d2xxdll\Release\FTD2XX.pdb`, and its versioninfo reads
+"RT-USB library" 3.02.08 / "RossTech USB Drivers" 2.10.00.1. It exports 88 `FT_*` functions and
+contains **no VCDS protocol code** — no framing, no init, no crypto. The cable behind it is an FTDI
+FT232B (`USB\VID_0403&PID_6001` is a decisive string), so on macOS it appears as a native VCP
+(`/dev/cu.usbserial-*`) with no driver. The arm64 26.3 build dropped D2XX and talks HID directly
+(VID `0403`, PID `A00F`, fallback `A0CB`) — which is why the clone works only with VCDS-RUS 24.7:
+26.3 looks for an HID interface the FT232B does not present.
+
+The protocol the app layer speaks over that serial link (offsets are in the arm64 26.3 build):
+
+- **Raw commands** bypass the outer frame: `[53][04][cmd][cmd^0x57]` — `0x15` cfg byte, `0x14`
+  firmware/version, `0xE2` serial+IP; the reply is `[len][cmd-echo][payload…]`.
+- **Outer frame:** `[04][len][payload][xor]`, where `len` is the total frame length (`payload+3`)
+  and `xor` covers every preceding byte including `04` and `len`. RX verifies XOR(whole frame)==0.
+- **CB layer:** `[msg_type][00][cmd:be16][total:be16][chunk_len≤219][payload]`; `msg_type` is a
+  counter at `cable+0x1a8`, +1 per chunk, wrapping 0→1. The encrypted wire form
+  `[mt|0xf0][mt|0xf0][AES-256-CBC(pad16(CB[2..]))][ix]` with IV `IV_TABLE[(mt+1)&0xf]` matches §2.
+- **Init sequence:** raw `0x15`, `0x14` → empty CB `0x24` (reply cmd `0x0007`; `payload[0]==0`
+  ⇒ "Interface busy") → wrapped-key frame `[04][len][m][m][blen][RSA blen−3][xor]` with
+  `m&0xf0==0xf0`, `blen==len(payload)` and a 128-byte RSA block → OAEP-SHA256 unwrap (§3) →
+  session K (32 B) → cipher on. Whether the wrapped key arrives spontaneously or as the reply to
+  CB `0x24` is not statically decidable — a live item.
+- **`0x45` reply:** `D[j] = payload[31−j]` for `j = 0..7` (the last eight bytes reversed), stored
+  at `DAT_15148f724` — matches §1.
+- **Clone quirks:** the interface-version constant is `0x1236`; a counter at `cable+0x5cc8`
+  poisons every third exchange after the fourth → `D[3] ^= 0x80`; a second poison path flags when
+  the cmd-`0x15` byte differs from the cmd-`0x12` CB version; and a version below `0x11c9` expects
+  the encrypted frame length +1 byte.
+
+**Verdict: reproducible from macOS.** pyserial on the FTDI VCP (or libusb bulk) suffices; the first
+bytes are raw `53 04 15 42` and `53 04 14 43`, then CB `0x24` as `04 0A 01 00 00 24 00 00 00 2B`
+(mt=1). The encrypted `0x45` request is `04 36 <m> <m> <48-B ct> <ix> <ox>`; a cleartext-only cable
+would instead take `04 2A <mt> 00 00 45 00 20 20 ‖ chal32 ‖ xor`.
+
+Client: `research/new-cars/scripts/rod45.py` (scan / init / mask — Python is transport only, all
+crypto through the §4 example); `scripts/probe-usb.py` enumerates the device (VID/PID, class,
+endpoints) to identify what the cable emulates.
+
+Remaining unknowns, all live items: the initial `msg_type` (assumed 1), the wrapped-key trigger,
+whether intermediate init CBs (`0x21`/`0x12`/`0x17`/`0x20`) are required first, and the D2XX
+baud/UART configuration (the x86 app is packed; the DLL is generic).
+
+---
+
 ## 6. What remains for a live direct path
 
 1. Capture a genuine interface's init exchange: locate the cleartext 128-byte wrapped-key block,
    confirm RSA negotiation and confirm the empty OAEP label.
-2. Resolve the outer USB framing and observe real `msg_type` / cid values; only then connect the
-   example's CB blocks to a transport.
+2. Observe the real `msg_type` / cid values on the wire and whether the clone answers `0x45` at
+   all — the framing itself is resolved statically (§5b). `scripts/rod45.py mask` is the
+   acceptance test: send the encrypted request, decrypt the reply, verify with `open --reply`.
 3. Keep any extracted private key and future `{file, release → D}` cache under `~/.vagcan`. The PoC
    currently has no mask-cache writer.
 4. Treat a live capture as the acceptance test for transport integration. Do not infer it from the
