@@ -68,3 +68,4 @@ vendor/vcds-*/
 # Rooted (`/*.csv`, not `*.csv`) so a fixture a test needs is still trackable.
 /*.csv
 
+research/captures/imgs/

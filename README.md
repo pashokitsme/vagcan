@@ -87,7 +87,7 @@ Needs an slcan USB-CAN adapter (`MKS CANable V2.0 Pro` — **remove the 120 Ω t
 
 The standalone OLED dash is built from off-the-shelf parts:
 
-- **MCU:** ESP32-C3 SuperMini (rev `v0.3` recommended for working BLE)
+- **MCU:** ESP32-C3 SuperMini (rev `v0.4` recommended for working BLE)
 - **CAN transceiver:** 3.3 V `SN65HVD230` module (120 Ω terminator removed)
 - **Display:** 3.12″ 256×64 SSD1322 OLED (4-wire SPI)
 - **Power & wiring:** OBD-II plug + 12 V → 5 V buck converter (ignition-switched pin 1) + 3D-printed enclosure
