@@ -4,11 +4,17 @@
 
 - Use Conventional Commits (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`, …).
 - Keep commit subjects and PR titles **impersonal**: name the change, never a person (no "owner's", "his", "the user's").
-- End every commit with an `Assisted-By:` trailer naming the AI model — **never** `Co-Authored-By:`:
+- End every commit with trailers — **never** `Co-Authored-By:`:
 
   ```text
-  Assisted-By: <Model Name> <noreply@provider>
+  <Harness>-Session: <session ID>
+  Assisted-By: <Model Name> <noreply@<provider>>
   ```
+
+  The session trailer is keyed by the harness that ran the agent (`OpenCode-Session: ses_…`,
+  `Claude-Session: https://claude.ai/code/session_…`); local sessions get it too, with their
+  own ID. The `Assisted-By` address is the model's provider; for a locally deployed model it
+  is `noreply@localhost`.
 
 ## Commands: `just` (MANDATORY)
 
