@@ -1356,7 +1356,7 @@ where
 	let ink = BinaryColor::On;
 	// An alarm on a chart page inverts the chart's header, as one on a values page inverts its
 	// cell: the header's line is lit and its text dark, the dark row under it stays, so the
-	// trace keeps its edge (`todo/dash/27`, archived).
+	// trace keeps its edge (`ARCHITECTURE.md`, "Permanent dash invariants").
 	let head_ink = if cell.alarm {
 		let line = Rectangle::new(Point::zero(), Size::new(width, HEADER_ROWS as u32 - 1));
 		let _ = target.fill_solid(&line, BinaryColor::On);

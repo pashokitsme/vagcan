@@ -8,7 +8,7 @@
 //! function the `.rod` directory walk uses, so a name the walk would find and a
 //! name this finds can never disagree.
 //!
-//! **One source per run** (CLAUDE.md, "ODIS and VCDS are independent sources"). An
+//! **One source per run** (AGENTS.md, "ODIS and VCDS are independent sources"). An
 //! [`Extracted`] is opened over the run's one source ([`crate::source::Run`]) — an ODIS
 //! project, or the machine's VCDS installation — and holds that source's cache and
 //! nothing else, so no row, name or text id of the other can reach a reader through it.
@@ -25,7 +25,7 @@
 //!
 //! The reference car's proven gear row reads raw `0x0C` as reverse; this
 //! project's `0x210F` calls the same raw value "Gear 9"
-//! (`.archive/research/labels/odis-format.md` §7.1). They may simply be different
+//! (`research/.archive/labels/odis-format.md` §7.1). They may simply be different
 //! channels on different units, and one minute with the car settles it — select
 //! reverse, read `0x210F` on `7E0` and `0x3816` on `7E1`. Until somebody does,
 //! [`merge`] keeps the proven row and the extracted one stays unread. No code
@@ -973,7 +973,7 @@ mod tests {
 	}
 
 	/// With both installed a run reads one source, ODIS by default, and nothing of VCDS's
-	/// fills a field ODIS does not describe (CLAUDE.md, "ODIS and VCDS are independent").
+	/// fills a field ODIS does not describe (AGENTS.md, "ODIS and VCDS are independent").
 	#[test]
 	fn with_both_a_units_adaptations_are_one_source_s_never_mixed() {
 		let here = tempfile::tempdir().unwrap();

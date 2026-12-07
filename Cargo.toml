@@ -7,7 +7,7 @@ members = [
   "crates/uds/vag-uds-client",
   "crates/uds/vag-uds-capture",
   "crates/uds/vag-uds-sim",
-  # data/ — somebody else's diagnostic files, parsed and cached.
+  # data/ — external diagnostic files, parsed and cached.
   "crates/data/vag-data-labels",
   "crates/data/vag-data-db",
   # dash/ — the OLED device. Its firmware is excluded (see below), not absent.
@@ -16,6 +16,7 @@ members = [
   "crates/dash/vag-dash-wasm",
   "crates/dash/vag-dash-ble",
   "crates/dash/vag-dash-cfg",
+  "crates/dash/vag-dash-host",
   # cli/ — what a person runs, in four layers. `core` is what both command
   # crates stand on; `diag` reads cars and the files that explain them;
   # `measure` is the stopwatch and depends on `core` alone, which is what makes
@@ -70,14 +71,15 @@ members = [
 # the host and fails deep inside `portable-atomic`.
 exclude = [
   "crates/dash/vag-dash-fw",
-  "research/dash/host",
-  "research/dash/probes",
+  "research/.archive/dash-probes",
+  "research/measure/roles-sweep",
   "research/odis-dtc/dump",
 ]
 
 [workspace.package]
 edition = "2024"
 rust-version = "1.85"
+license = "PolyForm-Noncommercial-1.0.0"
 
 [workspace.dependencies]
 # `default-features = false` is what lets vag-uds-transport / vag-uds-client / vag-uds-can

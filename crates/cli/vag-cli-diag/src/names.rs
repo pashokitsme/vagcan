@@ -45,7 +45,7 @@ pub struct NamesFile {
 
 /// The file `dev vcds names` searches when none is named: the VCDS store's `names.json`,
 /// the VCDS text table's names, and no other — it is a VCDS tool, and an ODIS project's
-/// pooled names are another source's (CLAUDE.md, "ODIS and VCDS are independent sources").
+/// pooled names are another source's (AGENTS.md, "ODIS and VCDS are independent sources").
 pub fn project_files(vcds: &crate::project::Project) -> Vec<NamesFile> {
 	vec![NamesFile {
 		source: "VCDS",
@@ -56,11 +56,10 @@ pub fn project_files(vcds: &crate::project::Project) -> Vec<NamesFile> {
 /// Run the command (see the module docs) over every file of `files` that is
 /// there.
 pub fn run(needle: &str, limit: usize, files: &[NamesFile]) -> Result<()> {
-	// The ordinary reason no file is there is that nobody has run `vagcan
-	// setup` yet, and "No such file or directory" leaves a reader with nothing
-	// to do about it. The names cannot ship with the tool — they are derived
-	// from Ross-Tech's and VW's data — so a fresh checkout not having them is
-	// expected, and saying which command makes them is the whole job here.
+	// The ordinary reason no file is there is that `vagcan setup` has not been
+	// run yet, and "No such file or directory" leaves a reader with nothing to
+	// do about it. Saying which command generates the local names file is the
+	// whole job here.
 	let present: Vec<&NamesFile> = files.iter().filter(|f| f.path.is_file()).collect();
 	if present.is_empty() {
 		let headline = "the measurement names are not on this machine, and `vagcan dev vcds names` needs them";
@@ -133,7 +132,7 @@ fn render(hits: &[(&str, &str, &str)], total: usize, limit: usize, tagged: bool)
 mod tests {
 	use super::*;
 
-	/// Invented names: the label files' own are Ross-Tech's.
+	/// Synthetic test names.
 	fn catalog() -> serde_json::Value {
 		serde_json::json!({
 				"000017": "Synthetic manifold pressure",

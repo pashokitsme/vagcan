@@ -32,7 +32,7 @@ pub struct Config {
 	pub brightness: u8,
 	/// Which page is showing when the device wakes up: an index into the plan's pages.
 	pub active_page: u8,
-	/// The stopwatch's last finished run (`todo/dash/19`): each mark in km/h with its time in
+	/// The stopwatch's last finished run (`ARCHITECTURE.md`, "The dash"): each mark in km/h with its time in
 	/// milliseconds. Kept by the mark it timed rather than by its place, so a plan whose
 	/// marks changed shows a dash for a mark this run never timed, not another mark's time.
 	pub last_run: heapless::Vec<(u16, u32), MAX_MARKS>,

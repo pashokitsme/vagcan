@@ -446,7 +446,7 @@ mod tests {
 		assert_eq!(storage("state page=0/2 unsaved=1 gen=5"), "UNSAVED — 'save' to keep it");
 	}
 
-	/// The board's fault count (`todo/dash/20`): pushed once it ends, `faults=9 failing=1` or
+	/// The board's fault count (`ARCHITECTURE.md`, "The dash"): pushed once it ends, `faults=9 failing=1` or
 	/// `faults=?`, nothing before.
 	#[test]
 	fn the_fault_count_is_said_as_stored_and_failing_now_or_why_there_is_none() {

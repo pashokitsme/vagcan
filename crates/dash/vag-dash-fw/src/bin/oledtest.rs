@@ -1,6 +1,6 @@
 //! Does the glass light? A test picture on the SSD1322, and nothing else.
 //!
-//! Bring-up probe for the 3.12″ 256×64 OLED (`todo/dash/22-oled.md`). The link to the
+//! Bring-up probe for the 3.12″ 256×64 OLED (`ARCHITECTURE.md`, "The dash"). The link to the
 //! controller is write-only, so the only judge is a person looking at it; this draws three
 //! pictures a person can check, in turn, and says on the USB console which one is up:
 //!

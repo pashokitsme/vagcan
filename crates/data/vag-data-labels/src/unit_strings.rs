@@ -134,7 +134,7 @@ mod tests {
 		out
 	}
 
-	/// The ids are invented: which id VCDS gives which unit is Ross-Tech's table.
+	/// Synthetic unit IDs for testing per-key alphabet decoding.
 	#[test]
 	fn a_unit_reads_through_its_ids_alphabet_with_the_signs_left_alone() {
 		let section = [

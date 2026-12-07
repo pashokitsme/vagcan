@@ -1,4 +1,4 @@
-//! The board's one fault count (`todo/dash/20`): when it starts, when it waits, what it asks
+//! The board's one fault count (`ARCHITECTURE.md`, "The dash"): when it starts, when it waits, what it asks
 //! the planner, what it says on USB, and what the panel and `state` show.
 //!
 //! [`vag_uds_client::faultcount`] is the count itself — the gateway's installation list, the

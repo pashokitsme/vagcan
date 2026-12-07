@@ -205,7 +205,7 @@ fn columns_override(value: Option<&str>) -> Option<usize> {
 	value?.trim().parse::<usize>().ok().filter(|n| *n > 0)
 }
 
-/// The width a listing wraps its free text to when the terminal's is not known (CLAUDE.md,
+/// The width a listing wraps its free text to when the terminal's is not known (AGENTS.md,
 /// "Command output": readable at 80 columns).
 pub const WIDTH: usize = 80;
 

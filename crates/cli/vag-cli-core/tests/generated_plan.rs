@@ -54,7 +54,7 @@ fn the_generated_plan_carries_a_button_on_each_free_pin() {
 fn the_generated_plan_carries_the_strip_and_a_titled_chart() {
 	use vag_dash_render::Volts;
 	use vag_dash_render::plan::{Page, Standstill};
-	// The joins as indices (`todo/dash/27`): the values page reads the voltage from channel 2,
+	// The joins as indices (`ARCHITECTURE.md`, "Permanent dash invariants"): the values page reads the voltage from channel 2,
 	// the chart has it off and holds the first history slot.
 	assert!(PLAN.joins_hold());
 	assert_eq!(PLAN.pages[0].volts(), Some(2));

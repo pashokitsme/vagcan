@@ -1,9 +1,8 @@
 //! `vagcan setup` — the one command that makes this tool usable.
 //!
-//! Everything this tool knows about a car's control units comes from somebody
-//! else's data, and none of it may be redistributed. So it is not in this
-//! repository and never will be, and the price of that is a step somebody has to
-//! run once. This is that step.
+//! External ODIS/VCDS diagnostic files and per-car records live under
+//! `~/.vagcan/` rather than in the repository, so `vagcan setup` imports them
+//! offline once before car commands run.
 //!
 //! **Two sources now, so it is a choice rather than an argument.**
 //! [`source::choose`] asks which — a VCDS installation, an extracted
@@ -97,7 +96,7 @@ use crate::registry::{ODX_DIR, TEXT_TABLES, build_of, codes_language, text_page}
 /// Label files-wide `.rod` files whose keys every car needs.
 ///
 /// `RD.rod` is the fault registry — the hop from a unit's own fault number to
-/// the code that names it (`.archive/research/labels/fault-naming-hop.md`) — and `MUX.rod`
+/// the code that names it (`research/.archive/labels/fault-naming-hop.md`) — and `MUX.rod`
 /// carries the shared multiplexer tables. Both are one file for the whole
 /// label files, so recovering their keys once serves every vehicle.
 ///
@@ -693,7 +692,7 @@ async fn run_with(io: &mut impl crate::ui::menu::Asker, dialog: &mut impl source
 		crate::project::remember(&project.id)?;
 	}
 	// Each source this run read, asked of that source alone: the two are independent, and
-	// a VCDS run must not close on scalings an ODIS project beside it holds (CLAUDE.md).
+	// a VCDS run must not close on scalings an ODIS project beside it holds (AGENTS.md).
 	use vag_cli_core::source::Source;
 	let pool = crate::project::rod_pool()?;
 	let ready = |source: Source| -> Result<Ready> {
@@ -806,7 +805,7 @@ fn prepare_cache(cache: &Path, refresh: bool, reads: &[(&str, String)]) -> Resul
 /// A relative `dir` — recorded by an older vagcan, true in the directory it ran in — is
 /// never looked for from this process's working directory: in a checkout it would name
 /// a folder there and suggest `setup --refresh vendor/…`, which is the guess this tool
-/// does not make (`CLAUDE.md`). It is named as a path nothing resolves.
+/// does not make (`AGENTS.md`). It is named as a path nothing resolves.
 fn read_again(kind: &str, dir: &str) -> String {
 	let at = Path::new(dir);
 	if !at.is_absolute() {
@@ -1520,7 +1519,7 @@ fn names(pool: &Path, project: &crate::project::Project) -> Result<Step> {
 		&& let Ok(bytes) = std::fs::read(&source)
 		&& vag_data_labels::rod::key_cost(&bytes, "TXT") == Some(vag_data_labels::rod::KeyCost::AnchorSweep)
 	{
-		// Why, for the next reader of this code: `.archive/research/labels/tttext2.md`
+		// Why, for the next reader of this code: `research/.archive/labels/tttext2.md`
 		// §3.3. The person running `setup` is owed what it costs them and what to do.
 		return Ok(
 			Step::new(vag_data_db::VCDS, "names", State::Missing, format!("{name} opens only inside VCDS"))
@@ -1727,7 +1726,7 @@ fn is_newer(out: &Path, source: &Path) -> bool {
 /// What `-v` says about scalings when the project has none.
 ///
 /// A VCDS installation's label files carry names and no numbers
-/// (`.archive/research/labels/rod-labels.md` §4.0c); its registry carries them
+/// (`research/.archive/labels/rod-labels.md` §4.0c); its registry carries them
 /// for the units of the cars this machine has met, and the registry row says
 /// itself why it brought none — no car yet, or units the installation cannot
 /// open. So this names only what that row cannot, and says nothing that would
@@ -2197,7 +2196,7 @@ mod tests {
 	#[test]
 	fn a_name_already_in_names_json_is_not_changed_under_somebody() {
 		// The two sources agree about what a text id means — that is the whole
-		// finding `.archive/research/labels/odis-crib.md` rests on — so where they do
+		// finding `research/.archive/labels/odis-crib.md` rests on — so where they do
 		// not, the incumbent is what every earlier run has been reporting.
 		let here = TempDir::new("names");
 		let path = here.write("names.json", br#"{"000116": "Transmission Input Speed"}"#);

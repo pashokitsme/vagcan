@@ -25,8 +25,8 @@ pub(crate) fn tea_decrypt_block(block: [u8; 8], key: &[u32; 4]) -> [u8; 8] {
 
 /// Encrypt one 8-byte TEA block — the inverse of [`tea_decrypt_block`].
 ///
-/// Test-only, and one copy of it: the tool never writes an encrypted file, but
-/// its tests have to, to build label files with no Ross-Tech data in them.
+/// Test-only: the tool never writes encrypted files, so this exists solely
+/// to synthesize `.rod`/`.clb` fixtures in unit tests.
 #[cfg(test)]
 pub(crate) fn tea_encrypt_block(block: [u8; 8], key: &[u32; 4]) -> [u8; 8] {
 	let mut v0 = u32::from_le_bytes(block[0..4].try_into().unwrap());

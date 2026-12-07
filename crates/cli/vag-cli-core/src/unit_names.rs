@@ -1,6 +1,6 @@
 //! Which name and which number a control unit has in this run: the one place that says.
 //!
-//! **One source per run** (CLAUDE.md, "ODIS and VCDS are independent sources"), for unit names
+//! **One source per run** (AGENTS.md, "ODIS and VCDS are independent sources"), for unit names
 //! and numbering as for everything else (owner, 2026-10-21). [`UnitNames`] is opened over the
 //! run's one [`Run`] and answers from that source alone:
 //!

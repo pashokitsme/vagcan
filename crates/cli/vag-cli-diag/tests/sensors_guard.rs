@@ -2,7 +2,7 @@
 //!
 //! Off the emissions block (`7E0`–`7E7`) `sensors --unit <unit>` asks one unit the standard
 //! OBD-II identifiers that nothing binds it to answer — a sweep, guarded as `units
-//! --identify <unit>` is (`CLAUDE.md`, Safety; `car::sensors`). Each test proves one part of
+//! --identify <unit>` is (`AGENTS.md`, Safety; `car::sensors`). Each test proves one part of
 //! that guard; the refusal through the dash board and its `--slcan` exception are the
 //! device's, proven in `vag-cli`'s `main.rs` with the words this command refuses in. The
 //! last test holds `units --identify <unit>` to the same line between a unit going quiet and

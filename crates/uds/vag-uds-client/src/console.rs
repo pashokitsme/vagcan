@@ -8,7 +8,7 @@
 //! - **slcan (Lawicel) command lines**, CR-terminated ASCII — `vagcan --slcan`, which
 //!   makes the board a plain CAN adapter.
 //!
-//! `todo/dash/14-one-bus-three-clients.md` §3 decided the board's two modes and that
+//! `ARCHITECTURE.md` ("The dash" — USB cable) specifies the board's two modes and that
 //! the first bytes choose between them. [`Console`] is that choice, with no I/O and no
 //! clock, so it is tested here and the firmware only acts on what it says:
 //!

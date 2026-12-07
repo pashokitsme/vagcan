@@ -554,8 +554,8 @@ fn setup_advice(cars: &Cars) -> String {
 		// what creates it, and it reports its own failure better than a screen
 		// that only knows the directory would not open.
 		_ => "  vagcan setup     read a car model's data, offline. Without it a reading is a bare\n                   \
-              identifier and a number: the names and the scalings come from somebody\n                   \
-              else's data, which may not be shipped with this tool.\n\n  \
+              identifier and a number: names and scalings are read from your local\n                   \
+              ODIS project or VCDS installation into ~/.vagcan/.\n\n  \
               Point it at an extracted ODIS-Service project (names and scalings) or a\n  \
               VCDS installation (names; the channels of the units `watch`, `measure` or\n  \
               `units --identify` records). With no path it asks which, and offers to\n  \

@@ -1,9 +1,9 @@
 # The shifted-`.rod` mask over a genuine interface — direct-path PoC
 
 **2026-10-25; crypto corrections and PoC 2026-10-26.** Target:
-`.archive/research/clb-crack/bin/VCDS-arm64-unpacked.exe` (PE ARM64, ImageBase
-`0x140000000`, sha256 `db94f060…07eab57`), analysed read-only with REA / Ghidra 12.1.4.
-Companion to `labels.md` §1.3 and `.archive/research/labels/tttext2.md` §3.3b.
+`research/.archive/clb-crack/bin/VCDS-arm64-unpacked.exe` (PE ARM64, ImageBase
+`0x140000000`, sha256 `db94f060…07eab57`), static reference notes.
+Companion to `labels.md` §1.3 and `research/.archive/labels/tttext2.md` §3.3b.
 
 No genuine interface or car was used. The evidence below is static observation of the shipped
 binary, synthetic protocol tests and offline decoding of a real ROD. It is not a live-link claim.
@@ -101,7 +101,7 @@ at `0x1400730d0` is ordinary CBC decryption.
 | 16 × 16-byte IV table | `0x140171d30` |
 
 The PoC consumes and produces exactly these encrypted CB blocks, including their final XOR byte.
-It deliberately does **not** add an outer `[04][len]…[xor]` transport frame: the decompiled outer
+It deliberately does **not** add an outer `[04][len]…[xor]` transport frame: the outer
 length/copy logic is ambiguous, and this project has no verified genuine-interface USB transport.
 
 ---
@@ -128,13 +128,13 @@ OAEP label = empty (pending confirmation against a genuine capture)
 ```
 
 If a genuine exchange fails while RSA and AES known-answer tests pass, the OAEP label arguments
-are the first interoperability detail to revisit.
+are the first protocol parameter to revisit.
 
 ### 3.1 Local private key, not a committed secret
 
 The binary carries a 609-byte DER `RSAPrivateKey` at **`0x140171a30`**, loaded by `FUN_140073248`.
 Its modulus begins `d32e7bbc…`; the existing extractor is
-`.archive/research/clb-crack/extract_rsa_key.py` (not a `scripts/` subdirectory).
+`research/.archive/clb-crack/extract_rsa_key.py` (not a `scripts/` subdirectory).
 
 The PoC accepts a local PKCS#1 or PKCS#8 PEM and requires RSA-1024. It does not embed that key,
 print the unwrapped session key, or write keys/masks into the checkout. Tests generate their own
@@ -143,6 +143,11 @@ synthetic RSA key.
 ---
 
 ## 4. Implemented PoC
+
+**Not on `master`.** The code below lives on the branch `feat/rod-shifted-poc` (`d44360cd`,
+`779ac404`; worktree `.worktrees/rod-shifted`), with its e2e case `tests/e2e/vcds-only/rod-mask.md`.
+Only this note and `labels.md` were brought to `master` (2026-11-07); the paths and commands in
+§4–§5 work on that branch.
 
 The implementation is in the existing parser, not a parallel ROD implementation:
 
@@ -184,8 +189,7 @@ Synthetic checks:
 
 Real-file check without another brute-force run: `tttext2.md` §4.1 had already recovered
 `iv[3..8] = b1 a4 81 5c a3` for `EV_HCP4Contr2OBDAU41X_BY64.rod [FFMUX]`, with anchor `0x4d`.
-Combining that saved result with the name-derived IV gives the file's full mask locally. Neither
-that mask nor the ROD was added to the repository.
+Combining that saved result with the name-derived IV gives the file's full mask locally.
 
 Both `open --mask` and the complete `request` / emulated `open --reply` path were run against the
 real local file. An independent Python/LibreSSL oracle generated the challenge, synthetic RSA-OAEP
@@ -205,7 +209,85 @@ All sections opened at their declared lengths:
 
 A one-byte change to the mask leaves every compressed section `Undecodable`, as intended.
 
-These are strong offline interoperability checks, not evidence that a physical cable was contacted.
+These are offline protocol checks, not evidence that a physical cable was contacted.
+
+---
+
+## 5a. Live capture plan — debugger first (not yet performed)
+
+The first hardware experiment needs neither USB decryption nor RSA. With the interface connected to
+the computer, let VCDS make the `0x45` request and read the resulting eight-byte `D` from its process.
+This validates one file, not a whole platform or corpus. For a 2021+ test, choose an `SK38`/`SK38P`
+ROD; SK37X is Octavia III and is not evidence for the newer platform. No car is needed if VCDS opens
+the ROD offline. If the UI loads it only while connecting to a unit, that step needs a stationary car,
+not an identifier sweep.
+
+These offsets apply only to the ARM64 26.3 build identified above. Another build or architecture first
+needs its offsets re-derived. The commands below run in the PoC branch/worktree named in §4,
+not on `master`.
+
+1. **Choose and fingerprint one target.** Pick a shifted `SK38`/`SK38P` file with a compressed `MWB`
+   or `DTC` section from the same VCDS installation that will be debugged. Use a local copy with an
+   unchanged basename, retain its SHA-256 and compute its expected gate and challenge:
+
+   ```bash
+   cd .worktrees/rod-shifted
+   ROD=/path/to/target_SK38.rod
+   shasum -a 256 "$ROD"
+   cargo run -p vag-data-labels --example rod-shifted -- challenge "$ROD"
+   ```
+
+   The command must print an eight-digit `gate` and a 32-byte `challenge`. A six-digit gate identifies
+   a classic file, not a shifted target.
+
+2. **Attach to VCDS and resolve ASLR.** Attach the debugger in the environment running VCDS and find
+   the loaded module's base `B`. The relevant addresses are:
+
+   | what | runtime address |
+   |---|---|
+   | gate `G`, little-endian `uint32` | `B + 0x1148f6e0` |
+   | mask `D`, eight bytes | `B + 0x1148f724` |
+   | `0x45` challenge/reply routine | `B + 0x73df8` |
+
+   In WinDbg, for example, replace `B` with its numeric value and set a write watchpoint on `D`; the
+   second breakpoint confirms entry into the `0x45` exchange:
+
+   ```text
+   ba w8 B+0x1148f724
+   bp B+0x73df8
+   ```
+
+3. **Open the selected ROD once in VCDS.** Opening a file first clears `G` and `D`, so the initial
+   zeroing is not the capture. Continue through the `0x45` exchange and stop on the write after the
+   interface's reply. Read the values with:
+
+   ```text
+   dd B+0x1148f6e0 L1
+   db B+0x1148f724 L8
+   ```
+
+   Check that `G` equals the target's gate (the debugger displays hex; the PoC prints decimal) and that
+   the capture belongs to the selected file. Copy the eight `D` bytes in memory order, **without
+   reversing them**. Reversal applies to the last eight bytes of the raw `0x45` reply, not to the
+   already extracted global `D`. Record the VCDS build, interface type, filename, file SHA-256, gate
+   and mask locally. Reopen the same file and require the mask to reproduce.
+
+4. **Validate the capture offline.** Pass the captured bytes directly to the existing decoder:
+
+   ```bash
+   cargo run -p vag-data-labels --example rod-shifted -- \
+     open "$ROD" --mask MASK_HEX
+   ```
+
+   Success means a zero exit status, every section reports `Tea` or `Zlib`, and every compressed section
+   inflates to its declared length. If that fails, check the VCDS build, exact filename and file hash,
+   gate, and capture timing. Interface type `0x1236` also needs the clone-poison caveat from §1: VCDS
+   can flip bit 7 of `D[3]`, so such a capture is not automatically the clean mask.
+
+5. **Scale only after a modern-file success.** Automate capture for the required files, keyed by VCDS
+   release, filename and file hash, and keep the resulting mask cache under `~/.vagcan`. A mask is not
+   universal: it belongs to one file and data release. Capturing the genuine interface's USB init and
+   `0x45` traffic for a VCDS-independent transport remains a separate stage (§6).
 
 ---
 
@@ -215,17 +297,11 @@ These are strong offline interoperability checks, not evidence that a physical c
    confirm RSA negotiation and confirm the empty OAEP label.
 2. Resolve the outer USB framing and observe real `msg_type` / cid values; only then connect the
    example's CB blocks to a transport.
-3. Keep any extracted private key and future `{file, release → D}` cache under `~/.vagcan`, out of
-   the checkout. The PoC currently has no mask-cache writer.
+3. Keep any extracted private key and future `{file, release → D}` cache under `~/.vagcan`. The PoC
+   currently has no mask-cache writer.
 4. Treat a live capture as the acceptance test for transport integration. Do not infer it from the
    synthetic and offline checks above.
 
 Offline derivation of `D` from label data is still impossible. This work supplies the standard
 crypto and parser path for an owner who already has the genuine interface or a mask; it does not
 open the shifted corpus without either. ODIS remains the project's actual answer for shifted units.
-
-### Caveat — legal / policy
-
-Using the binary's embedded Ross-Tech private key for local interop on one's own genuine cable is
-one thing; shipping that key is another, under the same redistribution line as label data. Keep it
-and derived masks outside the checkout.

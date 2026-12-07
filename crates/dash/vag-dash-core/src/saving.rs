@@ -1,5 +1,5 @@
 //! What the settings in RAM are against what flash holds, and what a run the stopwatch kept
-//! at speed does at the next standstill (`todo/dash/19`).
+//! at speed does at the next standstill (`ARCHITECTURE.md`, "The dash").
 //!
 //! Pure on purpose, like [`crate::schema`]: the decisions live here, where this crate's
 //! `tests/settings_saving.rs` runs them on the host. The firmware holds one [`Saving`] beside its configuration and does what it says.

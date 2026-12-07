@@ -3,6 +3,7 @@ name = "vag-dash-cfg"
 version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 
 # `dashcfg` is what a person types; the package is named for what it configures.
 [[bin]]

@@ -63,9 +63,22 @@ pub struct Found {
 	pub manufacturer: BTreeMap<u16, Vec<u8>>,
 }
 
+/// The name the dash board advertises: `vag-dash-fw`'s `DEVICE_NAME`.
+pub const BOARD_NAME: &str = "vagcan-dash";
+
 impl Found {
 	pub fn speaks_nus(&self) -> bool {
 		self.services.contains(&NUS_SERVICE)
+	}
+
+	/// A dash board: the UART service heard, or the board's own name.
+	///
+	/// The service's UUID is in the board's scan response — the advertisement's 31 bytes hold
+	/// the name — and a scan does not always get the scan response: one in ten scans of six
+	/// seconds heard the board by name alone, and `vagcan --ble` then found nothing, a third of
+	/// its runs (2026-10-28). Connecting finds the service whichever way the board was heard.
+	pub fn is_board(&self) -> bool {
+		self.speaks_nus() || self.name.as_deref() == Some(BOARD_NAME)
 	}
 
 	/// A device with no name is not a broken device — plenty advertise only an
@@ -80,28 +93,12 @@ impl Found {
 	}
 }
 
-/// Said before the first Bluetooth call, on macOS only.
+/// This computer's first Bluetooth adapter.
 ///
 /// macOS lets a program use Bluetooth only with the permission of the terminal app it runs
-/// in. A terminal started by another app (an IDE, an agent) answers to that app instead, and
-/// when it has no Bluetooth entitlement macOS kills the process at the first call — exit 134,
-/// no output, no error to catch. So this is said before that call, not in an error after it.
-pub const PERMISSION_HINT: &str = "\
-Bluetooth: macOS needs permission for your terminal app (System Settings → Privacy & Security → Bluetooth).
-If the program ends right after this line, the terminal was started by another app (an IDE, an agent): run it from Terminal.app.";
-
-/// [`PERMISSION_HINT`] where it applies: the platforms whose Bluetooth kills a process it
-/// does not allow.
-pub fn permission_hint() -> Option<&'static str> {
-	cfg!(target_os = "macos").then_some(PERMISSION_HINT)
-}
-
-/// This computer's first Bluetooth adapter. The first Bluetooth call of every tool here, so
-/// [`permission_hint`] is said on stderr before it.
+/// in; a terminal started by another app (an IDE, an agent) answers to that app instead, and
+/// without its entitlement macOS kills the process here — exit 134, nothing printed.
 pub async fn adapter() -> Result<Adapter> {
-	if let Some(hint) = permission_hint() {
-		eprintln!("{hint}");
-	}
 	Manager::new().await?.adapters().await?.into_iter().next().context(
 		"no Bluetooth adapter (on macOS this also means Bluetooth access was denied: allow the app that runs \
              this in System Settings → Privacy & Security → Bluetooth)",
@@ -170,7 +167,7 @@ async fn listen_for_boards(adapter: &Adapter, cap: Duration) -> Result<Vec<Found
 	let mut first = None;
 	loop {
 		tokio::time::sleep(SCAN_LOOK).await;
-		let boards: Vec<Found> = heard(adapter).await?.into_iter().filter(Found::speaks_nus).collect();
+		let boards: Vec<Found> = heard(adapter).await?.into_iter().filter(Found::is_board).collect();
 		let elapsed = started.elapsed();
 		if first.is_none() && !boards.is_empty() {
 			first = Some(elapsed);
@@ -388,11 +385,26 @@ impl Pipe for NusPipe {
 		self.closed = chunk.is_none();
 		chunk
 	}
+
+	/// Disconnect now, awaited. The drop's disconnect is spawned, and a process that exits
+	/// right after may never run it: the board, which serves one central and does not
+	/// advertise while it does, then waits out the link's supervision timeout instead.
+	async fn close(&mut self) {
+		if self.closed {
+			return;
+		}
+		self.closed = true;
+		self.pump.abort();
+		self.peripheral.disconnect().await.ok();
+	}
 }
 
 impl Drop for NusPipe {
 	fn drop(&mut self) {
 		self.pump.abort();
+		if self.closed {
+			return;
+		}
 		let Ok(runtime) = tokio::runtime::Handle::try_current() else { return };
 		let peripheral = self.peripheral.clone();
 		runtime.spawn(async move {
@@ -439,16 +451,6 @@ pub fn flush() {
 mod tests {
 	use super::*;
 	use futures::stream;
-
-	/// Said before the call macOS kills a process at, so a person sees why it ended.
-	#[test]
-	fn the_permission_hint_says_where_to_allow_bluetooth_and_what_to_run_it_from() {
-		let lines: Vec<&str> = PERMISSION_HINT.lines().collect();
-		assert_eq!(lines.len(), 2, "short: {PERMISSION_HINT}");
-		assert!(lines[0].contains("System Settings → Privacy & Security → Bluetooth"), "{}", lines[0]);
-		assert!(lines[1].contains("Terminal.app"), "{}", lines[1]);
-		assert_eq!(permission_hint().is_some(), cfg!(target_os = "macos"));
-	}
 
 	#[test]
 	fn a_scan_stops_a_moment_after_the_first_board_and_at_the_cap_when_none_comes() {

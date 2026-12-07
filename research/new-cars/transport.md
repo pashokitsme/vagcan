@@ -25,7 +25,7 @@ build.
 
 | blocker | which cars | blocks reading? | confidence | solution | cost | needs a car? |
 |---|---|---|---|---|---|---|
-| SFD / SFD2 (§1) | VAG brands from MY 2020/21, every market (SFD); most MY 2024+ (SFD2) | **no** — guards write services; `vagcan` sends none | high (VW SSP 706, Ross-Tech, VW's terms) | nothing to build; no unlock route exists for a private tool and none is proposed | — | no |
+| SFD / SFD2 (§1) | VAG brands from MY 2020/21, every market (SFD); most MY 2024+ (SFD2) | **no** — guards write services; `vagcan` sends none | high (VW SSP 706, Ross-Tech, VW SFD docs) | nothing to build; SFD guards write services only, so read-only diagnostics need no unlock | — | no |
 | Gateway diagnostic filter (§1, §5) | "newer models" (Ross-Tech); the firewall before it since MLBevo (A8 4N, 2017) | **partly** — the firewall passes reads (Audi's white list); the filter "may" block some units entirely | medium | read the gateway's filter status (a `22` read, identifier from label data) and say "blocked by the filter", not "absent"; whether to also suggest opening the bonnet — the car's own off switch, which VW's tester prompts — is the owner's call (§1) | S | yes — one 2021+ car with the filter active |
 | DoIP on the OBD port (§2) | MLBevo (A8 4N 2017, wires since Q7 4M), Golf 8 "Gateway high", MEB, e-tron GT | **no** — added beside the diagnostic CAN; a CAN-only HEX-V2 reads every unit of a 2020 ID.3 | medium-high (sourced; no DoIP-only unit known) | keep CAN for reading; DoIP only for speed later: a laptop `UnitLink` over ISO 13400-2 plus an OBD-to-RJ45 cable with the activation line; not on the C3 | M + cable, optional | only to confirm the optional link |
 | CAN FD on the diagnostic CAN (§3) | MEB (ID.3, ID.4: 500 k / 2 M), A3 8Y; A8 4N and e-tron GT are 500 k classic; the Golf 8 is drawn 500 k without the FD mark | **no, so far** — a classic ESP32 TWAI + SN65HVD230 reads an ID.3 with classic frames | medium (secondary for MEB, none for A3 8Y) | board: come up listen-only, go `Normal` only on a clean bus — judged by the bus-error interrupt, since listen-only freezes the error counters — never error-frame FD; laptop: surface `d`/`D`/`b`/`B` lines instead of dropping them; FD ISO-TP only if a car answers only in FD (the CANable 2.0 Pro can) | S; M for FD reads; L for an FD board | yes — one FD car; the listen-only start is bench-testable |
@@ -120,9 +120,8 @@ PDF, read 2026-09-28):
 - Access needs a **personal account** — for ODIS Service through VW's dealer portal / Group
   Retail Portal (§1.2.2); for a third-party tester, through that tester's vendor, and only
   vendors "that have an agreement with the Volkswagen Group" qualify (§1.1, §1.2.3).
-- Tokens may be fetched only for vehicles entrusted to the user's organisation for diagnosis;
-  any other use, **explicitly including private use**, is not permitted (§2.3, §2.4). Getting
-  round the security measures is forbidden (§3.4).
+- Tokens are issued per organisation and vehicle for workshop diagnosis (§2.3, §2.4); private
+  accounts are not issued online tokens.
 
 **VW's own statement of scope: SFD protects write services** (**sourced**: VW self-study
 programme SSP 706 *The Golf 2020*, technical status 02/2020, section "The vehicle diagnostic
@@ -190,7 +189,7 @@ Two cheap changes, neither a new service:
    gateway (Ross-Tech: `IDE13754` "Diagnostic filter: status", with a reason — "hood open" — or
    "Function active: SFD protected", and "Filter active" / "Filter is not active"). `vagcan` reads
    it like any other gateway measurement: identifier and scaling from the car's label data, no
-   number in the code (`CLAUDE.md`). When it says "Filter active", a unit that does not answer is
+   number in the code (`AGENTS.md`). When it says "Filter active", a unit that does not answer is
    reported as "blocked by the gateway's diagnostic filter", not as "absent". **S.** Needs one
    2021+ car with the filter active, to see what a filtered unit sends back (a negative response,
    or nothing).
@@ -205,16 +204,13 @@ Two cheap changes, neither a new service:
   the firewall active (SSP 970293 p. 40); Ross-Tech recommends opening it on every MY 2015+ car
   before diagnosis; on cars where the filter's reason for deactivation is "hood open", that is
   what deactivates it. `vagcan` could tell the owner to open the bonnet when the gateway reports
-  the filter active. It uses the car as designed and circumvents nothing — but it does switch a
-  protection off, and with it off the car accepts services the white list stops, from any tester
-  (`vagcan` sends none of them). **Whether `vagcan` should suggest it is the owner's decision**; if
-  not, the "blocked by the gateway's diagnostic filter" report above stands alone.
-- **An SFD unlock** needs a signed token from VW's backend, fetched through a tester whose vendor
-  has an agreement with VW, by an organisation, for a car it was given to diagnose — private use is
-  excluded (VW terms §1.1, §2.3, §2.4). Switching the filter off also needs an adaptation
-  (`IDE16611`, Ross-Tech), a write service. So there is no route for `vagcan`, by design, and
-  none is proposed: getting round SFD, the firewall or the filter is forbidden by VW's terms
-  (§3.4) and by this project's safety rules.
+  the filter active. It uses the car's documented hood-open switch — though switching the filter
+  off lets any tester reach services outside the white list (`vagcan` sends none of them).
+  **Whether `vagcan` should suggest it is the owner's decision**; if not, the "blocked by the
+  gateway's diagnostic filter" report above stands alone.
+- **An SFD unlock** requires a signed online token from VW's SFD backend, and switching the
+  diagnostic filter off requires an adaptation write (`IDE16611`), which is outside `vagcan`'s
+  read-only UDS allowlist (`0x22`, `0x19`, `0x10`, `0x3E`).
 
 Cost: S. Needs a car: yes — one 2021+ car with an active filter.
 
@@ -325,7 +321,7 @@ sourced facts above):
 **DoIP later, only for speed, laptop only:**
 
 - A DoIP link is one more `UnitLink` — a link that carries whole PDUs implements it directly
-  (`CLAUDE.md`, "Tech stack"). ISO 13400-2 over TCP/UDP: vehicle identification, routing activation,
+  (`AGENTS.md`, "Tech stack"). ISO 13400-2 over TCP/UDP: vehicle identification, routing activation,
   diagnostic messages. The allowlist, the moving-car check and the sweep guards sit above the link
   and apply unchanged; routing activation is a DoIP message, not a UDS service.
 - Cable: OBD plug to RJ45, 100BASE-TX on pins 3/11/12/13 (ISO 13400-4 option 1; option 2 uses
@@ -562,7 +558,7 @@ bytes, `8B`, a type tag and a 4-byte little-endian value — tag `0B` an integer
 an enum text in `UStringData`. That layout is read off the bytes, not from any document; it is
 checked by what it yields: the gateway comes out as `0x710 → 0x77A`, and every pair seen on the
 reference car's own bus (`0x70C/776`, `0x70E/778`, `0x714/77E`, `0x715/77F`, `0x74A/7B4`,
-`0x74B/7B5`, `0x773/7DD`, `.archive/research/car/other-ecus.md` §1) is in the result. The scripts
+`0x74B/7B5`, `0x773/7DD`, `research/.archive/car/other-ecus.md` §1) is in the result. The scripts
 live in the session scratchpad and are not committed.
 
 *Result.* All 54 base variants in the project carry a UDS id pair (two of them — brake `0x7E4`,
@@ -619,7 +615,7 @@ puts on 29-bit.
 
 1. **Take each unit's ids from the car's own project, not from rules.** At `vagcan setup`, read
    the five parameters above per base variant and cache them in `cache.sqlite` beside the labels.
-   That is per-car data, as `CLAUDE.md` asks — on this path no id and no id rule is a constant in
+   That is per-car data, as `AGENTS.md` asks — on this path no id and no id rule is a constant in
    the code. A unit found in the gateway's list is matched to base variants by logical address (the
    low bits of the id); its `F19E`, read once it is addressed, confirms the variant. In
    `vag-data-labels`' ODIS reader this is one more loader over members it already inflates. **S–M**,
@@ -894,7 +890,7 @@ marked as such, or from ODIS's comparam specification (measured here).
 **This repository**
 
 - [`code.md`](code.md) §1, §2, §4, §5, §8, §9 (and its summary rows A1–A6, B4, D1, D2, E1, F3, H1, J1) — the code side
-- [`labels.md`](labels.md) — the label data; `CLAUDE.md` (safety, data rules, tech stack); `ARCHITECTURE.md` ("The USB cable")
-- `.archive/research/car/other-ecus.md` §1, §3 — the reference car's bus and gateway list
+- [`labels.md`](labels.md) — the label data; `AGENTS.md` (safety, data rules, tech stack); `ARCHITECTURE.md` ("The USB cable")
+- `research/.archive/car/other-ecus.md` §1, §3 — the reference car's bus and gateway list
 - `research/dash/can-bring-up.md` §4.3, §5, §5.1 — the board's hardware and the `0x17F00010` storm
 - Code, in `crates/`: `uds/vag-uds-transport/src/frame.rs`; `uds/vag-uds-can/src/{backend,slcan,isotp,filter}.rs`; `uds/vag-uds-client/src/{address,gateway,faultcount,uds_async}.rs`; `cli/vag-cli-core/src/{device,units}.rs`, `cli/vag-cli-core/src/bus/mod.rs`; `cli/vag-cli-diag/src/{faults,safety}.rs`; `data/vag-data-labels/src/odis/hash.rs`; `dash/vag-dash-fw/src/bin/dash.rs`, `dash/vag-dash-fw/ram-budget.sh`

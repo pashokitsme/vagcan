@@ -3,6 +3,7 @@ name = "vag-uds-can"
 version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 
 [dependencies]
 vag-uds-transport = { path = "../vag-uds-transport", default-features = false }

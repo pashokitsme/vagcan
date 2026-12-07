@@ -1,0 +1,38 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": "v0.4",
+  "phases": [
+    {
+      "number": "1",
+      "name": "Repository Archive & Selective Clutter Cleanup",
+      "status": "complete"
+    },
+    {
+      "number": "2",
+      "name": "Multi-Runtime Agent Consolidation & Git Hygiene",
+      "status": "complete"
+    },
+    {
+      "number": "3",
+      "name": "Lossless `todo/` to GSD Migration & Retirement",
+      "status": "complete"
+    },
+    {
+      "number": "4",
+      "name": "Vehicle-Safety Fixes & CI Hygiene",
+      "status": "complete"
+    },
+    {
+      "number": "5",
+      "name": "Documentation Overhaul & Visual Demo Pipeline",
+      "status": "complete"
+    }
+  ],
+  "next": {
+    "command": "/gsd-progress",
+    "label": "Show progress",
+    "reason": "Unsure of state — showing progress"
+  },
+  "updated_at": "2026-12-04T20:04:23.613Z"
+}

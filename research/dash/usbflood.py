@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """usbflood — floods the dash board's USB cable with 4095-byte framed requests.
 
-What it is for: `todo/dash/17-bench-ble-usb.md` §2 item 13 — a USB host sending the largest
+What it is for: the USB 4095-byte request flood check (`.planning/HARDWARE-CHECKPOINTS.md`) — a USB host sending the largest
 requests the link can frame, as fast as the board takes them, while BLE runs beside it. On
 2026-09-22 it found three faults (`research/dash/can-bring-up.md` §9.14): a heap panic, a USB
 read that never woke again, and a panic while a frame was gathered. Bench only, never a car:

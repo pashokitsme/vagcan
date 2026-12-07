@@ -3,6 +3,7 @@ name = "vag-dash-core"
 version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish = false
 
 # The board's own logic, built for the host as well as for the chip: the value store and its

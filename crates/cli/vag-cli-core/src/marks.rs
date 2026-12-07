@@ -17,7 +17,7 @@ pub const SEP: &str = " · ";
 /// not read yet (`measure`'s live table).
 pub const DOT: char = '·';
 
-/// The first column of a row that succeeded, in a list where a row can fail (CLAUDE.md,
+/// The first column of a row that succeeded, in a list where a row can fail (AGENTS.md,
 /// "Command output"). No command prints one yet; one that does takes this.
 pub const OK: &str = "✓";
 

@@ -3,6 +3,7 @@ name = "vag-uds-transport"
 version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 
 [dependencies]
 # The workspace pins thiserror with `default-features = false` so this crate

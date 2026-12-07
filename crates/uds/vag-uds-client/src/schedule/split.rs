@@ -45,7 +45,7 @@ pub fn split_by_lengths(payload: &[u8], dids: &[(u16, u16)]) -> Option<Records> 
 ///
 /// **An identifier that was asked for need not be in the answer.** A control
 /// unit answers a multi-identifier request with only the identifiers it
-/// supports — measured on the reference car and recorded in `todo/README.md`,
+/// supports — measured on the reference car,
 /// and the reason a sweep can group-test at all. This function used to require
 /// all of them, so one unsupported identifier in a batch discarded the whole
 /// response. That is not a hypothetical: `measure` asks the engine unit for the
@@ -258,8 +258,8 @@ mod tests {
 	#[test]
 	fn an_identifier_the_unit_does_not_support_costs_only_itself() {
 		// A control unit answers a multi-identifier request with **only the
-		// identifiers it supports** — established on this car and recorded in
-		// `todo/README.md`: asking for `F190` together with something the unit
+		// identifiers it supports** — established on the reference car:
+		// asking for `F190` together with something the unit
 		// does not implement returns just `F190`.
 		//
 		// This used to return `None`, which threw the whole response away. It

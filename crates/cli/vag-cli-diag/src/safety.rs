@@ -15,22 +15,29 @@
 use anyhow::Result;
 use vag_uds_can::UnitLink;
 use vag_uds_client::AsyncUdsClient;
+use vag_uds_client::guard::{SPEED_REQUEST, SPEED_REQUEST_ID, SPEED_RESPONSE_ID};
 use vag_uds_transport::{AsyncIsoTpTransport, CanId};
 
 /// The engine's request id, where the legislated OBD-II parameters live.
-const ENGINE_REQUEST: u16 = 0x7E0;
-const ENGINE_RESPONSE: u16 = 0x7E8;
+const ENGINE_REQUEST: u16 = SPEED_REQUEST_ID;
+const ENGINE_RESPONSE: u16 = SPEED_RESPONSE_ID;
 
 /// Road speed, from the standard parameter set mirrored at `0xF400 + PID`.
 /// One byte of km/h, defined by SAE J1979 rather than by this car.
-const SPEED_DID: u16 = 0xF40D;
+const SPEED_DID: u16 = u16::from_be_bytes([SPEED_REQUEST[1], SPEED_REQUEST[2]]);
 
 /// Is the car standing still?
 ///
-/// `None` when the engine did not answer — which is not "stationary", and
-/// callers must not treat it as such.
+/// Only an exact 1-byte J1979 payload (`[0x62, 0xF4, 0x0D, kmh]`) counts as a
+/// speed; empty or multi-byte responses return `None` via
+/// [`vag_uds_client::guard::road_speed`]. `None` when the engine did not answer
+/// — which is not "stationary", and callers must not treat it as such.
 pub async fn road_speed_kmh<T: AsyncIsoTpTransport>(uds: &mut AsyncUdsClient<T>) -> Option<u8> {
-	uds.read_data_by_identifier(SPEED_DID).await.ok()?.first().copied()
+	let data = uds.read_data_by_identifier(SPEED_DID).await.ok()?;
+	let mut pdu = Vec::with_capacity(3 + data.len());
+	pdu.extend_from_slice(&[0x62, SPEED_REQUEST[1], SPEED_REQUEST[2]]);
+	pdu.extend_from_slice(&data);
+	vag_uds_client::guard::road_speed(&pdu)
 }
 
 /// Why the car does not count as standing still: the fact, and nothing about what was
@@ -97,6 +104,23 @@ mod tests {
 		assert_eq!(road_speed_kmh(&mut uds).await, None);
 	}
 
+	#[tokio::test]
+	async fn only_an_exact_one_byte_payload_counts_as_a_road_speed() {
+		let mut empty = AsyncUdsClient::new(MockAsyncTransport::new(vec![(req(SPEED_DID), resp(SPEED_DID, &[]))]));
+		assert_eq!(road_speed_kmh(&mut empty).await, None);
+
+		// A 2-byte little-endian speed (e.g. 25.6 km/h at x0.01) starts with 0x00 and
+		// must never be misread as 0 km/h (stationary).
+		let mut multi = AsyncUdsClient::new(MockAsyncTransport::new(vec![(req(SPEED_DID), resp(SPEED_DID, &[0x00, 0x0A]))]));
+		assert_eq!(road_speed_kmh(&mut multi).await, None);
+
+		let mut still = AsyncUdsClient::new(MockAsyncTransport::new(vec![(req(SPEED_DID), resp(SPEED_DID, &[0]))]));
+		assert_eq!(road_speed_kmh(&mut still).await, Some(0));
+
+		let mut moving = AsyncUdsClient::new(MockAsyncTransport::new(vec![(req(SPEED_DID), resp(SPEED_DID, &[30]))]));
+		assert_eq!(road_speed_kmh(&mut moving).await, Some(30));
+	}
+
 	/// A link that is not a CAN backend, the way a BLE one will not be: the
 	/// guard has to run over it, addressed to the engine.
 	struct Scripted(MockAsyncTransport);
@@ -128,6 +152,16 @@ mod tests {
 		let silent = Scripted(MockAsyncTransport::new(vec![(req(SPEED_DID), vec![0x7F, 0x22, 0x31])]));
 		let (_, why) = require_stationary(silent).await.err().expect("no speed is moving");
 		assert_eq!(why, NotStationary::Unknown);
+
+		let empty = Scripted(MockAsyncTransport::new(vec![(req(SPEED_DID), resp(SPEED_DID, &[]))]));
+		let (link, why) = require_stationary(empty).await.err().expect("0-byte payload is unknown");
+		assert_eq!(why, NotStationary::Unknown);
+		assert!(link.0.is_exhausted());
+
+		let multi = Scripted(MockAsyncTransport::new(vec![(req(SPEED_DID), resp(SPEED_DID, &[0x00, 0x0A]))]));
+		let (link, why) = require_stationary(multi).await.err().expect("multi-byte payload is unknown");
+		assert_eq!(why, NotStationary::Unknown);
+		assert!(link.0.is_exhausted());
 	}
 
 	/// The fact only: what was refused because of it is the caller's to say, so nothing

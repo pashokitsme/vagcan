@@ -1,8 +1,8 @@
 //! Computation methods — how a coded value out of a response becomes an
 //! engineering one — and their translation into this crate's [`Scaling`].
 //!
-//! This is the module the whole ODIS effort is for. `.archive/research/labels/rod-labels.md`
-//! §4.0c established that Ross-Tech's label files provably cannot supply a
+//! This is the module the whole ODIS effort is for. `research/.archive/labels/rod-labels.md`
+//! §4.0c established that per-unit `.rod` label files alone do not carry a
 //! measurement scaling, so every proven row in `vag_data_labels::catalog` had to be
 //! measured by driving the car. A `COMPU-METHOD` is that scaling, written down.
 //! The design's §1 records the cross-check that made it worth trusting: DID
@@ -24,7 +24,7 @@
 //! coded, and [`Scaling`] has no shape for any of them. They are an error that
 //! **names the category**, never a silent factor of 1 — a channel reported with
 //! the wrong slope is worse than a channel not reported at all, and
-//! `.archive/research/labels/scaling-audit.md` §4 is the record of what happens when a
+//! `research/.archive/labels/scaling-audit.md` §4 is the record of what happens when a
 //! plausible-looking scaling is trusted without proof.
 
 use crate::catalog::{Level, Scaling};
@@ -122,7 +122,7 @@ pub struct Coeffs {
 pub struct Scale {
 	/// The text id of this scale's label, if it has one. For a `TEXTTAB` this
 	/// is the id of the *text*, which is what makes an ODIS project readable
-	/// against `TTTEXT` (`.archive/research/labels/odis-crib.md` §3).
+	/// against `TTTEXT` (`research/.archive/labels/odis-crib.md` §3).
 	pub label_id: Option<String>,
 	/// The rational coefficients, on the coded → physical direction.
 	pub coeffs: Option<Coeffs>,

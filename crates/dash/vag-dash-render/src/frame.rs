@@ -27,7 +27,7 @@ pub struct Cell<'a> {
 	pub decimals: u8,
 	/// What the unit asked for, against what it got.
 	///
-	/// A pair the plan wrote down (`todo/dash/18-setpoints-and-drift.md`): boost commanded and
+	/// A pair the plan wrote down (`docs/dash/dash-toml.md`): boost commanded and
 	/// boost measured. The difference is what a person can read at a glance; the two numbers
 	/// side by side are two numbers to subtract while driving.
 	pub deviation: Deviation,
@@ -115,7 +115,7 @@ pub enum Frame<'a> {
 	},
 	/// The board as a plain CAN adapter — the `dash` image's mode 2, `vagcan --slcan`:
 	/// the host drives the pair and the panel says so instead of showing cells
-	/// (`todo/dash/14` §3).
+	/// (`ARCHITECTURE.md`, "The dash" — USB cable).
 	Adapter(Adapter),
 }
 
@@ -181,7 +181,7 @@ pub struct Board {
 	pub faults: Option<Faults>,
 }
 
-/// What the board's one fault read found (`todo/dash/20`).
+/// What the board's one fault read found (`ARCHITECTURE.md`, "The dash").
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Faults {
 	/// The count.

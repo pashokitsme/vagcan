@@ -12,7 +12,7 @@
 //! has no car; that image is never flashed.) So the plan is where the label
 //! files are — on the laptop — and the
 //! image carries only what was resolved from them: addresses, identifiers, bit
-//! layouts, scalings, labels. `todo/dash/01-plan-format.md` is the contract;
+//! layouts, scalings, labels. `ARCHITECTURE.md` ("The dash") and `docs/dash/dash-toml.md` are the contract;
 //! [`vag_dash_render::plan`] is the type.
 //!
 //! What this means for the rest of the firmware: [`PLAN`] is `&'static`
@@ -56,7 +56,7 @@ const _: () = assert!(
 // Every index the generator wrote — a channel's unit and setpoint, a page's cells, its strip's
 // voltage, a chart's history slot, the lever's channels, the stopwatch's speed, the standstill's
 // channel, an alarm's channel, specified value and page — names something this plan has: the
-// board indexes by them and never searches (`todo/dash/27`), so one that did not would be a
+// board indexes by them and never searches (`ARCHITECTURE.md`, "Permanent dash invariants"), so one that did not would be a
 // panic on the car rather than an image that does not build.
 const _: () = assert!(
 	PLAN.joins_hold(),
