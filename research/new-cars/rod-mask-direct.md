@@ -536,6 +536,12 @@ mirror once the cable is powered in a car.
   because HID-only enumeration found nothing and no COM existed. With COM3 present the picker
   should enable. A Port Test on COM3 is the remaining unknown: if 26.9 accepts a COM interface,
   the clone may work in 26.9 over the serial path.
+- **Closed by the owner's UI check:** the 26.9-ARM Options screen offers only **USB** and **NET**
+  as connection types; the Comm Port picker is not exposed at all, so the COM3 path cannot be
+  selected from the UI. The clone is definitively unusable in 26.9-ARM (USB = HID-only, NET =
+  WiFi/HEX-NET). The working app for the clone remains the 24.7 generation (x86 under Prism,
+  D2XX); an x86 release build, if one can be forced, is the only other candidate for official
+  legacy support.
 - The install is archived as `vendor/vcds-en-26.9.0.zip` (LFS); the unpacked copy
   (`vendor/vcds-en-26.9.0/`, 21 282 files) stays local per `vendor/.gitignore`.
 
