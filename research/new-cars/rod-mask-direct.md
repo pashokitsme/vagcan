@@ -1,6 +1,7 @@
 # The shifted-`.rod` mask over a genuine interface — direct-path PoC
 
-**2026-10-25; crypto corrections and PoC 2026-10-26; cable transport RE 2026-12-07.** Target:
+**2026-10-25; crypto corrections and PoC 2026-10-26; cable transport RE 2026-12-07; live clone
+bring-up 2026-12-09.** Target:
 `research/.archive/clb-crack/bin/VCDS-arm64-unpacked.exe` (PE ARM64, ImageBase
 `0x140000000`, sha256 `db94f060…07eab57`), static reference notes.
 Companion to `labels.md` §1.3 and `research/.archive/labels/tttext2.md` §3.3b.
@@ -18,7 +19,7 @@ binary, synthetic protocol tests and offline decoding of a real ROD. It is not a
 | Is the direct path blocked by an unreversed custom re-key? | **No.** This build installs the session key through RSA-1024 **OAEP-SHA256**, and the encrypted CB body uses **AES-256-CBC**. | high (static) |
 | Is there a second old-scheme key-install branch? | **No.** The sole AES-256 set-key routine `FUN_14007b140` has one caller, the RSA install path. | high (xref) |
 | Is the PoC implemented? | **Yes.** The existing ROD parser accepts a mask directly; an example builds/decrypts CB blocks and unwraps a local RSA key. | measured |
-| What remains unknown? | The genuine cable's live init (wrapped-key trigger, initial `msg_type`) and whether the clone answers `0x45` at all; the outer USB framing is resolved statically (§5b). The empty OAEP label also remains to be confirmed against a live vector. | — |
+| What remains unknown? | The genuine cable's live init (wrapped-key trigger, initial `msg_type`) and whether the clone answers `0x45` at all. The outer USB framing is resolved statically (§5b); the connected clone is identified but silent on the bench, pending an OBD-power experiment (§5c). The empty OAEP label also remains to be confirmed against a live vector. | — |
 
 This does not change the project answer in `labels.md` §1.3: ODIS remains the practical route for
 shifted units. It removes the earlier, incorrect claim that the direct route is blocked by an
@@ -301,6 +302,12 @@ FT232B (`USB\VID_0403&PID_6001` is a decisive string), so on macOS it appears as
 (VID `0403`, PID `A00F`, fallback `A0CB`) — which is why the clone works only with VCDS-RUS 24.7:
 26.3 looks for an HID interface the FT232B does not present.
 
+**Correction (2026-12-09).** The cable physically connected for this project is not an FT232B
+`6001`: it is an `0403:FA24` "Ross-Tech HEX-USB" clone (FT232R) with no macOS VCP, speaking the
+old S/M framing seen in the Windows captures (§5c). The `04`-frame transport below was read from
+the 26.3 arm64 build and belongs to the new genuine interface; driving this clone with it requires
+the capture-based framing instead.
+
 The protocol the app layer speaks over that serial link (offsets are in the arm64 26.3 build):
 
 - **Raw commands** bypass the outer frame: `[53][04][cmd][cmd^0x57]` — `0x15` cfg byte, `0x14`
@@ -333,7 +340,90 @@ endpoints) to identify what the cable emulates.
 
 Remaining unknowns, all live items: the initial `msg_type` (assumed 1), the wrapped-key trigger,
 whether intermediate init CBs (`0x21`/`0x12`/`0x17`/`0x20`) are required first, and the D2XX
-baud/UART configuration (the x86 app is packed; the DLL is generic).
+baud/UART configuration (the x86 app is packed; the DLL is generic). On the §5c clone cable the
+first blocker is simpler still: the device does not answer at all on the bench.
+
+---
+
+## 5c. Live bring-up of the clone cable — macOS and Windows VM (2026-12-09)
+
+First physical attempt. The device on the bench is a Ross-Tech HEX-USB clone, not the genuine
+interface of §5b. Everything below is measured.
+
+### Cable identity
+
+| what | value |
+|---|---|
+| USB IDs | `0x0403:0xFA24`, "Ross-Tech HEX-USB", serial `RT000001` |
+| Chip | FTDI **FT232R** (bcdDevice `0x600`), not the FT232B `6001` of §5b |
+| Configuration | one, interface 0, class FF/FF/FF; bulk IN `0x81`, OUT `0x02`, maxpkt 64 |
+| macOS | enumerates; **no VCP driver** — no `/dev/cu.usbserial-*`; libusb/pyusb only |
+| Idle | continuous 2-byte status `01 60` about every 11 ms on bulk-IN — normal, identical to the Windows captures |
+
+### The silence matrix
+
+The probe `53 04 02 55` (S-frame, §5b raw-command shape) never draws a reply. Tried, all negative:
+
+- Access stacks: pyusb/libusb, pyftdi, and real D2XX through a vendored `libftd2xx.dylib` with the
+  exact old open sequence (SIO reset+purge, 8N1, 1 ms latency, baud ramp, DTR/RTS low, `a5` wake).
+  D2XX reports `FT_Write` success with `tx=0` while `rx=0`: bytes leave the chip, nobody answers.
+- Baud 9600…2 000 000; DTR/RTS low/high/toggle; `a5` ×1/×5 at every baud; break `0x00`×8;
+  `0x55` bursts; byte-by-byte writes (0/0.2/1 ms) versus one 4-byte write (the captures write
+  byte-by-byte); flow control none/RTS-CTS/DTR-DSR; SIO and USB-bus reset; halt clears;
+  concurrent reader thread; 10× probe over 5 s; 5 s continuous read; boot delays up to 3 s;
+  physical re-plug.
+- FTDI control requests `0x00`, `0x09`, `0x06` (0x0100, 0x0200), `0x01` (0x0008): all ACK without
+  STALL, none changes the silence. EEPROM matches the capture's unit exactly (w00 `0x4000`,
+  `0403:fa24`, "Ross-Tech HEX-USB", `RT000001`, w3f `0x37fe`); read-only.
+- The cable also dropped off the USB bus once and needed a physical re-plug; re-plug restores
+  enumeration but not the answer.
+
+### Windows VM (Windows 11 ARM64, Parallels)
+
+The device enumerates as `USB\VID_0403&PID_FA24\RT000001` but carries
+`ConfigManagerErrorCode 28` (no driver), so VCDS-RUS 24.7.1 reports "Ross-Tech USB interface not
+found" (USB library 03.02.07). The store's ARM64 ftdibus/ftdiport packages (2024) contain no FA24
+entry; the amd64-only `rt-usb64.inf` (2010) does but does not load on ARM64, and re-adding it fails
+on digital signature. Patching the ARM64 INF inside DriverStore and `pnputil /scan-devices` did not
+clear code 28 — PnP matches published `oem*.inf` plus the PNF cache. `setupapi.dev.log` shows the
+device was once a child of `FTDIBUS\VID_0403+PID_FA24+RT000001A`, so a matching driver existed at
+some point. Unresolved, and moot until the cable answers anywhere.
+
+### What the Windows captures contain
+
+Re-parsed `research/captures/{init-only,reading-ecus}.pcapng` with a direct `usbpcap.py` pass:
+
+- `init-only.pcapng`: 562 transfers (IN `fe` 182, IN `b7` 99, OUT `b8` 60, OUT `b4` 48, …).
+- `reading-ecus.pcapng`: 2846 transfers (IN `fe` 1076, OUT `b8` 763, IN `b7` 457, …).
+- The old **b6/b7 challenge-response is present**: OUT `b6` payload 26 bytes (`b6` + sub `02` + 24
+  bytes), IN `b7` 17 bytes; consecutive `b7` blocks show counter-like byte changes.
+- **No `0x45` anywhere** — this cable predates the §5b scheme; the committed `rod45.py` (written
+  against the `04` frame) needs S/M-framing rework before it can drive it.
+- The init burst (`b0`…`b5` + `a0`) and the `a5` wake are captured verbatim and replayable.
+
+### Hypotheses and the decisive experiment
+
+Ranked (external consultation; consistent with all evidence):
+
+1. The MCU/UART half is powered from OBD pin 16 and is dead on the bench; the FTDI half lives off
+   USB. Most likely: explains silence with live enumeration and the idle stream.
+2. Hardware fault — the only top-ranked reading that also explains the bus drops.
+3. USB VBUS sag.
+4. A missed undocumented pre-probe command.
+5. Driver/OS difference — excluded (identical failure on macOS and in the VM).
+
+Decisive test: +12 V on OBD pin 16, GND on pins 4/5, current limit 200 mA, then probe. A 20–80 mA
+draw plus a `4d 07 02 01 60 44 6d`-style reply ⇒ hypothesis 1. 0 mA, a current-limit clamp, or
+normal draw with continued silence ⇒ hypothesis 2. No +12 V supply at home yet; the owner will run
+it from the car later.
+
+### Tooling and scratch
+
+Experiments live in a scratch dir outside the checkout (`hex-bringup/`: `hexlib.py`, `exp1`…`exp14`
+including the D2XX pair, capture inspectors, `patch-ftdibus.ps1`). `scripts/probe-usb.py` in the
+repo enumerates the device. External consultation recipe: clean technical-English prompt, facts as
+a list, role instruction; `agy -p "$(cat prompt.txt)" --print-timeout 240s` (the timeout requires
+a unit).
 
 ---
 
@@ -344,6 +434,9 @@ baud/UART configuration (the x86 app is packed; the DLL is generic).
 2. Observe the real `msg_type` / cid values on the wire and whether the clone answers `0x45` at
    all — the framing itself is resolved statically (§5b). `scripts/rod45.py mask` is the
    acceptance test: send the encrypted request, decrypt the reply, verify with `open --reply`.
+   On the §5c clone this first needs the bench bring-up: the device is silent pending the
+   OBD-power experiment, and `rod45.py` targets the `04` frame while the captures show S/M
+   framing with b6/b7 opcodes and no `0x45`.
 3. Keep any extracted private key and future `{file, release → D}` cache under `~/.vagcan`. The PoC
    currently has no mask-cache writer.
 4. Treat a live capture as the acceptance test for transport integration. Do not infer it from the
