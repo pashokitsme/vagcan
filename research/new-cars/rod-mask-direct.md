@@ -425,6 +425,43 @@ repo enumerates the device. External consultation recipe: clean technical-Englis
 a list, role instruction; `agy -p "$(cat prompt.txt)" --print-timeout 240s` (the timeout requires
 a unit).
 
+## 5d. Capture mining — external RE consultation (2026-12-09)
+
+Two analysis rounds over `research/captures/*.pcapng` by an external agent, cross-checked against
+the existing corpus. Scratch scripts: `hex-bringup/mine_captures.py`, `mine_followup.py`, dump
+`hex-bringup/b6_b7_09_dump.txt`.
+
+- **b6/b7 structure.** init-only: 8 b6 epochs; reading-ecus: 40. The init `b7` response exists
+  only for epoch #1 in both captures; epochs #2+ transition straight to `b8`. So
+  `K_epoch[N>1]` derives from the cable's advancing state, not a fresh challenge-response
+  (sharpens `clone-crypto.md` §2.1).
+- **0x09 reconciliation (settles `clone-crypto.md` §2.2).** True counts: 16 frames (8 pairs) in
+  init-only, 40 frames (20 pairs) in reading-ecus. The odd raw counts came from an IN reply
+  swallowed by the `0x63` copyright-banner length over-read (reading-ecus `xfer=6568`,
+  init-only `xfer=6672`). Pattern confirmed: 8-frame bursts (lone `idx=01` + triplet
+  `05,02,03`) only at epochs #1, #8, #16, #23; the IN byte[3] tag is constant per triplet and
+  changes per burst.
+- **KDF search: 0 of 4055.** Sliding 32-byte windows, single/double/HMAC SHA-256 over
+  `(b6, b7, IV_TABLE, TABLE128)`, AES-based KDFs — none reproduces the `KS_F3` oracle
+  (`02 a9 99 f6 da 7c 9c 3a`). Offline KDF guessing is closed.
+- **Keystream relations.** Cross-session: 9 × 43 recovered channel pairs — no exact match, no
+  constant XOR, no rotation. Consecutive epochs within a session (45 pairs): likewise, every
+  `b6` installs an independent `K_epoch`. Within an epoch `KS_cid` is strictly static (epoch #15:
+  116 `b8` frames share `raw[6..13] = 01 8b ed ae da 7c 9c 3a` while `off14` steps).
+- **0x0b reads** occur only in the same 4 epochs as the 0x09 bursts; no overlap with adjacent
+  `b6` payloads or recovered `KS[10..13]`.
+- **State-machine model (best current).** Epoch 1 is deterministic from power-on (replay-proven);
+  epoch N>1: `K_epoch[N] = KDF(state_{N-1}, static_secret, b6[N])`, host and cable ratcheting in
+  lockstep. Unobservable from the captures: the ratchet function, the initial secret, and whether
+  `b6[N]` is a nonce or an encrypted key blob.
+- **Consequence for the mask.** No 8-byte mask-like value exists in either capture; the shifted
+  ROD mask `D` cannot be mined offline. It comes from a live `0x45` exchange (§5b, §6) or the
+  debugger capture (§5a) — nothing else.
+- **Next step once the cable answers:** dynamic trace on x86 Windows — break on `FT_Write` when
+  the buffer starts with `53 1c b6` at epoch #2, hardware read breakpoints on `IV_TABLE`
+  (`0x5384d0`) and `TABLE128` (`0x5744b8`), capturing `K_epoch[2]` and the ratchet state before
+  the AES key schedule.
+
 ---
 
 ## 6. What remains for a live direct path
