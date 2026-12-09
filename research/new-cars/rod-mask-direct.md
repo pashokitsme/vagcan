@@ -545,6 +545,31 @@ mirror once the cable is powered in a car.
 - The install is archived as `vendor/vcds-en-26.9.0.zip` (LFS); the unpacked copy
   (`vendor/vcds-en-26.9.0/`, 21 282 files) stays local per `vendor/.gitignore`.
 
+## 5h. Corpus census and capture scale (2026-12-09, external RE study)
+
+- **Census.** vcds-ru (DS356.3): 15 465 ROD files, 5 172 shifted, 10 287 classic, 6 without
+  `[CMP]`. 26.9 (DS378.1, `LabelVer 20261117`): 18 002 ROD, 6 909 shifted, 11 089 classic, 4
+  without `[CMP]`. `[CMP]` is TEA-CBC with the filename-derived IV (no per-file mask on `[CMP]`);
+  `TTText2-RUS.rod`'s localized stem breaks the stem-IV convention (base `TTTEXT`/`TTTEXT2`).
+- **Overlap.** 11 386 common basenames; of the 3 121 shifted-in-both, **zero gate matches** —
+  gates are regenerated per data release (plus 24 classic→shifted and 11 shifted→classic
+  transitions). A mask captured under one release is not reusable under another, and the
+  challenge input (gate) is per-release too; the cache key must stay `(file, release)`.
+- **Marginals.** 3 764 shifted files new in 26.9; 2 040 shifted only in vcds-ru → 12 081 distinct
+  shifted `(file, release)` pairs across the two installs.
+- **No offline mask table in 26.9.** `VCDS.EXE` embeds the same 256-byte `rod_ks.bin` table
+  (file offset `0x214640`) and an RSA PEM (`0x1f4958`); no per-file D table anywhere in the tree.
+  Live `0x45` capture therefore stays mandatory.
+- **Architecture.** The installed 26.9 tree carries only the ARM64 `VCDS.EXE`; the Ross-Tech
+  installer is a unified NSIS that auto-detects the host architecture, with no documented flag to
+  force x86 on ARM64. The x86 payload can be unpacked offline from the setup `.exe` (7-Zip) if an
+  instrumentable x86 image is ever needed.
+- **Capture-scale consequence.** Full 26.9 coverage = 6 909 live captures, plus 2 040 for DS356.3
+  backward coverage. Two branches: **(A)** if the cable answers `0x45`, our own client batches the
+  pairs directly (challenge from the per-release gate + name hash, reply → `D`, cache write);
+  **(B)** otherwise masks arrive only through VCDS file opens (proxy mirror or debugger) or ODIS.
+  The in-car live test decides the branch.
+
 ---
 
 ## 6. What remains for a live direct path
