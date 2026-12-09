@@ -21,6 +21,8 @@ binary, synthetic protocol tests and offline decoding of a real ROD. It is not a
 | Is the PoC implemented? | **Yes.** The existing ROD parser accepts a mask directly; an example builds/decrypts CB blocks and unwraps a local RSA key. | measured |
 | What remains unknown? | The genuine cable's live init (wrapped-key trigger, initial `msg_type`) and whether the clone answers `0x45` at all. The outer USB framing is resolved statically (§5b); the connected clone is identified but silent on the bench, pending an OBD-power experiment (§5c). The empty OAEP label also remains to be confirmed against a live vector. | — |
 
+| Why does the official VCDS-en 25.12 reject the clone? | **Beta policy:** the beta supports only HEX-NET/HEX-V2 and names "Ross-Tech HEX-USB" legacy; release versions restore legacy. Not crypto, not identity, not the crack. | certain (Port Test text) |
+
 This does not change the project answer in `labels.md` §1.3: ODIS remains the practical route for
 shifted units. It removes the earlier, incorrect claim that the direct route is blocked by an
 unreversed cipher.
@@ -496,6 +498,24 @@ RE of the unpacked in-memory hook image (carved from `VCDS-2.exe.dmp`, VA `0x1a7
   binding (code 28), now cleared in the VM: `Service=FTDIBUS`, D2XX `FT_CreateDeviceInfoList` and
   `FT_Open` return `FT_OK`. A Port Test of 25.12 against the re-plugged cable is the pending
   decisive check.
+
+## 5f. The official-app rejection — resolved: the 25.12 beta drops legacy interfaces (2026-12-09)
+
+With the VM driver binding fixed (§5c), Port Test on the re-plugged cable:
+
+- **VCDS-RUS 24.7.1:** Port Status OK, USB library 03.02.07, driver 02.12.36,
+  "Interface: Found! Type: Ross-Tech HEX-USB", "Not connected to the car" (bench, MCU unpowered).
+- **VCDS Beta 25.12.0:** Port Status OK, then: "LEGACY INTERFACES SUCH AS YOUR
+  "Ross-Tech HEX-USB" ARE NOT SUPPORTED BY THIS BETA BUILD; HEX-NET OR HEX-V2 REQUIRED.
+  Legacy interfaces will be supported again in Release versions."
+
+Verdict: the 25.12 rejection is a **beta product policy**, not crypto, not the genuine identity
+check, not the crack: the beta supports only HEX-NET/HEX-V2 and names our cable class
+("Ross-Tech HEX-USB") as legacy; support returns in the release build. The earlier
+"Interface Not Found" of the same build was the broken driver binding (code 28), cleared by the
+signed oem23 package (§5c/VM). The working configuration for the clone remains the 24.7
+generation; the mask campaign (§6) therefore runs against 24.7, with `ftdi-proxy` as the wire
+mirror once the cable is powered in a car.
 
 ---
 
