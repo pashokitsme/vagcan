@@ -22,6 +22,7 @@ binary, synthetic protocol tests and offline decoding of a real ROD. It is not a
 | What remains unknown? | The genuine cable's live init (wrapped-key trigger, initial `msg_type`) and whether the clone answers `0x45` at all. The outer USB framing is resolved statically (§5b); the connected clone is identified but silent on the bench, pending an OBD-power experiment (§5c). The empty OAEP label also remains to be confirmed against a live vector. | — |
 
 | Why does the official VCDS-en 25.12 reject the clone? | **Beta policy:** the beta supports only HEX-NET/HEX-V2 and names "Ross-Tech HEX-USB" legacy; release versions restore legacy. Not crypto, not identity, not the crack. | certain (Port Test text) |
+| Why is the clone invisible to VCDS Release 26.9? | **The ARM64 native build is HID-only** (imports HID.DLL+SETUPAPI, no ftd2xx/RT-USB in the package); the clone has no HID interface. Not a driver or Prism gap. | certain (imports + release notes) |
 
 This does not change the project answer in `labels.md` §1.3: ODIS remains the practical route for
 shifted units. It removes the earlier, incorrect claim that the direct route is blocked by an
@@ -516,6 +517,27 @@ check, not the crack: the beta supports only HEX-NET/HEX-V2 and names our cable 
 signed oem23 package (§5c/VM). The working configuration for the clone remains the 24.7
 generation; the mask campaign (§6) therefore runs against 24.7, with `ftdi-proxy` as the wire
 mirror once the cable is powered in a car.
+
+## 5g. VCDS Release 26.9 (ARM64 native) — HID-only; the clone is invisible over USB; the VCP/COM3 path opened (2026-12-09)
+
+- The 26.9 install (`C:\Ross-Tech\VCDS-26.9.0`; `VCDS.EXE` = ARM64 native, 26.9.0.4) imports
+  HID.DLL+SETUPAPI only; the package ships no ftd2xx and no RT-USB (24.7/25.12 ship `RT-USB.dll`
+  = renamed ftd2xx64.dll; the 26.9 ARM build dropped it). Ross-Tech release notes: ARM native
+  builds are "with HEX-NET or HEX-V2 interfaces only". An external trace of VCDS-ARM 26.9.0
+  (citi94/diagbridge#7) confirms Port Test enumerates only `GUID_DEVINTERFACE_HID`.
+- Therefore the clone (FTDI, D2XX-only, no HID interface) is invisible to 26.9-ARM **whatever the
+  driver** — not a Prism or driver gap. The 25.12 beta's promise ("legacy returns in release
+  versions") applies to the x86 release builds; the ARM64 native release stays HID-only.
+- VCP path: the FTDI child `FTDIBUS\VID_0403+PID_FA24+RT000001A\0000` was unbound (the ftdiport
+  INFs carry no FA24 entry and `ftser2k.sys` was absent). Fixed with a custom signed INF
+  (`oem24.inf`, service FTSER2K, ARM64 `ftser2k.sys` from the ftdiport FileRepository, catalog via
+  the CryptCATCDFOpen recipe): the child now runs Service=FTSER2K and **COM3 is started**.
+- The grayed-out parameter in 26.9's Options screen is the **Comm Port selection**; it was gray
+  because HID-only enumeration found nothing and no COM existed. With COM3 present the picker
+  should enable. A Port Test on COM3 is the remaining unknown: if 26.9 accepts a COM interface,
+  the clone may work in 26.9 over the serial path.
+- The install is archived as `vendor/vcds-en-26.9.0.zip` (LFS); the unpacked copy
+  (`vendor/vcds-en-26.9.0/`, 21 282 files) stays local per `vendor/.gitignore`.
 
 ---
 
