@@ -462,6 +462,41 @@ the existing corpus. Scratch scripts: `hex-bringup/mine_captures.py`, `mine_foll
   (`0x5384d0`) and `TABLE128` (`0x5744b8`), capturing `K_epoch[2]` and the ratchet state before
   the AES key schedule.
 
+## 5e. The VCDS-RUS crack — what `vcds_hook.dll` actually detours (2026-12-09)
+
+RE of the unpacked in-memory hook image (carved from `VCDS-2.exe.dmp`, VA `0x1a730000`, size
+`0x123000`; entry `0x121dd0` = VMProtect byte-copy unpack stub). Answers "why does the cracked
+24.7 accept the clone while the official app may not".
+
+- **7 detours (DDetours/DBK), install fn `0x1a80b590`:**
+
+| target | detour | effect |
+|---|---|---|
+| `RT-USB.dll!FT_ReadEE` | `0x1a815730` | serves a spoofed cable EEPROM carrying UTF-16 "Ross-Tech" — the identity spoof |
+| `RT-USB.dll!FT_SetRts` / `FT_SetDtr` | `0x1a815798` / `0x1a8157ac` | always `FT_OK` (no-op) |
+| `kernel32!FindResourceA` | `0x1a817284` | forwards original, then one-shot "FirstPass" init |
+| `wininet!HttpSendRequestA` | `0x1a81739c` | always FALSE — blocks all HTTP phone-home |
+| `iphlpapi!GetAdaptersInfo` | `0x1a8173b0` | returns `0xE8` without calling the original — blocks MAC enumeration |
+| `VCDS.exe!sub_4D329D` (CAN interface/msg-filter setup) | `0x1a815c9c` | replaces the 3rd arg with `0x20` — a force-accept flag; callee unproven (VMProtect-virtualized) |
+
+- **All 87 `FT_*` exports of the hook are bare `ret` stubs** — placeholders; the real `FT_*` lives
+  in RT-USB.dll. `FT_Read`/`FT_Write` are NOT detoured: the data path (link key, `K_epoch`) passes
+  unmodified. The hook contains no crypto — the 6-byte signature literal, `0x1236`, the reject
+  string, cmd-`0x45`/TABLE128/SHA-256: 0 hits in the whole image.
+- **Verdict: app-side identity spoof, not response rewriting.** The cable's protocol side is real
+  (b6/b7 replies, epoch keys); the crack fakes the cable's *identity* (`FT_ReadEE` → "Ross-Tech"),
+  silences DTR/RTS signaling, blocks the license phone-home and the MAC fingerprint, and
+  force-accepts the CAN interface setup.
+- **Contrast with the arm64 26.3 build:** there the genuine check is an in-VCDS 6-byte signature
+  compare (`0x140073380` vs literal `0x140073568`), patched inside VCDS; the x86 crack instead
+  passes the same check externally via the identity spoof.
+- **Implication for the official-app question:** if a genuine (uncracked) app rejects the clone,
+  the prime suspect is an identity/EEPROM check that the hook spoofs under 24.7 — not the crypto.
+  The discovery-level "Interface Not Found" of VCDS-en 25.12, however, was the broken driver
+  binding (code 28), now cleared in the VM: `Service=FTDIBUS`, D2XX `FT_CreateDeviceInfoList` and
+  `FT_Open` return `FT_OK`. A Port Test of 25.12 against the re-plugged cable is the pending
+  decisive check.
+
 ---
 
 ## 6. What remains for a live direct path
