@@ -590,3 +590,23 @@ mirror once the cable is powered in a car.
 Offline derivation of `D` from label data is still impossible. This work supplies the standard
 crypto and parser path for an owner who already has the genuine interface or a mask; it does not
 open the shifted corpus without either. ODIS remains the project's actual answer for shifted units.
+
+---
+
+## 5i. Live session in the car — replay is deterministic; cleartext `0x45` ignored (2026-12-11)
+
+With the cable in the OBD (MCU powered) and a fresh MCU power-on (OBD unplug/replug), the D2XX
+path with the full old open sequence (SIO reset+purge, 8N1, baud ramp 9600/19200/115200, DTR/RTS
+low, 1 ms latency) reproduces the capture opening **byte-for-byte**: probe reply `4d 07 02 01 60
+44 6d`, identify "ROSS-TECH"+version, `82`/`0d`, the whole `b0..b5` burst with `fe` acks, and the
+`b6` challenge answered with the capture's `b7` blocks including their counter-like trailing bytes.
+Probe 1 (exact 1:1 replay from fresh power-on) is therefore confirmed empirically; the cable is
+not faulty, and the earlier bench silence was (a) a missing FTDI configuration on the pyusb path
+and (b) a desynchronised mid-session state left by a previous VCDS run.
+
+In the pre-`b8` window (after the `b6/b7` auth, before the first encrypted unit) a cleartext
+`0x45` was tried in three forms — raw S-frame opcode `0x45`+challenge, CB-in-S-frame, and a
+cleartext 16-byte unit in `b8`. None drew a dedicated reply: the cable only continues its
+`b7` poll stream. The old-scheme `0x45`, if present, therefore rides encrypted inside `b8`
+(needs `K_epoch` or a full known-plaintext channel of epoch 1), or the old scheme sources `D`
+some other way. The masked-campaign pivot is the section 5a debugger capture on VCDS 24.7.
