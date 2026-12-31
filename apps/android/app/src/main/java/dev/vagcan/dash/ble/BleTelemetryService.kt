@@ -872,33 +872,41 @@ class BleTelemetryService : Service() {
             subscriptionDiffEngine.diffDesired(desired)
         }
 
-        for (subId in diff.toUnsubscribe) {
-            val frame = app.mobileCore.encodeUnsubscribe(subId)
-            val writeResult = writeRxFramed(frame)
-            if (writeResult.isFailure) {
-                Log.w(TAG, "Unsubscribe($subId) write failed: ${writeResult.exceptionOrNull()?.message}")
-                break
-            }
-        }
-
-        for (spec in diff.toSubscribe) {
-            val encoded = app.mobileCore.encodeSubscribe(
-                sub = spec.subId,
-                requestId = spec.key.requestId,
-                responseId = spec.key.responseId,
-                did = spec.key.did,
-                periodMs = spec.periodMs,
-                priority = spec.priority,
+        // Coalesce all Unsubscribe + Subscribe frames into a single contiguous byte stream so
+        // typical page switches travel in 1 GATT write instead of N sequential round-trips.
+        // The ESP32 `link::Reassembler` parses multiple concatenated frames per RX chunk.
+        if (diff.toUnsubscribe.isNotEmpty() || diff.toSubscribe.isNotEmpty()) {
+            val batch = java.io.ByteArrayOutputStream(
+                diff.toUnsubscribe.size * 8 + diff.toSubscribe.size * 20,
             )
-            val frame = encoded.getOrNull()
-            if (frame == null) {
-                Log.w(TAG, "encodeSubscribe(${spec.subId}) rejected: ${encoded.exceptionOrNull()?.message}")
-                continue
+            for (subId in diff.toUnsubscribe) {
+                batch.write(app.mobileCore.encodeUnsubscribe(subId))
             }
-            val writeResult = writeRxFramed(frame)
-            if (writeResult.isFailure) {
-                Log.w(TAG, "Subscribe(${spec.subId}) write failed: ${writeResult.exceptionOrNull()?.message}")
-                break
+            for (spec in diff.toSubscribe) {
+                val encoded = app.mobileCore.encodeSubscribe(
+                    sub = spec.subId,
+                    requestId = spec.key.requestId,
+                    responseId = spec.key.responseId,
+                    did = spec.key.did,
+                    periodMs = spec.periodMs,
+                    priority = spec.priority,
+                )
+                val frame = encoded.getOrNull()
+                if (frame == null) {
+                    Log.w(TAG, "encodeSubscribe(${spec.subId}) rejected: ${encoded.exceptionOrNull()?.message}")
+                    continue
+                }
+                batch.write(frame)
+            }
+            val payload = batch.toByteArray()
+            if (payload.isNotEmpty()) {
+                val writeResult = writeRxFramed(payload)
+                if (writeResult.isFailure) {
+                    Log.w(
+                        TAG,
+                        "Batched subscription write (${diff.toUnsubscribe.size} unsub, ${diff.toSubscribe.size} sub, ${payload.size} B) failed: ${writeResult.exceptionOrNull()?.message}",
+                    )
+                }
             }
         }
 

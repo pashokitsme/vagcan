@@ -66,10 +66,20 @@ fun CarDashboardRoot(
         animationSpec = tween(durationMillis = 200),
         label = "inset_left",
     )
-    // NavigationTemplate's ActionStrip floats over the top-right and auto-hides while driving.
-    // Anchoring the header near the true top edge eliminates the ~85 dp dead black void while
-    // keeping the top-left page title unobstructed whenever the floating strip is summoned.
-    val topPad = if (isCompact) 12.dp else 16.dp
+    // NavigationTemplate's ActionStrip floats over the top-right (`y ≈ 10..76 dp`) in fullscreen
+    // and auto-hides while driving. Sizing the header bar to match the ActionStrip height (while
+    // keeping all header info left-aligned) ensures:
+    //  - 0 px overlap with cards or voltage when the strip appears,
+    //  - 0 px layout jump when the strip auto-hides,
+    //  - compact 38 dp header in Coolwalk split-screen where no ActionStrip is shown.
+    val topPad = if (isCompact) 10.dp else 14.dp
+    val stableTopPx = viewport.stableArea?.top ?: viewport.visibleArea?.top ?: 0
+    val stableTopDp = with(density) { stableTopPx.toDp() }
+    val headerHeight = if (isCompact) {
+        (stableTopDp - topPad).coerceIn(38.dp, 68.dp)
+    } else {
+        (stableTopDp - topPad).coerceIn(46.dp, 76.dp)
+    }
     val rightPad by animateDpAsState(
         targetValue = with(density) { insets.right.toDp() } + outerMargin,
         animationSpec = tween(durationMillis = 200),
@@ -101,11 +111,11 @@ fun CarDashboardRoot(
             CarTopHeaderBar(
                 state = state,
                 isCompact = isCompact,
+                barHeight = headerHeight,
             )
 
-            Spacer(modifier = Modifier.height(if (isCompact) 4.dp else 6.dp))
             HorizontalDivider(color = VagcanColors.OutlineSubtle)
-            Spacer(modifier = Modifier.height(if (isCompact) 6.dp else 10.dp))
+            Spacer(modifier = Modifier.height(if (isCompact) 8.dp else 12.dp))
 
             Box(
                 modifier = Modifier
@@ -152,8 +162,8 @@ fun CarDashboardRoot(
 private fun CarTopHeaderBar(
     state: CarDashboardState,
     isCompact: Boolean,
+    barHeight: androidx.compose.ui.unit.Dp,
 ) {
-    val barHeight = if (isCompact) 34.dp else 42.dp
     val titleText = when (state.mode) {
         CarDashboardMode.TELEMETRY -> state.displayedPage?.title ?: "Dashboard"
         CarDashboardMode.STOPWATCH -> "0\u2013100 Stopwatch"
@@ -165,26 +175,32 @@ private fun CarTopHeaderBar(
             .fillMaxWidth()
             .height(barHeight),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.Start,
     ) {
-        // Left: Active view / page title + page indicator
+        // Left-aligned header cluster: stays completely clear of Android Auto's floating
+        // top-right ActionStrip so nothing is ever obscured or shifts on auto-hide.
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(if (isCompact) 8.dp else 12.dp),
-            modifier = Modifier
-                .weight(1f)
-                .padding(end = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (isCompact) 10.dp else 14.dp),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Text(
                 text = titleText,
                 style = if (isCompact) {
-                    MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp)
+                    MaterialTheme.typography.titleLarge.copy(
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 } else {
-                    MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp)
+                    MaterialTheme.typography.headlineSmall.copy(
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 },
                 color = VagcanColors.TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
             )
 
             if (state.mode == CarDashboardMode.TELEMETRY && state.pages.size > 1) {
@@ -193,6 +209,13 @@ private fun CarTopHeaderBar(
                     pageCount = state.pages.size,
                     isCompact = isCompact,
                 )
+            }
+
+            if (state.mode == CarDashboardMode.TELEMETRY &&
+                state.hasProfile &&
+                state.displayedPage?.showVoltsStrip == true
+            ) {
+                VoltsPill(reading = state.voltsReading)
             }
 
             if (state.mode == CarDashboardMode.FAULTS) {
@@ -222,19 +245,6 @@ private fun CarTopHeaderBar(
                         maxLines = 1,
                     )
                 }
-            }
-        }
-
-        // Right: Optional battery volts strip + connection warning ONLY when not connected
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(if (isCompact) 8.dp else 10.dp),
-        ) {
-            if (state.mode == CarDashboardMode.TELEMETRY &&
-                state.hasProfile &&
-                state.displayedPage?.showVoltsStrip == true
-            ) {
-                VoltsPill(reading = state.voltsReading)
             }
 
             if (state.connectionState != BleConnectionState.CONNECTED) {

@@ -143,7 +143,6 @@ fun CarTelemetryGrid(
                         val rowHeight = idealEvenHeight.coerceAtMost(maxTileRowHeight)
                         val isSingleWideTile = row.slots.size == 1 && rows.size > 1
                         val narrowSurface = availableWidth < 500.dp
-                        val useWideSetpointRow = isSingleWideTile && !narrowSurface
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -176,7 +175,6 @@ fun CarTelemetryGrid(
                                         highlight = highlight,
                                         compact = compactLayout,
                                         narrowSurface = narrowSurface,
-                                        wideSpan = useWideSetpointRow,
                                         modifier = Modifier
                                             .weight(1f)
                                             .fillMaxHeight(),
@@ -256,7 +254,6 @@ private fun CarNumericTile(
     highlight: AlarmHighlight?,
     compact: Boolean,
     narrowSurface: Boolean = false,
-    wideSpan: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val (cardColor, borderColor, isAlarmed) = rememberAlarmVisualColors(highlight)
@@ -267,9 +264,11 @@ private fun CarNumericTile(
 
     val heroFontSize = when {
         isLongState -> 24.sp
-        narrowSurface && slot.hasSetpoint -> 42.sp
+        narrowSurface && slot.hasSetpoint -> 46.sp
         narrowSurface -> 48.sp
+        compact && slot.hasSetpoint -> 52.sp
         compact -> 58.sp
+        slot.hasSetpoint -> 62.sp
         else -> 68.sp
     }
     val unitFontSize = when {
@@ -334,166 +333,48 @@ private fun CarNumericTile(
                 }
             }
 
-            if (slot.hasSetpoint && wideSpan) {
-                val targetText = formatCarSlotValue(slot, setpointReading)
-                val drift = computeDriftDelta(reading, setpointReading)
-                val driftText = formatSignedDrift(drift, slot.decimals)
-                val driftColor = driftToneColor(drift, setpointReading?.numericValue, isAlarmed)
-                val secFontSize = if (compact) 34.sp else 42.sp
-                val labelStyle = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium
-
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    // Actual value (Hero)
-                    Row(
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
+                    Text(
+                        text = valueText,
+                        style = VagcanType.telemetryHero.copy(
+                            fontSize = heroFontSize,
+                            lineHeight = (heroFontSize.value + 4f).sp,
+                        ),
+                        color = valueColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (unitLabel.isNotBlank() && reading?.stateLabel == null) {
                         Text(
-                            text = valueText,
-                            style = VagcanType.telemetryHero.copy(
-                                fontSize = heroFontSize,
-                                lineHeight = (heroFontSize.value + 4f).sp,
-                            ),
-                            color = valueColor,
+                            text = unitLabel,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = unitFontSize),
+                            color = VagcanColors.TextSecondary,
+                            modifier = Modifier.padding(bottom = if (compact) 6.dp else 9.dp),
                             maxLines = 1,
                         )
-                        if (unitLabel.isNotBlank() && reading?.stateLabel == null) {
-                            Text(
-                                text = unitLabel,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = unitFontSize),
-                                color = VagcanColors.TextSecondary,
-                                modifier = Modifier.padding(bottom = if (compact) 7.dp else 9.dp),
-                                maxLines = 1,
-                            )
-                        }
-                    }
-
-                    // Specified value
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            text = "SPECIFIED",
-                            style = labelStyle,
-                            color = VagcanColors.TextMuted,
-                            maxLines = 1,
-                        )
-                        Row(
-                            verticalAlignment = Alignment.Bottom,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Text(
-                                text = targetText,
-                                style = VagcanType.telemetryHero.copy(
-                                    fontSize = secFontSize,
-                                    lineHeight = (secFontSize.value + 4f).sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                ),
-                                color = if (setpointReading != null) VagcanColors.TextSecondary else VagcanColors.TextMuted,
-                                maxLines = 1,
-                            )
-                            if (unitLabel.isNotBlank()) {
-                                Text(
-                                    text = unitLabel,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = VagcanColors.TextMuted,
-                                    modifier = Modifier.padding(bottom = 5.dp),
-                                    maxLines = 1,
-                                )
-                            }
-                        }
-                    }
-
-                    // Signed drift (actual - specified)
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            text = "DRIFT",
-                            style = labelStyle,
-                            color = VagcanColors.TextMuted,
-                            maxLines = 1,
-                        )
-                        Row(
-                            verticalAlignment = Alignment.Bottom,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Text(
-                                text = driftText,
-                                style = VagcanType.telemetryHero.copy(
-                                    fontSize = secFontSize,
-                                    lineHeight = (secFontSize.value + 4f).sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                ),
-                                color = driftColor,
-                                maxLines = 1,
-                            )
-                            if (unitLabel.isNotBlank()) {
-                                Text(
-                                    text = unitLabel,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = VagcanColors.TextMuted,
-                                    modifier = Modifier.padding(bottom = 5.dp),
-                                    maxLines = 1,
-                                )
-                            }
-                        }
                     }
                 }
-            } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = if (slot.hasSetpoint) Arrangement.SpaceBetween else Arrangement.Center,
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.weight(1f, fill = false),
-                    ) {
-                        Text(
-                            text = valueText,
-                            style = VagcanType.telemetryHero.copy(
-                                fontSize = heroFontSize,
-                                lineHeight = (heroFontSize.value + 4f).sp,
-                            ),
-                            color = valueColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (unitLabel.isNotBlank() && reading?.stateLabel == null) {
-                            Text(
-                                text = unitLabel,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = unitFontSize),
-                                color = VagcanColors.TextSecondary,
-                                modifier = Modifier.padding(bottom = if (compact) 6.dp else 9.dp),
-                                maxLines = 1,
-                            )
-                        }
-                    }
 
-                    if (slot.hasSetpoint) {
-                        SetpointDriftBlock(
-                            slot = slot,
-                            reading = reading,
-                            setpointReading = setpointReading,
-                            unitLabel = unitLabel,
-                            isAlarmed = isAlarmed,
-                            compact = compact,
-                            wideSpan = false,
-                            modifier = Modifier.padding(start = if (compact) 12.dp else 18.dp),
-                        )
-                    }
+                if (slot.hasSetpoint) {
+                    Spacer(modifier = Modifier.height(if (compact) 4.dp else 8.dp))
+                    SetpointDriftSubline(
+                        slot = slot,
+                        reading = reading,
+                        setpointReading = setpointReading,
+                        isAlarmed = isAlarmed,
+                        compact = compact,
+                        narrowSurface = narrowSurface,
+                    )
                 }
             }
         }
@@ -1147,146 +1028,73 @@ private fun formatCarBound(value: Double): String {
 }
 
 @Composable
-private fun SetpointDriftBlock(
+private fun SetpointDriftSubline(
     slot: ChannelSlot,
     reading: LiveReading?,
     setpointReading: LiveReading?,
-    unitLabel: String,
     isAlarmed: Boolean,
     compact: Boolean,
-    wideSpan: Boolean,
-    modifier: Modifier = Modifier,
+    narrowSurface: Boolean,
 ) {
     val targetText = formatCarSlotValue(slot, setpointReading)
     val drift = computeDriftDelta(reading, setpointReading)
     val driftText = formatSignedDrift(drift, slot.decimals)
     val driftColor = driftToneColor(drift, setpointReading?.numericValue, isAlarmed)
-    val labelStyle = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium
+    val labelStyle = if (compact || narrowSurface) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium
+    val numSize = when {
+        narrowSurface -> 15.sp
+        compact -> 18.sp
+        else -> 22.sp
+    }
     val numStyle = VagcanType.monoTitle.copy(
-        fontSize = when {
-            wideSpan && !compact -> 28.sp
-            wideSpan -> 24.sp
-            !compact -> 22.sp
-            else -> 18.sp
-        },
-        lineHeight = when {
-            wideSpan && !compact -> 32.sp
-            wideSpan -> 28.sp
-            !compact -> 26.sp
-            else -> 22.sp
-        },
+        fontSize = numSize,
+        lineHeight = (numSize.value + 4f).sp,
         fontWeight = FontWeight.SemiBold,
     )
 
-    if (wideSpan) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (narrowSurface) 10.dp else 16.dp),
+    ) {
         Row(
-            modifier = modifier,
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 28.dp else 40.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = "SPECIFIED",
-                    style = labelStyle,
-                    color = VagcanColors.TextMuted,
-                    maxLines = 1,
-                )
-                Row(
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        text = targetText,
-                        style = numStyle,
-                        color = if (setpointReading != null) VagcanColors.TextSecondary else VagcanColors.TextMuted,
-                        maxLines = 1,
-                    )
-                    if (unitLabel.isNotBlank()) {
-                        Text(
-                            text = unitLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = VagcanColors.TextMuted,
-                            modifier = Modifier.padding(bottom = 3.dp),
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = "DRIFT",
-                    style = labelStyle,
-                    color = VagcanColors.TextMuted,
-                    maxLines = 1,
-                )
-                Row(
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        text = driftText,
-                        style = numStyle,
-                        color = driftColor,
-                        maxLines = 1,
-                    )
-                    if (unitLabel.isNotBlank()) {
-                        Text(
-                            text = unitLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = VagcanColors.TextMuted,
-                            modifier = Modifier.padding(bottom = 3.dp),
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
+            Text(
+                text = "SPEC",
+                style = labelStyle,
+                color = VagcanColors.TextMuted,
+                maxLines = 1,
+            )
+            Text(
+                text = targetText,
+                style = numStyle,
+                color = if (setpointReading != null) VagcanColors.TextSecondary else VagcanColors.TextMuted,
+                maxLines = 1,
+            )
         }
-    } else {
-        Column(
-            modifier = modifier,
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
+        Text(
+            text = "\u00b7",
+            style = numStyle,
+            color = VagcanColors.Outline,
+            maxLines = 1,
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = "SPEC",
-                    style = labelStyle,
-                    color = VagcanColors.TextMuted,
-                    maxLines = 1,
-                )
-                Text(
-                    text = targetText,
-                    style = numStyle,
-                    color = if (setpointReading != null) VagcanColors.TextSecondary else VagcanColors.TextMuted,
-                    maxLines = 1,
-                )
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = "DRIFT",
-                    style = labelStyle,
-                    color = VagcanColors.TextMuted,
-                    maxLines = 1,
-                )
-                Text(
-                    text = driftText,
-                    style = numStyle,
-                    color = driftColor,
-                    maxLines = 1,
-                )
-            }
+            Text(
+                text = "DRIFT",
+                style = labelStyle,
+                color = VagcanColors.TextMuted,
+                maxLines = 1,
+            )
+            Text(
+                text = driftText,
+                style = numStyle,
+                color = driftColor,
+                maxLines = 1,
+            )
         }
     }
 }
