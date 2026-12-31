@@ -90,10 +90,10 @@ Plans:
   3. Shared Rust core crate compiled for Android (`arm64-v8a`) via `cargo-ndk` + UniFFI wraps `vag-uds-transport::link` framing/reassembly (handling multi-frame coalesced BLE notifications), `vag-uds-client` UDS/DTC helpers, and profile-driven scaling/DTC decoding — exposed to Kotlin with dynamic per-screen subscriptions (20/5/1 Hz) and clean unsubscribe on screen switch, while workspace `just check` stays green.
   4. Companion phone UI displays BLE and profile status, allows importing/switching profiles and configuring pages/channels, and renders live decoded telemetry readings and read-only fault codes on the phone when not projected.
   5. **Hardware Checkpoint (Pixel 9 + ESP32-C3):** End-to-end QR profile import from laptop to Pixel 9, live BLE connection to ESP32-C3 at MTU 247, quiet-OLED mode activation, live decoded values on phone, and clean disconnect/reconnect verified on hardware.
-**Plans**: 4 plans
+**Plans**: 1/4 plans executed
 
 Plans:
-- [ ] 09-01-PLAN.md — Rust `vag-mobile-core` UniFFI crate, `vag-uds-client` pure PDU helpers (0 B `fw-ram` delta), and `just aa-rust` Android NDK r28 / JNA / Compose Gradle wiring
+- [x] 09-01-PLAN.md — Rust `vag-mobile-core` UniFFI crate, `vag-uds-client` pure PDU helpers (0 B `fw-ram` delta), and `just aa-rust` Android NDK r28 / JNA / Compose Gradle wiring
 - [ ] 09-02-PLAN.md — UniFFI bridge, LAN QR/URL/SAF profile repository, shared `DashboardConfig`, and `SubscriptionDiffEngine` with JVM tests
 - [ ] 09-03-PLAN.md — BLE NUS `ForegroundService (connectedDevice)`, `GattOperationQueue`, `IdleLeaseController`, `TelemetryStore`, `VagcanApp`, and `VagcanCarSession` lease hook
 - [ ] 09-04-PLAN.md — 4-tab Jetpack Compose Dark Operate-Mode Phone Companion UI + Pixel 9 Pro / ESP32-C3 hardware checkpoint
@@ -127,5 +127,5 @@ v0.5 phases execute in numeric order: 6 → 7 → 8 → 9 → 10 (Phases 7 and 8
 | 6. Android Auto PoC & Pixel 9 Sideload Gate | v0.5 | 2/2 | Complete | 2026-12-31 |
 | 7. ESP32-C3 BLE Telemetry Transport & Quiet OLED | v0.5 | 2/2 | Complete | 2026-12-31 |
 | 8. Per-Car Profile Export & LAN QR Transfer | v0.5 | 2/2 | Complete | 2026-12-31 |
-| 9. Android Companion & Rust-Backed BLE Telemetry Engine | v0.5 | 0/4 | Planned | - |
+| 9. Android Companion & Rust-Backed BLE Telemetry Engine | v0.5 | 1/4 | In Progress | - |
 | 10. Custom Android Auto Dashboard UI | v0.5 | 0/TBD | Not started | - |

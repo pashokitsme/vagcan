@@ -29,7 +29,7 @@ Requirements for Milestone v0.5 (*Android Auto Telemetry & ESP32 BLE Bridge*). E
 
 - [ ] **BLEAPP-01**: Android app imports a car profile via built-in QR scanner (LAN HTTP download with schema/checksum validation) or local file picker and stores it offline on Pixel 9 with zero car-specific data hardcoded in app code.
 - [ ] **BLEAPP-02**: `ForegroundService` (`connectedDevice`) manages the ESP32-C3 BLE NUS link (`6e400001-...`), executing the Pixel initialization sequence (`connectGatt(TRANSPORT_LE)` → `discoverServices` → `requestMtu(247)` → `CONNECTION_PRIORITY_HIGH` → CCCD notify), `Hello`/`HelloReply` handshake, auto-reconnect, and clean disconnect when Android Auto exits so the board resumes advertising.
-- [ ] **BLEAPP-03**: Shared Rust core crate compiled for Android (`arm64-v8a`) via `cargo-ndk` + UniFFI wraps `vag-uds-transport::link` framing/reassembly (handling multi-frame coalesced BLE notifications), `vag-uds-client` UDS/DTC helpers, and profile-driven scaling/DTC decoding — exposed to Kotlin with dynamic per-screen subscriptions (20/5/1 Hz) and clean unsubscribe on screen switch.
+- [x] **BLEAPP-03**: Shared Rust core crate compiled for Android (`arm64-v8a`) via `cargo-ndk` + UniFFI wraps `vag-uds-transport::link` framing/reassembly (handling multi-frame coalesced BLE notifications), `vag-uds-client` UDS/DTC helpers, and profile-driven scaling/DTC decoding — exposed to Kotlin with dynamic per-screen subscriptions (20/5/1 Hz) and clean unsubscribe on screen switch.
 - [ ] **BLEAPP-04**: Companion phone UI displays BLE/profile status, lets the user import/switch profiles, configure pages/channels, and inspect live readings and fault codes on the phone when not projected.
 
 ### Custom Android Auto Dashboard UI
@@ -80,7 +80,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | PROF-03 | Phase 8 | Complete |
 | BLEAPP-01 | Phase 9 | Pending |
 | BLEAPP-02 | Phase 9 | Pending |
-| BLEAPP-03 | Phase 9 | Pending |
+| BLEAPP-03 | Phase 9 | Complete |
 | BLEAPP-04 | Phase 9 | Pending |
 | AAUI-01 | Phase 10 | Pending |
 | AAUI-02 | Phase 10 | Pending |

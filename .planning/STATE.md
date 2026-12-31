@@ -4,16 +4,17 @@ milestone: v0.5
 milestone_name: Android Auto Telemetry & ESP32 BLE Bridge
 current_phase: 9
 current_phase_name: Android Companion & Rust-Backed BLE Telemetry Engine
-status: discussing
-stopped_at: Phase 8 complete; starting Phase 9 discuss
-last_updated: "2026-12-31T14:18:00.000Z"
+status: executing
+stopped_at: Completed 09-01-PLAN.md
+last_updated: "2026-12-31T14:56:46.216Z"
 last_activity: 2026-12-31
-last_activity_desc: Phase 8 complete (vag-data-profile + vagcan export-profile --qr, 96 e2e assertions green); starting Phase 9
+last_activity_desc: Completed Plan 09-01 (vag-mobile-core UniFFI crate, pure UDS PDU helpers with 0 B fw-ram delta, NDK r28 + cargo-ndk + 16 KB ELF + JNA/Compose Gradle build)
+state_head: 7037a3a0b1eff827b39a57efa5fa26f092e8f471
 progress:
   total_phases: 5
   completed_phases: 3
-  total_plans: 6
-  completed_plans: 6
+  total_plans: 10
+  completed_plans: 7
   percent: 60
 ---
 
@@ -29,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-31)
 ## Current Position
 
 Phase: 9 of 10 (Android Companion & Rust-Backed BLE Telemetry Engine — 4 of 5 in v0.5)
-Plan: Not started (discussing Phase 9)
-Status: Discussing Phase 9
-Last activity: 2026-12-31 — Phase 8 complete (vag-data-profile + vagcan export-profile --qr, 96 e2e assertions green); starting Phase 9
+Plan: 1 of 4 (09-01 complete)
+Status: Executing Phase 9
+Last activity: 2026-12-31 — Completed Plan 09-01 (vag-mobile-core UniFFI crate, pure UDS PDU helpers with 0 B fw-ram delta, NDK r28 + cargo-ndk + 16 KB ELF + JNA/Compose Gradle build)
 
 Progress: [██████░░░░] 60%
 
@@ -60,6 +61,7 @@ Progress: [██████░░░░] 60%
 | Phase 06 P01 | 6min | 2 tasks | 23 files |
 | Phase 08 P01 | 10min | 2 tasks | 9 files |
 | Phase 8 P02 | 22min | 2 tasks | 10 files |
+| Phase 09 P01 | 13m 26s | 2 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -76,6 +78,8 @@ Recent decisions affecting v0.5 work:
 - [Phase 06]: Attached minimal single-item no-op ActionStrip (vagcan, never Action.APP_ICON) to NavigationTemplate to satisfy AOSP NavigationTemplate.Builder.build() invariant while keeping D-02 clutter-free.
 - [Phase 08]: Enable serde_json float_roundtrip in vag-data-profile for exact IEEE-754 f64 round-tripping
 - [Phase 8]: Keep --qr LAN HTTP server open across multiple downloads until Ctrl-C with per-download stderr logging and query-free wire traces (D-04)
+- [Phase 09]: Exposed pure no_std parse_rdbi_pdu and parse_dtc_by_status_mask_pdu in vag-uds-client with 0 B ESP32-C3 static-RAM delta
+- [Phase 09]: Added workspace crate crates/mobile/vag-mobile-core (UniFFI 0.29.5 cdylib+rlib, vag-uds-client default-features=false, bindgen-gated uniffi-bindgen) with NDK r28 16 KB ELF alignment and JNA 5.18.1@aar
 
 ### Pending Todos
 
@@ -95,8 +99,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-31T14:16:12.364Z
-Stopped at: Completed 08-02-PLAN.md
+Last session: 2026-12-31T14:56:15.959Z
+Stopped at: Completed 09-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
