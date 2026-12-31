@@ -46,27 +46,33 @@ If nothing appears while the adapter is plugged in, unplug it and plug it back i
 ## Setting up diagnostic data
 
 ```sh
-vagcan setup                    # pick a source from a menu
-vagcan setup ~/Downloads/SK37X  # or pass the folder path directly
+vagcan setup                          # pick a source (or download ODIS/VCDS) from a menu
+vagcan setup ~/Downloads/SK37X        # pass an extracted folder
+vagcan setup ~/Downloads/SK37X.zip    # or pass a project .zip archive directly
+vagcan setup --download SK37X         # download a hosted ODIS project and index it
 ```
 
 `setup` reads one of two diagnostic sources once, offline. The car is not needed.
 
 ### An ODIS-Service project (preferred)
 
-ODIS-Service is VW's dealer diagnostic software. `vagcan` does not ship or download ODIS data — provide your own local copy.
+ODIS-Service is VW's dealer diagnostic software.
 
 - Data is organized as one **project per platform** (for example `SK37X` covers Octavia III, Karoq, and Kodiaq).
 - A single project describes channels, byte layouts, scalings, and fault text for every control-unit variant.
 - `info`, `units`, `faults`, `watch`, `measure`, and the dash all run from an ODIS project alone. It parses in seconds.
+- `vagcan setup` accepts either an extracted project folder or a `.zip` archive directly (unpacked into a temporary directory and cleaned up automatically).
 
 1. Find your platform's project name in [`docs/odis-project-mapping.md`](odis-project-mapping.md).
-2. Extract that project folder (the folder containing `AStringData.data.gz` and the `.key` files).
-3. Index it:
+2. Download a hosted project (`SK37X`, `SK38X`, `SK38XPA`, `VW37X`, `VW38X`, `VW38XPA`, `AU37X`, `AU38X`, `AU38XPA`) or point `setup` at your local folder / `.zip`:
 
    ```sh
-   vagcan setup ~/Downloads/SK37X
+   vagcan setup --download SK37X
+   # or from a local folder / .zip archive:
+   vagcan setup ~/Downloads/SK37X.zip
    ```
+
+   Set `VAGCAN_ARCHIVE_BASE=https://your-host` to fetch other platform `.zip` archives from a custom file server (`<base>/odis/<PROJECT>.zip`).
 
 ### A VCDS installation
 

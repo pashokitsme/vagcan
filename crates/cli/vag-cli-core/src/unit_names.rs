@@ -122,7 +122,9 @@ impl UnitNames {
 					vag_data_db::odis_sources_without_unit_names(&run.cache()),
 				) {
 					(Ok(rows), Ok(unread)) => match (rows.is_empty(), unread.into_iter().next()) {
-						(true, Some(dir)) if !std::path::Path::new(&dir).is_dir() => Held::Gone(dir.into()),
+						(true, Some(dir)) if !std::path::Path::new(&dir).is_dir() && !vag_data_labels::odis::is_archive(std::path::Path::new(&dir)) => {
+							Held::Gone(dir.into())
+						}
 						// The folder is there: the read failed, and says why, or has not been made.
 						(true, Some(_)) => Held::NotRead(
 							crate::odis_read::last_failure(&run.store, crate::odis_read::Part::UnitNames).unwrap_or_else(|| "they are not read yet".to_string()),

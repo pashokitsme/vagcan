@@ -61,6 +61,109 @@ const ZIP_MAGIC: &[u8; 4] = b"PK\x03\x04";
 pub fn vendor_dir() -> Result<PathBuf> {
 	Ok(crate::datadir::vagcan_dir()?.join("vendor"))
 }
+/// The ODIS platform projects hosted under [`ARCHIVE_BASE`]`/odis/<ID>.zip`.
+///
+/// Unmodified VW ODIS-Service archives tracked in Git LFS for the core MQB and
+/// MQB Evo platforms so `vagcan setup --download <ID>` works without extracting
+/// an ISO by hand.
+pub const HOSTED_ODIS: &[(&str, &str)] = &[
+	("SK37X", "Skoda Octavia III, Karoq, Kodiaq (MQB)"),
+	("SK38X", "Skoda Octavia IV (MQB Evo)"),
+	("SK38XPA", "Skoda Octavia IV FL, Kodiaq II (MQB Evo PA)"),
+	("VW37X", "VW Golf VII, Tiguan II, Touran II, Taos, Jetta VII"),
+	("VW38X", "VW Golf VIII (MQB Evo)"),
+	("VW38XPA", "VW Golf VIII FL, Tiguan III, Tayron (MQB Evo PA)"),
+	("AU37X", "Audi A3 8V, Q2, Q3 F3, TT 8S (MQB)"),
+	("AU38X", "Audi A3 8Y (MQB Evo)"),
+	("AU38XPA", "Audi A3 8Y FL, Q3 NF (MQB Evo PA)"),
+];
+
+/// Normalise a requested hosted ODIS project id, refusing unknown names when
+/// using the default repository host. A custom `VAGCAN_ARCHIVE_BASE` may host
+/// additional platform projects (for example on a local file server), so any
+/// valid project folder name is accepted there.
+pub fn hosted_odis(base: &str, id: &str) -> Result<String> {
+	let wanted = id.trim();
+	if let Some((known, _)) = HOSTED_ODIS.iter().find(|(known, _)| known.eq_ignore_ascii_case(wanted)) {
+		return Ok((*known).to_string());
+	}
+	if base != ARCHIVE_BASE {
+		let upper = wanted.to_ascii_uppercase();
+		return crate::project::folder_name(&upper);
+	}
+	let list = HOSTED_ODIS.iter().map(|(k, _)| *k).collect::<Vec<_>>().join(", ");
+	Err(
+		anyhow!("unknown hosted ODIS project `{wanted}`")
+			.help(format!("available projects: {list}"))
+			.help("or pass a local ODIS project folder or `.zip` archive to `vagcan setup <path>`"),
+	)
+}
+
+/// Base URL for `vagcan setup --download`: `VAGCAN_ARCHIVE_BASE` when set, else [`ARCHIVE_BASE`].
+pub fn archive_base() -> String {
+	std::env::var("VAGCAN_ARCHIVE_BASE")
+		.ok()
+		.map(|v| v.trim().trim_end_matches('/').to_string())
+		.filter(|v| !v.is_empty())
+		.unwrap_or_else(|| ARCHIVE_BASE.to_string())
+}
+
+/// Fetch one hosted ODIS project `.zip` archive and return its local path under
+/// `~/.vagcan/vendor/odis/<ID>.zip`.
+///
+/// Reuses an archive already present and valid on disk without re-downloading.
+/// The returned `.zip` is opened directly by `vag_data_labels::odis::Project::open`
+/// (which unpacks to a temporary directory and cleans up on drop), so no second
+/// unpacked copy is kept on disk.
+pub fn fetch_odis(base: &str, project_id: &str) -> Result<PathBuf> {
+	let id = hosted_odis(base, project_id)?;
+	let dir = vendor_dir()?.join("odis");
+	let archive = dir.join(format!("{id}.zip"));
+	if vag_data_labels::odis::is_archive(&archive) {
+		vag_cli_core::note!("odis  using the archive already at {}", archive.display());
+		return Ok(archive);
+	}
+	std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
+	let url = format!("{base}/odis/{id}.zip");
+	download_odis(&url, &archive, &id)?;
+	Ok(archive)
+}
+
+/// Download one ODIS `.zip` archive to `into`, checking its length, signature,
+/// and central directory before moving it into place.
+fn download_odis(url: &str, into: &Path, id: &str) -> Result<()> {
+	need_tool("curl", url)?;
+	let expected = content_length(url);
+	let part = into.with_extension("zip.part");
+	let _ = std::fs::remove_file(&part);
+
+	vag_cli_core::say!("downloading {url}");
+	let status = std::process::Command::new("curl")
+		.args(["--fail", "--location", "--progress-bar", "--output"])
+		.arg(&part)
+		.arg(url)
+		.status()
+		.with_context(|| format!("running curl for {url}"))?;
+	if !status.success() {
+		let _ = std::fs::remove_file(&part);
+		return Err(
+			anyhow!("downloading ODIS project {id} from {url} failed ({status})")
+				.help("check your network connection or pass a local ODIS folder / `.zip` to `vagcan setup <path>`"),
+		);
+	}
+	check_archive(&part, expected)?;
+	if !vag_data_labels::odis::is_archive(&part) {
+		let _ = std::fs::remove_file(&part);
+		return Err(
+			anyhow!("downloaded {id}.zip is not a valid ODIS project archive")
+				.note("nothing was kept")
+				.help("run `vagcan setup` again or pass a local ODIS folder / `.zip`"),
+		);
+	}
+	std::fs::rename(&part, into).with_context(|| format!("moving the download into {}", into.display()))?;
+	Ok(())
+}
+
 /// Fetch and unpack an installation, and return the directory it landed in.
 ///
 /// An installation already unpacked is used as it stands: the archive does not
@@ -326,5 +429,16 @@ mod tests {
 		// three call sites is how that becomes a hunt.
 		assert!(ARCHIVE_BASE.starts_with("https://"), "{ARCHIVE_BASE}");
 		assert!(!ARCHIVE_BASE.ends_with('/'), "the language is joined with a slash");
+	}
+
+	#[test]
+	fn hosted_odis_matches_case_insensitively_and_refuses_unknown() {
+		assert_eq!(hosted_odis(ARCHIVE_BASE, "sk37x").unwrap(), "SK37X");
+		assert_eq!(hosted_odis(ARCHIVE_BASE, " VW38XPA ").unwrap(), "VW38XPA");
+		assert_eq!(hosted_odis(ARCHIVE_BASE, "au38x").unwrap(), "AU38X");
+		assert_eq!(hosted_odis("https://files.home", "au49x").unwrap(), "AU49X");
+		let err = vag_cli_core::report::render(&hosted_odis(ARCHIVE_BASE, "NOPE99").unwrap_err(), 0, vag_cli_core::report::Colour::Never);
+		assert!(err.contains("unknown hosted ODIS project"), "{err}");
+		assert!(err.contains("SK37X") && err.contains("AU38XPA"), "{err}");
 	}
 }

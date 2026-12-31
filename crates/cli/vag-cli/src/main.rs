@@ -267,21 +267,25 @@ enum Command {
 	/// No VCDS installation: https://www.ross-tech.com/vcds/download/
 	Setup {
 		/// What to read: a VCDS installation root (the directory holding
-		/// `Labels/` and `UDS_EV/`) or an extracted ODIS project folder. Leave
-		/// it out and it asks which, offering to download an installation —
-		/// and lets you pick the folder in a dialog rather than type its path.
+		/// `Labels/` and `UDS_EV/`), an extracted ODIS project folder, or an
+		/// ODIS project `.zip` archive. Leave it out and it asks which, offering
+		/// to download a hosted ODIS project or VCDS installation.
 		#[arg(value_name = "DIR")]
 		dir: Option<String>,
+		/// Fetch a hosted ODIS project by id (e.g. `SK37X`, `VW38XPA`, `AU37X`)
+		/// and index it offline.
+		#[arg(long, value_name = "PROJECT", conflicts_with_all = ["dir", "list", "drop"])]
+		download: Option<String>,
 		/// Redo every step, whatever is already read.
 		#[arg(long)]
 		refresh: bool,
 		/// List every source on this machine: id (`v1` the VCDS store's, `p2` a project's),
 		/// kind, project, language, when read, channels, path. `-v` adds the rest.
-		#[arg(long, conflicts_with_all = ["dir", "refresh", "drop"])]
+		#[arg(long, conflicts_with_all = ["dir", "download", "refresh", "drop"])]
 		list: bool,
 		/// Remove one source and every row it wrote: `vcds`, `odis` (this run's project), or
 		/// an id from `--list`. Asks first.
-		#[arg(long, value_name = "SOURCE", conflicts_with_all = ["dir", "refresh"])]
+		#[arg(long, value_name = "SOURCE", conflicts_with_all = ["dir", "download", "refresh"])]
 		drop: Option<String>,
 		/// With `--drop`: do not ask. Needed without a terminal.
 		#[arg(long, requires = "drop")]
@@ -806,14 +810,16 @@ async fn dispatch(command: Command, slcan: bool) -> Result<()> {
 		Command::Setup {
 			drop: Some(selector), yes, ..
 		} => setup::sources::drop_source(&selector, yes),
-		Command::Setup { dir, refresh, .. } => {
+		Command::Setup { dir, download, refresh, .. } => {
+			let base = setup::vendor::archive_base();
 			setup::run(setup::Options {
 				dir: dir.as_deref(),
 				refresh,
-				archive_base: setup::vendor::ARCHIVE_BASE,
+				archive_base: &base,
 				// `vagcan setup` with no path asks which source, and offers the
 				// download as one of the answers. Only `rescue` skips that menu.
 				download: false,
+				download_odis: download.as_deref(),
 			})
 			.await
 		}

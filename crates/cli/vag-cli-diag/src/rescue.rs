@@ -135,6 +135,7 @@ async fn fix(archive_base: &str) -> Result<()> {
 		refresh: false,
 		archive_base,
 		download: true,
+		download_odis: None,
 	})
 	.await
 }

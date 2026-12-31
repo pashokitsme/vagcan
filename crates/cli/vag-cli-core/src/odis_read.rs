@@ -103,7 +103,7 @@ fn ensure_with(store: &Project, part: Part, read: impl Fn(&Path) -> anyhow::Resu
 	};
 	for dir in unread {
 		let folder = PathBuf::from(&dir);
-		if !folder.is_dir() {
+		if !folder.is_dir() && !vag_data_labels::odis::is_archive(&folder) {
 			return Ensured::Gone(folder);
 		}
 		let changed = changed_at(&folder);

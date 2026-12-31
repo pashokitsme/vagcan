@@ -13,6 +13,7 @@
 //! cases are refused by name in [`loaders::refused_type_name`], permanently.
 //! See [`loaders`] for the list, and why it is spelled out in two places.
 
+mod archive;
 pub mod compu;
 pub mod hash;
 pub mod keyfile;
@@ -20,6 +21,8 @@ pub mod loaders;
 pub mod object;
 pub mod pool;
 pub mod strings;
+
+pub use archive::is_archive;
 
 /// Everything that can go wrong reading a project.
 ///
@@ -98,6 +101,8 @@ pub struct Project {
 	/// one lock over a map so that readers on different threads never wait on
 	/// each other's pool, and a pool once opened is never opened again.
 	opened: Vec<std::sync::OnceLock<Option<PoolFiles>>>,
+	/// Temporary extraction directory kept alive for `.zip` projects and removed on [`Drop`].
+	_temp: Option<archive::TempDir>,
 }
 
 /// One ECU variant an ODIS project describes.
@@ -342,37 +347,48 @@ impl Project {
 		Ok(self.vehicles()?.into_iter().find(|v| v.type_code.eq_ignore_ascii_case(type_code)))
 	}
 
-	/// Open a project directory.
+	/// Open a project directory or `.zip` archive.
 	///
 	/// Every `*.key` with a matching `*.db` is a pool, whatever its kind: the
 	/// base variants alone are 54 files in the reference project, and a reader
 	/// that looked only at `.sd` would find no variants at all.
-	pub fn open(dir: &std::path::Path) -> Result<Project, Error> {
+	///
+	/// When `path` is a `.zip` archive, it is unpacked into a temporary directory
+	/// owned by the returned [`Project`] and removed when it is dropped.
+	pub fn open(path: &std::path::Path) -> Result<Project, Error> {
+		let (temp, dir, fallback_id) = if path.is_file() {
+			let (temp, root) = archive::unpack(path)?;
+			let stem = path.file_stem().and_then(|n| n.to_str()).map(str::to_owned);
+			(Some(temp), root, stem)
+		} else {
+			(None, path.to_path_buf(), None)
+		};
 		// The string pools and the object pools are independent files, so
 		// they are read side by side: the strings are two gzip members
 		// inflated and hashed, the pools are 230 files read and indexed, and
 		// neither needs the other to be ready.
 		let (strings, pools) = rayon::join(
-			|| strings::Strings::open(dir),
+			|| strings::Strings::open(&dir),
 			|| {
 				use rayon::prelude::*;
-				let pools = Self::list_pools(dir)?;
+				let pools = Self::list_pools(&dir)?;
 				let opened = pools
 					.par_iter()
-					.map(|pool_id| open_pool(dir, pool_id).map(std::sync::OnceLock::from))
+					.map(|pool_id| open_pool(&dir, pool_id).map(std::sync::OnceLock::from))
 					.collect::<Result<Vec<_>, Error>>()?;
 				Ok::<_, Error>((pools, opened))
 			},
 		);
 		let (strings, (pools, opened)) = (strings?, pools?);
 		Ok(Project {
-			id: project_id(dir),
-			version: project_version(dir),
-			language: project_language(dir),
-			dir: dir.to_owned(),
+			id: project_id_or(&dir, fallback_id.as_deref()),
+			version: project_version(&dir),
+			language: project_language(&dir),
+			dir,
 			strings,
 			pools,
 			opened,
+			_temp: temp,
 		})
 	}
 
@@ -1657,8 +1673,13 @@ fn decode_entities(text: &str) -> String {
 ///
 /// Scanned for rather than parsed as XML: it is one element at a fixed depth,
 /// and `vag-data-labels` gains no dependency for it.
-fn project_id(dir: &std::path::Path) -> String {
-	let fallback = || dir.file_name().and_then(|n| n.to_str()).unwrap_or("odis").to_owned();
+fn project_id_or(dir: &std::path::Path, fallback_name: Option<&str>) -> String {
+	let fallback = || {
+		fallback_name
+			.or_else(|| dir.file_name().and_then(|n| n.to_str()))
+			.unwrap_or("odis")
+			.to_owned()
+	};
 	let Ok(text) = std::fs::read_to_string(dir.join("index.xml")) else {
 		return fallback();
 	};
@@ -1667,6 +1688,11 @@ fn project_id(dir: &std::path::Path) -> String {
 	let Some(close) = rest.find("</SHORT-NAME>") else { return fallback() };
 	let name = rest[..close].trim();
 	if name.is_empty() { fallback() } else { name.to_owned() }
+}
+
+#[cfg(test)]
+fn project_id(dir: &std::path::Path) -> String {
+	project_id_or(dir, None)
 }
 
 /// The language `index.xml` declares in its `ADMIN-DATA`, if it declares one.
@@ -2947,5 +2973,56 @@ mod tests {
 		let dir = tempfile::tempdir().expect("a temporary directory");
 		assert_eq!(project_id(dir.path()), dir.path().file_name().and_then(|n| n.to_str()).expect("a name"));
 		assert_eq!(project_version(dir.path()), None);
+	}
+
+	#[test]
+	fn opening_a_zip_archive_reads_the_same_project_and_cleans_up_temp() {
+		let dir = tempfile::tempdir().expect("a temporary directory");
+		let unpacked = dir.path().join("SK37X");
+		std::fs::create_dir_all(&unpacked).unwrap();
+		let (from_dir, _) = miniature_project(&unpacked, false);
+		std::fs::write(
+			unpacked.join("index.xml"),
+			"<CATALOG><SHORT-NAME>SK37X</SHORT-NAME><LANGUAGE>deu</LANGUAGE></CATALOG>",
+		)
+		.unwrap();
+		std::fs::write(unpacked.join("DatabaseVersionInfo.txt"), "VWMCD_ProjectVersionInfo=\"1902.2.419\"\n").unwrap();
+		std::fs::write(
+			unpacked.join("PRNR-INFO.xml"),
+			"<PRNR-INFO><VEHICLES><VEHICLE IS-DEFAULT=\"true\"><VEHICLE-PROJECT>SK37X/0EU_X</VEHICLE-PROJECT><NAME>Octavia III</NAME><PRODUCT-ID>5E0</PRODUCT-ID></VEHICLE></VEHICLES></PRNR-INFO>",
+		)
+		.unwrap();
+
+		// Pack every file under SK37X/ into a zip archive.
+		let mut entries: Vec<(String, Vec<u8>)> = Vec::new();
+		for entry in std::fs::read_dir(&unpacked).unwrap() {
+			let entry = entry.unwrap();
+			let name = format!("SK37X/{}", entry.file_name().to_string_lossy());
+			entries.push((name, std::fs::read(entry.path()).unwrap()));
+		}
+		let refs: Vec<(&str, &[u8], bool)> = entries
+			.iter()
+			.enumerate()
+			.map(|(i, (n, b))| (n.as_str(), b.as_slice(), i % 2 == 0))
+			.collect();
+		let zip_path = dir.path().join("SK37X.zip");
+		archive::write_test_zip(&zip_path, &refs);
+		assert!(is_archive(&zip_path));
+
+		let temp_dir_path;
+		{
+			let from_zip = Project::open(&zip_path).expect("zip project opens");
+			temp_dir_path = from_zip._temp.as_ref().expect("zip uses temp dir").path().to_path_buf();
+			assert!(temp_dir_path.is_dir());
+			assert_eq!(from_zip.id(), "SK37X");
+			assert_eq!(from_zip.language(), Some("deu"));
+			assert_eq!(from_zip.version(), Some("1902.2.419"));
+			let variants = from_zip.variants().unwrap();
+			assert_eq!(variants, from_dir.variants().unwrap());
+			let target = variants.iter().find(|v| v.name == "EV_Test").expect("fixture variant present");
+			assert_eq!(from_zip.readings(target).unwrap(), from_dir.readings(target).unwrap());
+			assert_eq!(from_zip.vehicles().unwrap().len(), 1);
+		}
+		assert!(!temp_dir_path.exists(), "temp extraction directory is cleaned up when Project drops");
 	}
 }

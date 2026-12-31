@@ -78,6 +78,7 @@ fn run_at(level: u8, home: &Path, root: &Path, state: Cars) -> Captured {
 			refresh: false,
 			archive_base: vag_cli_diag::setup::vendor::ARCHIVE_BASE,
 			download: false,
+			download_odis: None,
 		}))
 		.unwrap();
 	let mut captured = capture.finish();

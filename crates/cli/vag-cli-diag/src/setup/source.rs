@@ -112,6 +112,7 @@ const ODIS_POOL: &str = ".key";
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Source {
 	Odis { dir: PathBuf },
+	DownloadOdis { id: String },
 	Vcds { dir: PathBuf },
 	DownloadVcds,
 }
@@ -145,7 +146,7 @@ impl Look {
 	fn expected(self) -> &'static str {
 		match self {
 			Look::Vcds => "a VCDS installation is the folder holding `Labels/` and `UDS_EV/`",
-			Look::Odis => "an extracted ODIS project is the folder holding `AStringData.data.gz` and the `<pool>.key` files",
+			Look::Odis => "an extracted ODIS project is the folder holding `AStringData.data.gz` and the `<pool>.key` files (or its `.zip` archive)",
 		}
 	}
 
@@ -180,7 +181,7 @@ const BACK: &str = "goes back to the menu";
 ///
 /// Each detail does two jobs in under sixty columns: say how to recognise the
 /// thing, and say what picking it gets you.
-fn options<'a>() -> [Item<'a>; 4] {
+fn options<'a>() -> [Item<'a>; 5] {
 	MENU.map(|(label, detail, _)| Item { label, detail })
 }
 
@@ -189,6 +190,8 @@ fn options<'a>() -> [Item<'a>; 4] {
 enum Pick {
 	/// Ask for a directory of this kind.
 	Dir(Look),
+	/// Fetch a hosted ODIS project archive first; it is read directly as an ODIS source.
+	DownloadOdis,
 	/// Fetch an installation first; it is read as one afterwards.
 	Download,
 	/// Ask for an ODIS project, then for somewhere to get the wording.
@@ -212,13 +215,14 @@ enum Pick {
 /// `RM.rod` — where ODIS covers every variant, and a VCDS file of a shifted
 /// unit cannot be opened at all — so its line says what it is *for*, which is
 /// a car no ODIS project covers, and the pair's line says which one leads.
-const MENU: [(&str, &str, Pick); 4] = [
+const MENU: [(&str, &str, Pick); 5] = [
 	("ODIS + VCDS", "ODIS first, VCDS for what ODIS lacks", Pick::OdisAndNames),
 	(
 		"ODIS project",
-		"a folder like SK37X — what to read, and how to scale it",
+		"folder or .zip (SK37X) — what to read, how to scale it",
 		Pick::Dir(Look::Odis),
 	),
+	("Download ODIS", "fetch a platform project (SK/VW/AU 37X, 38X)", Pick::DownloadOdis),
 	(
 		"VCDS installation",
 		"Labels/ and UDS_EV/ — when no ODIS project covers the car",
@@ -226,6 +230,13 @@ const MENU: [(&str, &str, Pick); 4] = [
 	),
 	("Download VCDS", "fetch Ross-Tech's installer, about 90 MB, and read that", Pick::Download),
 ];
+
+/// What the ODIS download menu asks.
+const ODIS_DOWNLOAD_QUESTION: &str = "Which ODIS project to download?";
+
+fn odis_download_options() -> Vec<Item<'static>> {
+	super::vendor::HOSTED_ODIS.iter().map(|&(label, detail)| Item { label, detail }).collect()
+}
 
 /// What the second question asks, once an ODIS project is in hand.
 ///
@@ -386,6 +397,11 @@ impl Choice {
 	pub fn download() -> Choice {
 		Choice::only(Source::DownloadVcds)
 	}
+
+	/// Fetch one hosted ODIS project by id (`vagcan setup --download <PROJECT>`).
+	pub fn download_odis(id: impl Into<String>) -> Choice {
+		Choice::only(Source::DownloadOdis { id: id.into() })
+	}
 }
 
 /// Run the picker.
@@ -420,6 +436,7 @@ pub fn choose(io: &mut impl Asker, dialog: &mut impl Dialog, preselected: Option
 		let picked = match MENU.get(row).map(|(_, _, pick)| *pick) {
 			Some(Pick::OdisAndNames) => odis_and_names(io, dialog)?,
 			Some(Pick::Dir(look)) => ask_for(io, dialog, look, BACK)?.map(Choice::only),
+			Some(Pick::DownloadOdis) => ask_odis_download(io)?.map(Choice::only),
 			Some(Pick::Download) => Some(Choice::only(Source::DownloadVcds)),
 			// An asker that named a row outside the menu has named nothing.
 			// Nobody chose anything, which is the same answer as leaving.
@@ -472,6 +489,19 @@ fn odis_and_names(io: &mut impl Asker, dialog: &mut impl Dialog) -> Result<Optio
 		vag_cli_core::note!("{NO_VCDS}");
 	}
 	Ok(Some(Choice { source, names }))
+}
+
+/// Ask which hosted ODIS project to fetch; quitting returns `None` to go back to the menu.
+fn ask_odis_download(io: &mut impl Asker) -> Result<Option<Source>> {
+	let items = odis_download_options();
+	let Some(row) = io.ask(ODIS_DOWNLOAD_QUESTION, &items, 0)? else {
+		return Ok(None);
+	};
+	Ok(
+		super::vendor::HOSTED_ODIS
+			.get(row)
+			.map(|&(id, _)| Source::DownloadOdis { id: id.to_string() }),
+	)
 }
 
 /// Ask for the directory of a kind already chosen, until it is one or the
@@ -579,6 +609,9 @@ fn given_path(given: &str) -> Result<Source> {
 /// Order matters only in that the two tests are exclusive in practice: nothing
 /// holds both a `UDS_EV/` and an ODIS string pool.
 fn identify(dir: &Path) -> Option<Look> {
+	if vag_data_labels::odis::is_archive(dir) {
+		return Some(Look::Odis);
+	}
 	if !dir.is_dir() {
 		return None;
 	}
@@ -868,6 +901,7 @@ fn unescape(text: &str) -> String {
 /// summary's to say ([`landing`]).
 pub fn project_id(io: &mut impl Asker, asks: bool, source: &Source, existing: &[String]) -> Result<Named> {
 	let folder = match source {
+		Source::Odis { dir } if dir.is_file() => dir.file_stem().map(|name| name.to_string_lossy().into_owned()),
 		Source::Odis { dir } => dir.file_name().map(|name| name.to_string_lossy().into_owned()),
 		_ => None,
 	};
@@ -1160,7 +1194,7 @@ mod tests {
 		assert_eq!(chosen.names, Some(Source::Vcds { dir: install }));
 		assert_eq!(
 			io.seen[0].1.iter().map(|(label, _)| label.as_str()).collect::<Vec<_>>(),
-			["ODIS + VCDS", "ODIS project", "VCDS installation", "Download VCDS"]
+			["ODIS + VCDS", "ODIS project", "Download ODIS", "VCDS installation", "Download VCDS"]
 		);
 		assert_eq!(io.highlights[0], 0, "and it is the row the highlight starts on");
 	}
@@ -1264,6 +1298,7 @@ mod tests {
 		for (question, items) in [
 			(QUESTION, options().to_vec()),
 			(NAMES_QUESTION, names_options().to_vec()),
+			(ODIS_DOWNLOAD_QUESTION, odis_download_options()),
 			(Look::Vcds.question(), how_options().to_vec()),
 			(Look::Odis.question(), how_options().to_vec()),
 		] {
@@ -1283,8 +1318,9 @@ mod tests {
 			match pick {
 				Pick::OdisAndNames => assert!(label.contains("ODIS") && label.contains("VCDS"), "{label}"),
 				Pick::Dir(Look::Odis) => assert!(label.contains("ODIS") && !label.contains("VCDS"), "{label}"),
+				Pick::DownloadOdis => assert!(label.contains("Download") && label.contains("ODIS"), "{label}"),
 				Pick::Dir(Look::Vcds) => assert!(label.contains("VCDS installation"), "{label}"),
-				Pick::Download => assert!(label.contains("Download"), "{label}"),
+				Pick::Download => assert!(label.contains("Download") && label.contains("VCDS"), "{label}"),
 			}
 		}
 	}
@@ -1798,5 +1834,89 @@ mod tests {
 		// Not a home directory of somebody else's — this tool does not know
 		// where that is, and guessing would land on a path nobody meant.
 		assert_eq!(expand("~someone/else"), Path::new("~someone/else"));
+	}
+
+	/// Build a minimal stored-only ZIP archive for tests without external tools.
+	fn write_stored_zip(path: &Path, entries: &[(&str, &[u8])]) {
+		fn crc32(bytes: &[u8]) -> u32 {
+			let mut crc = 0xFFFF_FFFFu32;
+			for &b in bytes {
+				crc ^= u32::from(b);
+				for _ in 0..8 {
+					crc = (crc >> 1) ^ (0xEDB8_8320 & (crc & 1).wrapping_neg());
+				}
+			}
+			!crc
+		}
+		let mut out = Vec::new();
+		let mut cd = Vec::new();
+		for &(name, body) in entries {
+			let off = out.len() as u32;
+			let crc = crc32(body);
+			let len = body.len() as u32;
+			let nlen = name.len() as u16;
+			out.extend_from_slice(&0x0403_4b50u32.to_le_bytes());
+			out.extend_from_slice(&[20, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+			out.extend_from_slice(&crc.to_le_bytes());
+			out.extend_from_slice(&len.to_le_bytes());
+			out.extend_from_slice(&len.to_le_bytes());
+			out.extend_from_slice(&nlen.to_le_bytes());
+			out.extend_from_slice(&0u16.to_le_bytes());
+			out.extend_from_slice(name.as_bytes());
+			out.extend_from_slice(body);
+
+			cd.extend_from_slice(&0x0201_4b50u32.to_le_bytes());
+			cd.extend_from_slice(&[20, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+			cd.extend_from_slice(&crc.to_le_bytes());
+			cd.extend_from_slice(&len.to_le_bytes());
+			cd.extend_from_slice(&len.to_le_bytes());
+			cd.extend_from_slice(&nlen.to_le_bytes());
+			cd.extend_from_slice(&[0; 12]);
+			cd.extend_from_slice(&off.to_le_bytes());
+			cd.extend_from_slice(name.as_bytes());
+		}
+		let cd_off = out.len() as u32;
+		let cd_len = cd.len() as u32;
+		let count = entries.len() as u16;
+		out.extend_from_slice(&cd);
+		out.extend_from_slice(&0x0605_4b50u32.to_le_bytes());
+		out.extend_from_slice(&[0; 4]);
+		out.extend_from_slice(&count.to_le_bytes());
+		out.extend_from_slice(&count.to_le_bytes());
+		out.extend_from_slice(&cd_len.to_le_bytes());
+		out.extend_from_slice(&cd_off.to_le_bytes());
+		out.extend_from_slice(&0u16.to_le_bytes());
+		std::fs::write(path, out).unwrap();
+	}
+
+	#[test]
+	fn an_odis_zip_archive_is_recognised_and_named_by_its_stem() {
+		let here = tempfile::tempdir().unwrap();
+		let zip = here.path().join("SK37X.zip");
+		write_stored_zip(&zip, &[("SK37X/AStringData.data.gz", b""), ("SK37X/0.0.0@BL_BCM.sd.key", b"")]);
+		assert_eq!(identify(&zip), Some(Look::Odis));
+
+		let mut io = Scripted::new(vec![]);
+		let chosen = choose(&mut io, &mut no_dialog(), Some(&zip.display().to_string())).unwrap();
+		assert_eq!(chosen, Some(Choice::only(Source::Odis { dir: zip.clone() })));
+
+		let named = project_id(&mut io, true, &Source::Odis { dir: zip }, &[]).unwrap();
+		assert_eq!(named.id, "SK37X");
+	}
+
+	#[test]
+	fn downloading_odis_picks_a_hosted_project_from_the_submenu() {
+		let at = MENU
+			.iter()
+			.position(|(_, _, pick)| *pick == Pick::DownloadOdis)
+			.expect("Download ODIS row");
+		let mut io = Scripted::new(vec![Answer::Pick(at), Answer::Pick(0)]);
+		let chosen = choose(&mut io, &mut no_dialog(), None).unwrap();
+		assert_eq!(
+			chosen,
+			Some(Choice::only(Source::DownloadOdis {
+				id: super::super::vendor::HOSTED_ODIS[0].0.to_string(),
+			}))
+		);
 	}
 }

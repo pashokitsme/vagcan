@@ -229,9 +229,13 @@ fn select<'a>(store: &Project, sources: &'a [vag_data_db::Source], selector: &st
 }
 
 /// Whether a source can be read from: not a relative path an older vagcan left, and its
-/// folder still on this machine.
+/// folder (or ODIS `.zip` archive) still on this machine.
 fn usable(source: &vag_data_db::Source) -> bool {
-	!source.is_stale() && Path::new(&source.dir).is_dir()
+	if source.is_stale() {
+		return false;
+	}
+	let at = Path::new(&source.dir);
+	at.is_dir() || (source.kind == vag_data_db::ODIS && vag_data_labels::odis::is_archive(at))
 }
 
 /// `parsed_at` to the minute: `2026-10-20 07:26Z`.
@@ -341,7 +345,7 @@ fn detail(store: &Project, source: &vag_data_db::Source, held: &vag_data_db::Row
 	}
 	if source.is_stale() {
 		parts.push("a relative path an older vagcan recorded; nothing resolves it".to_string());
-	} else if !Path::new(&source.dir).is_dir() {
+	} else if !usable(source) {
 		parts.push("its folder is gone; its rows still serve".to_string());
 	}
 	if held.label_files + held.measurements + held.faults > 0 {

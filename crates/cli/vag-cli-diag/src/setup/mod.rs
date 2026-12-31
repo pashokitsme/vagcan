@@ -132,6 +132,8 @@ pub struct Options<'a> {
 	/// Ignored when `dir` is given: a path on the command line is a statement
 	/// about what to read, and nothing here talks it out of it.
 	pub download: bool,
+	/// Fetch one hosted ODIS project by id (`SK37X`, `VW38XPA`, …) and read it.
+	pub download_odis: Option<&'a str>,
 }
 
 /// Everything one `setup` run decided before it started reading anything.
@@ -168,8 +170,9 @@ struct Chosen {
 fn choose(io: &mut impl crate::ui::menu::Asker, dialog: &mut impl source::Dialog, opts: &Options<'_>) -> Result<Option<Chosen>> {
 	// A download already asked for is not a question to ask again — see
 	// `Options::download`. Everything after this line is the menu's own path.
-	let chosen = match (opts.dir, opts.download) {
-		(None, true) => source::Choice::download(),
+	let chosen = match (opts.dir, opts.download_odis, opts.download) {
+		(None, Some(id), _) => source::Choice::download_odis(id),
+		(None, None, true) => source::Choice::download(),
 		_ => match source::choose(io, dialog, opts.dir)? {
 			Some(chosen) => chosen,
 			None => return Ok(None),
@@ -251,7 +254,7 @@ fn project_line(project: &crate::project::Project, unasked: bool, renamed: Optio
 fn rereads(source: &source::Source, existing: &[String]) -> Result<Vec<String>> {
 	let (kind, dir) = match source {
 		source::Source::Odis { dir } => (vag_data_db::ODIS, dir),
-		source::Source::Vcds { .. } | source::Source::DownloadVcds => return Ok(Vec::new()),
+		source::Source::Vcds { .. } | source::Source::DownloadVcds | source::Source::DownloadOdis { .. } => return Ok(Vec::new()),
 	};
 	let projects = crate::datadir::projects_dir()?;
 	let dir = dir.display().to_string();
@@ -279,6 +282,9 @@ fn fetched(source: source::Source, opts: &Options<'_>) -> Result<source::Source>
 	match source {
 		source::Source::DownloadVcds => Ok(source::Source::Vcds {
 			dir: vendor::fetch(opts.archive_base)?,
+		}),
+		source::Source::DownloadOdis { id } => Ok(source::Source::Odis {
+			dir: vendor::fetch_odis(opts.archive_base, &id)?,
 		}),
 		named => Ok(named),
 	}
@@ -742,7 +748,7 @@ fn this_run_reads(chosen: &Chosen) -> Vec<(&'static str, String)> {
 					reads.push((vag_data_db::VCDS, labels.display().to_string()));
 				}
 			}
-			source::Source::DownloadVcds => {}
+			source::Source::DownloadVcds | source::Source::DownloadOdis { .. } => {}
 		}
 	}
 	reads
@@ -812,7 +818,9 @@ fn read_again(kind: &str, dir: &str) -> String {
 		return format!("  {dir} — a relative path an older vagcan recorded; nothing resolves it");
 	}
 	match kind {
-		vag_data_db::ODIS if at.is_dir() => format!("  vagcan setup --refresh {}", crate::missing::shell_word(dir)),
+		vag_data_db::ODIS if at.is_dir() || vag_data_labels::odis::is_archive(at) => {
+			format!("  vagcan setup --refresh {}", crate::missing::shell_word(dir))
+		}
 		vag_data_db::ODIS => format!("  {dir} — an ODIS project, not on this machine any more"),
 		vag_data_db::VCDS => match crate::registry::installation_holding(at) {
 			Some(root) => format!("  vagcan setup --refresh {}", crate::missing::shell_word(&root.display().to_string())),
@@ -1857,7 +1865,7 @@ fn heading(chosen: &Chosen) -> String {
 				home_short(dir)
 			)),
 			source::Source::Vcds { dir } => read.push(format!("the VCDS installation at {}", home_short(dir))),
-			source::Source::DownloadVcds => {}
+			source::Source::DownloadVcds | source::Source::DownloadOdis { .. } => {}
 		}
 	}
 	format!("Read {}", read.join(" and "))
@@ -2082,6 +2090,7 @@ mod tests {
 				refresh: false,
 				archive_base: vendor::ARCHIVE_BASE,
 				download: false,
+				download_odis: None,
 			},
 		)
 		.await;
@@ -2609,6 +2618,7 @@ mod tests {
 			refresh: false,
 			archive_base: vendor::ARCHIVE_BASE,
 			download: false,
+			download_odis: None,
 		};
 		let chosen = choose(&mut io, &mut source::no_dialog(), &opts)
 			.unwrap()
@@ -2633,6 +2643,7 @@ mod tests {
 				refresh: false,
 				archive_base: vendor::ARCHIVE_BASE,
 				download: false,
+				download_odis: None,
 			},
 		)
 		.await
