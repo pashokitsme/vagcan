@@ -846,6 +846,7 @@ fn what_the_board_says_word_for_word() {
 			Line::Waiting(Hold::HostTiming),
 			"faults: waiting while a host holds the board's timing channel (vagcan measure)",
 		),
+		(Line::Waiting(Hold::BleHost), "faults: waiting while a BLE host owns the bus"),
 		(Line::Resumed, "faults: counting on where it stopped"),
 		(
 			Line::GivenUp,
@@ -907,4 +908,49 @@ fn state_says_stored_failing_now_and_the_units_counted_or_why_not_and_fits_the_l
 fn what_the_panel_reads_every_frame_is_twelve_bytes() {
 	// `FAULTS` in the firmware: one static, copied out once a frame.
 	assert_eq!(std::mem::size_of::<Option<Found>>(), 12);
+}
+
+#[test]
+fn the_count_waits_while_a_ble_host_owns_the_bus_and_resumes_cleanly() {
+	let car = Car::listing(&[0x70C]).codes(0x7E0, &[([0, 1, 2], 0x08)]);
+	let mut bench = Bench::new();
+	bench.clock = START_MS;
+
+	// Held before start: says waiting once, queues nothing.
+	bench.step_held(true, Some(Hold::BleHost));
+	assert!(bench.exchange(&car, 5).is_none(), "no start while a BLE host owns the bus");
+	bench.clock += 2_000;
+	bench.step_held(true, Some(Hold::BleHost));
+	assert_eq!(bench.said, ["faults: waiting while a BLE host owns the bus"]);
+
+	// Released: starts and reads the gateway list.
+	bench.step_held(true, None);
+	let gateway = bench.exchange(&car, 5).expect("the gateway");
+	assert_eq!(gateway.unit.request, 0x710);
+
+	// Queue the engine request, then enter BleHost before it goes out: cancelled cleanly.
+	bench.step_held(true, None);
+	bench.step_held(true, Some(Hold::BleHost));
+	assert!(bench.exchange(&car, 5).is_none(), "queued planner request cancelled during BleHost");
+	bench.clock += 5_000;
+	bench.step_held(true, Some(Hold::BleHost));
+	assert!(bench.exchange(&car, 5).is_none());
+
+	// Released again: resumes at the engine (0x7E0) and excludes the 5 s pause from took_ms.
+	bench.step_held(true, None);
+	let next = bench.exchange(&car, 5).expect("resumed at 7E0");
+	assert_eq!(next.unit.request, 0x7E0);
+	bench.run(&car, 5);
+	assert_eq!(
+		bench.count.found(),
+		Some(Found::Counted {
+			stored: 1,
+			failing_now: 0,
+			units_counted: 1,
+			units_asked: 4,
+		})
+	);
+	let last = bench.said.last().unwrap();
+	assert!(last.ends_with(", not counting 5.0 s paused"), "{last}");
+	assert!(bench.said.contains(&"faults: counting on where it stopped".to_string()));
 }

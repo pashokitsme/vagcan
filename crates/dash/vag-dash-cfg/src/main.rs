@@ -503,4 +503,15 @@ mod tests {
 		);
 		assert_eq!(state("").bus(), None);
 	}
+
+	#[test]
+	fn the_state_parses_ble_host_mode_with_and_without_bus_rates() {
+		let active = DashState::parse("state page=0/2 brightness=128 unsaved=0 run_pending=0 gen=5 mode=ble-host exch=42.0/s exch_ms=11.5").unwrap();
+		assert_eq!(active.mode.as_deref(), Some("ble-host"));
+		assert_eq!(active.bus().as_deref(), Some("42.0 exchanges a second, 11.5 ms an answered one"));
+
+		let measuring = DashState::parse("state page=0/2 brightness=128 unsaved=0 run_pending=0 gen=5 mode=ble-host exch=- exch_ms=-").unwrap();
+		assert_eq!(measuring.mode.as_deref(), Some("ble-host"));
+		assert_eq!(measuring.bus().as_deref(), Some("not counted yet"));
+	}
 }

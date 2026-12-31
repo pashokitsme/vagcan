@@ -79,13 +79,16 @@ pub struct Now {
 	pub hold: Option<Hold>,
 }
 
-/// What holds the count up: a stopwatch whose run a 2 s exchange would cut.
+/// What holds the count up: a stopwatch whose run a 2 s exchange would cut, or a BLE host
+/// that owns the bus.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Hold {
 	/// The board's stopwatch is up (its mode is on, whatever holds the glass).
 	Stopwatch,
 	/// A host holds the board's timing channel: a laptop's `vagcan measure` through the board.
 	HostTiming,
+	/// A BLE host holds active subscriptions and owns the CAN bus ("quiet OLED" mode).
+	BleHost,
 }
 
 /// What the count found, for the panel and `state`.
@@ -214,6 +217,7 @@ impl fmt::Display for Line<'_> {
 			Line::Started => f.write_str("counting the car's stored codes — the gateway's list first"),
 			Line::Waiting(Hold::Stopwatch) => f.write_str("waiting while the stopwatch is up"),
 			Line::Waiting(Hold::HostTiming) => f.write_str("waiting while a host holds the board's timing channel (vagcan measure)"),
+			Line::Waiting(Hold::BleHost) => f.write_str("waiting while a BLE host owns the bus"),
 			Line::GivenUp => f.write_str("the board turned adapter — the same request again when the panel is back"),
 			Line::NoneCounted(asked) => write!(f, "none of {asked} units could be counted — badge ?"),
 			Line::Resumed => f.write_str("counting on where it stopped"),
