@@ -22,11 +22,14 @@ import dev.vagcan.dash.data.StoredProfileMeta
 import dev.vagcan.dash.data.WidgetStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -59,7 +62,8 @@ data class CompanionUiState(
     val hasDashSeed: Boolean = false,
     val maxSubscriptions: Int = SubscriptionDiffEngine.DEFAULT_MAX_SUBSCRIPTIONS,
     val importInProgress: Boolean = false,
-    val snackbarMessage: String? = null,
+    val importStatus: String? = null,
+    val importError: String? = null,
     val boardPickerOpen: Boolean = false,
     val missingBlePermissions: Boolean = false,
 )
@@ -74,7 +78,8 @@ private data class ProfileSnapshot(
 private data class LocalUiState(
     val selectedTab: CompanionTab = CompanionTab.STATUS,
     val importInProgress: Boolean = false,
-    val snackbarMessage: String? = null,
+    val importStatus: String? = null,
+    val importError: String? = null,
     val boardPickerOpen: Boolean = false,
     val missingBlePermissions: Boolean = false,
 )
@@ -92,6 +97,9 @@ class CompanionViewModel(application: Application) : AndroidViewModel(applicatio
     private val localState = MutableStateFlow(
         LocalUiState(missingBlePermissions = !hasRequiredBlePermissions()),
     )
+
+    private val _snackbarEvents = Channel<String>(Channel.BUFFERED)
+    val snackbarEvents: Flow<String> = _snackbarEvents.receiveAsFlow()
 
     private val profileSnapshot: StateFlow<ProfileSnapshot> = app.activeProfile
         .mapLatest { entry -> loadProfileSnapshot(entry) }
@@ -119,7 +127,8 @@ class CompanionViewModel(application: Application) : AndroidViewModel(applicatio
             hasDashSeed = snapshot.hasDashSeed,
             maxSubscriptions = maxSubscriptions,
             importInProgress = local.importInProgress,
-            snackbarMessage = local.snackbarMessage,
+            importStatus = local.importStatus,
+            importError = local.importError,
             boardPickerOpen = local.boardPickerOpen,
             missingBlePermissions = local.missingBlePermissions,
         )
@@ -168,23 +177,39 @@ class CompanionViewModel(application: Application) : AndroidViewModel(applicatio
     fun postSnackbar(message: String) {
         val clean = sanitizeUserMessage(message)
         if (clean.isNotEmpty()) {
-            localState.update { it.copy(snackbarMessage = clean) }
+            _snackbarEvents.trySend(clean)
         }
     }
 
-    fun consumeSnackbar() {
-        localState.update { it.copy(snackbarMessage = null) }
+    fun reportImportError(message: String) {
+        val clean = sanitizeUserMessage(message)
+        if (clean.isNotEmpty()) {
+            localState.update { it.copy(importError = clean) }
+            _snackbarEvents.trySend(clean)
+        }
+    }
+
+    fun dismissImportError() {
+        localState.update { it.copy(importError = null) }
     }
 
     fun importFromUrl(rawUrl: String) {
         if (localState.value.importInProgress) return
         val parsed = QrImportUrl.parse(rawUrl).getOrElse { err ->
-            postSnackbar(err.message ?: "Invalid profile import URL")
+            val msg = sanitizeUserMessage(err.message ?: "Invalid profile import URL")
+            localState.update { it.copy(importError = msg) }
+            postSnackbar(msg)
             return
         }
 
         viewModelScope.launch {
-            localState.update { it.copy(importInProgress = true) }
+            localState.update {
+                it.copy(
+                    importInProgress = true,
+                    importStatus = "Downloading from ${parsed.host}:${parsed.port}…",
+                    importError = null,
+                )
+            }
             try {
                 val result = withContext(Dispatchers.IO) {
                     val downloaded = app.profileImporter.downloadFromLanUrl(parsed.rawUrl)
@@ -196,16 +221,19 @@ class CompanionViewModel(application: Application) : AndroidViewModel(applicatio
                 }
                 result.onSuccess { entry ->
                     withContext(Dispatchers.IO) { app.onProfileChanged(entry) }
+                    localState.update { it.copy(importError = null) }
                     postSnackbar(
                         "Imported ${entry.meta.vin} (${entry.meta.sourceKind.uppercase(Locale.US)})",
                     )
                 }.onFailure { err ->
-                    postSnackbar(
-                        sanitizeUserMessage(err.message ?: "Failed to import from ${parsed.redactedUrl}"),
+                    val msg = sanitizeUserMessage(
+                        err.message ?: "Failed to import from ${parsed.redactedUrl}",
                     )
+                    localState.update { it.copy(importError = msg) }
+                    postSnackbar(msg)
                 }
             } finally {
-                localState.update { it.copy(importInProgress = false) }
+                localState.update { it.copy(importInProgress = false, importStatus = null) }
             }
         }
     }
@@ -213,7 +241,13 @@ class CompanionViewModel(application: Application) : AndroidViewModel(applicatio
     fun importFromStream(streamProvider: () -> InputStream?) {
         if (localState.value.importInProgress) return
         viewModelScope.launch {
-            localState.update { it.copy(importInProgress = true) }
+            localState.update {
+                it.copy(
+                    importInProgress = true,
+                    importStatus = "Importing .vagprofile…",
+                    importError = null,
+                )
+            }
             try {
                 val result = withContext(Dispatchers.IO) {
                     val stream = streamProvider()
@@ -225,14 +259,17 @@ class CompanionViewModel(application: Application) : AndroidViewModel(applicatio
                 }
                 result.onSuccess { entry ->
                     withContext(Dispatchers.IO) { app.onProfileChanged(entry) }
+                    localState.update { it.copy(importError = null) }
                     postSnackbar(
                         "Imported ${entry.meta.vin} (${entry.meta.sourceKind.uppercase(Locale.US)})",
                     )
                 }.onFailure { err ->
-                    postSnackbar(sanitizeUserMessage(err.message ?: "Failed to import .vagprofile file"))
+                    val msg = sanitizeUserMessage(err.message ?: "Failed to import .vagprofile file")
+                    localState.update { it.copy(importError = msg) }
+                    postSnackbar(msg)
                 }
             } finally {
-                localState.update { it.copy(importInProgress = false) }
+                localState.update { it.copy(importInProgress = false, importStatus = null) }
             }
         }
     }

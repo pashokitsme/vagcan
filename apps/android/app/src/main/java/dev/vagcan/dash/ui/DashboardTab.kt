@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.BluetoothSearching
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.FolderOpen
@@ -85,6 +86,7 @@ fun DashboardTab(
     onScanQr: () -> Unit,
     onPickProfileFile: () -> Unit,
     onImportUrl: (String) -> Unit,
+    onDismissImportError: () -> Unit,
     onSelectProfile: (String) -> Unit,
     onDeleteProfile: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -113,6 +115,9 @@ fun DashboardTab(
                 profile = uiState.activeProfile,
                 hasDashSeed = uiState.hasDashSeed,
                 importInProgress = uiState.importInProgress,
+                importStatus = uiState.importStatus,
+                importError = uiState.importError,
+                onDismissImportError = onDismissImportError,
                 onScanQr = onScanQr,
                 onPickProfileFile = onPickProfileFile,
                 onOpenManualUrl = { manualUrlDialogOpen = true },
@@ -422,6 +427,9 @@ private fun ActiveProfileCard(
     profile: ProfileSummaryData?,
     hasDashSeed: Boolean,
     importInProgress: Boolean,
+    importStatus: String?,
+    importError: String?,
+    onDismissImportError: () -> Unit,
     onScanQr: () -> Unit,
     onPickProfileFile: () -> Unit,
     onOpenManualUrl: () -> Unit,
@@ -521,6 +529,14 @@ private fun ActiveProfileCard(
 
             if (importInProgress) {
                 Spacer(modifier = Modifier.height(12.dp))
+                if (!importStatus.isNullOrBlank()) {
+                    Text(
+                        text = importStatus,
+                        style = VagcanType.monoSmall,
+                        color = VagcanColors.Accent,
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                }
                 LinearProgressIndicator(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -528,6 +544,44 @@ private fun ActiveProfileCard(
                     color = VagcanColors.Accent,
                     trackColor = VagcanColors.SurfaceSecondary,
                 )
+            }
+
+            if (!importError.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(VagcanColors.ErrorContainer)
+                        .border(1.dp, VagcanColors.Error.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                        .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ErrorOutline,
+                        contentDescription = null,
+                        tint = VagcanColors.Error,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = CompanionViewModel.sanitizeUserMessage(importError),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = VagcanColors.TextPrimary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(
+                        onClick = onDismissImportError,
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Dismiss import error",
+                            tint = VagcanColors.TextSecondary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))

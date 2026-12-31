@@ -1,7 +1,8 @@
 //! Tokenized in-memory LAN HTTP/1.1 server for `vagcan export-profile --qr`.
 //!
-//! Serves strictly one in-memory `.vagprofile` bundle on `/profile.vagprofile?t=<token>&sha256=<hex>`,
-//! validating a per-run 128-bit CSPRNG token in constant time and staying open across multiple
+//! Serves strictly one in-memory `.vagprofile` bundle on `/profile.vagprofile?t=<token>`,
+//! validating a per-run 128-bit CSPRNG token in constant time, exposing the bundle's SHA-256
+//! digest via the `X-Vagcan-Sha256` response header, and staying open across multiple
 //! downloads until Ctrl-C (`SIGINT`) or explicit shutdown. Zero filesystem reads or writes.
 
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket};
@@ -35,26 +36,63 @@ pub struct ServerHandle {
 	pub advertised_host: Ipv4Addr,
 }
 
-/// Detect the host's primary non-loopback LAN IPv4 address via an OS routing-table lookup.
+/// Returns `true` when `ip` is a routable local-network IPv4 address reachable by a phone.
+///
+/// Rejects loopback, unspecified, link-local (`169.254.0.0/16`), and RFC 2544 benchmark /
+/// TUN FakeIP ranges (`198.18.0.0/15`).
+fn is_usable_lan_ipv4(ip: Ipv4Addr) -> bool {
+	if ip.is_loopback() || ip.is_unspecified() || ip.is_link_local() || ip.is_multicast() || ip.is_broadcast() {
+		return false;
+	}
+	let [o0, o1, ..] = ip.octets();
+	// RFC 2544 benchmarking / host-local TUN (198.18.0.0/15) is unreachable from LAN peers.
+	if o0 == 198 && (o1 & 0xfe) == 18 {
+		return false;
+	}
+	true
+}
+
+/// Returns `true` for RFC 6598 Shared Address Space (`100.64.0.0/10`).
+fn is_cgnat_ipv4(ip: Ipv4Addr) -> bool {
+	let [o0, o1, ..] = ip.octets();
+	o0 == 100 && (64..=127).contains(&o1)
+}
+
+fn probe_route_ipv4(target: &str) -> Option<Ipv4Addr> {
+	let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
+	socket.connect(target).ok()?;
+	let IpAddr::V4(ip) = socket.local_addr().ok()?.ip() else {
+		return None;
+	};
+	is_usable_lan_ipv4(ip).then_some(ip)
+}
+
+/// Detect the host's primary non-loopback LAN IPv4 address via OS routing-table lookups.
 ///
 /// `UdpSocket::connect` queries kernel routing without sending any network packet.
+/// Probes RFC 1918 private destinations first so VPN/TUN default routes (such as
+/// `198.18.0.1` in `198.18.0.0/15`) do not shadow the local Wi-Fi/Ethernet interface,
+/// falling back to RFC 6598 shared space (`100.64.0.0/10`) and then the default route.
 pub fn detect_lan_ipv4() -> Option<Ipv4Addr> {
-	const PROBES: [&str; 4] = ["192.0.2.1:80", "192.168.1.1:80", "10.255.255.255:80", "172.16.0.1:80"];
-	for target in PROBES {
-		let Ok(socket) = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)) else {
-			continue;
-		};
-		if socket.connect(target).is_ok()
-			&& let Ok(addr) = socket.local_addr()
-			&& let IpAddr::V4(ip) = addr.ip()
-			&& !ip.is_loopback()
-			&& !ip.is_unspecified()
-			&& !ip.is_link_local()
+	// 1. Prefer an RFC 1918 LAN interface (Wi-Fi / Ethernet).
+	const LAN_PROBES: [&str; 4] = ["192.168.1.1:80", "10.255.255.255:80", "172.16.0.1:80", "10.0.0.1:80"];
+	for target in LAN_PROBES {
+		if let Some(ip) = probe_route_ipv4(target)
+			&& ip.is_private()
 		{
 			return Some(ip);
 		}
 	}
-	None
+
+	// 2. Fall back to an RFC 6598 shared-space peer address if no RFC 1918 LAN route matched.
+	if let Some(ip) = probe_route_ipv4("100.64.0.1:80")
+		&& (ip.is_private() || is_cgnat_ipv4(ip))
+	{
+		return Some(ip);
+	}
+
+	// 3. Last resort: default route, still filtering out RFC 2544 TUN (198.18.0.0/15) etc.
+	probe_route_ipv4("192.0.2.1:80")
 }
 
 /// Resolve the advertised IPv4 host from `--host <IP>` or OS routing-table auto-detection.
@@ -123,7 +161,7 @@ pub async fn start(
 		.with_context(|| format!("could not listen on {bind_ip}:{port}"))?;
 	let bind_addr = listener.local_addr()?;
 	let actual_port = bind_addr.port();
-	let url = format!("http://{host}:{actual_port}{PROFILE_PATH}?t={token}&sha256={sha256}");
+	let url = format!("http://{host}:{actual_port}{PROFILE_PATH}?t={token}");
 
 	let state = Arc::new(ServerState { vin, bundle, sha256, token });
 	let (shutdown_tx, mut shutdown_rx) = oneshot::channel::<()>();
@@ -484,7 +522,7 @@ mod tests {
 				.url
 				.starts_with(&format!("http://127.0.0.1:{}/profile.vagprofile?t=", handle.bind_addr.port()))
 		);
-		assert!(handle.url.contains(&format!("&sha256={sha256}")));
+		assert!(!handle.url.contains("sha256="), "sha256 belongs in X-Vagcan-Sha256 header, not URL");
 
 		let target = query_path(&handle.url);
 		let get_req = format!("GET {target} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
@@ -605,5 +643,18 @@ mod tests {
 
 		let lan = resolve_host(Some("192.168.1.42")).unwrap();
 		assert_eq!(lan, Ipv4Addr::new(192, 168, 1, 42));
+
+		// Usable LAN / Tailscale filter must reject Clash FakeIP TUN (198.18.0.0/15) & local-only IPs.
+		assert!(is_usable_lan_ipv4(Ipv4Addr::new(10, 0, 0, 2)));
+		assert!(is_usable_lan_ipv4(Ipv4Addr::new(192, 168, 1, 10)));
+		assert!(is_usable_lan_ipv4(Ipv4Addr::new(172, 16, 0, 5)));
+		assert!(is_usable_lan_ipv4(Ipv4Addr::new(100, 101, 67, 34)));
+		assert!(is_cgnat_ipv4(Ipv4Addr::new(100, 101, 67, 34)));
+		assert!(!is_cgnat_ipv4(Ipv4Addr::new(100, 63, 255, 255)));
+		assert!(!is_usable_lan_ipv4(Ipv4Addr::new(198, 18, 0, 1)));
+		assert!(!is_usable_lan_ipv4(Ipv4Addr::new(198, 19, 255, 254)));
+		assert!(!is_usable_lan_ipv4(Ipv4Addr::LOCALHOST));
+		assert!(!is_usable_lan_ipv4(Ipv4Addr::new(169, 254, 1, 1)));
+		assert!(!is_usable_lan_ipv4(Ipv4Addr::UNSPECIFIED));
 	}
 }

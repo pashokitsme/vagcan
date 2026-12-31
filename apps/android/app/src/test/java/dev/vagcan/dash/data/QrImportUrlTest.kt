@@ -36,11 +36,25 @@ class QrImportUrlTest {
             "10.0.0.5",
             "172.16.4.10",
             "172.31.255.1",
+            "100.101.67.34",
             "169.254.1.2",
             "127.0.0.1",
         )
 
         for (host in validHosts) {
+            // Compact QR URL without sha256 query parameter (SHA-256 delivered via X-Vagcan-Sha256 header).
+            val compactRaw = "  http://$host:8765/profile.vagprofile?t=$validToken  "
+            val compactResult = QrImportUrl.parse(compactRaw)
+            assertTrue("expected valid compact URL for $host, got: ${compactResult.exceptionOrNull()}", compactResult.isSuccess)
+            val compact = compactResult.getOrThrow()
+            assertEquals(host, compact.host)
+            assertEquals(8765, compact.port)
+            assertEquals(validToken, compact.token)
+            assertNull(compact.sha256)
+            assertEquals("http://$host:8765/profile.vagprofile", compact.redactedUrl)
+            assertFalse("toString must never leak token", compact.toString().contains(validToken))
+
+            // Optional explicit sha256 query parameter remains supported for backwards compatibility.
             val raw = "  http://$host:8765/profile.vagprofile?t=$validToken&sha256=$upperSha256  "
             val result = QrImportUrl.parse(raw)
             assertTrue("expected valid URL for $host, got: ${result.exceptionOrNull()}", result.isSuccess)
@@ -59,8 +73,11 @@ class QrImportUrlTest {
     fun rejectsPublicIpsDnsSchemesWrongPathsPortsAndMalformedQueryWithoutLeakingToken() {
         val secretToken = "deadbeefcafebabe1122334455667788"
         val invalidUrls = listOf(
-            // Public IPv4
+            // Public IPv4 & RFC 2544 FakeIP TUN
             "http://8.8.8.8:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256",
+            "http://198.18.0.1:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256",
+            "http://100.63.255.254:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256",
+            "http://100.128.0.1:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256",
             "http://172.32.0.1:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256",
             "http://172.15.255.254:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256",
             "http://192.169.1.1:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256",
@@ -85,7 +102,7 @@ class QrImportUrlTest {
             "http://192.168.1.42:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256#frag",
             // Missing / short / non-hex / duplicate query params
             "http://192.168.1.42:8765/profile.vagprofile?sha256=$validSha256",
-            "http://192.168.1.42:8765/profile.vagprofile?t=$secretToken",
+            "http://192.168.1.42:8765/profile.vagprofile?t=1234",
             "http://192.168.1.42:8765/profile.vagprofile?t=1234&sha256=$validSha256",
             "http://192.168.1.42:8765/profile.vagprofile?t=${"g".repeat(32)}&sha256=$validSha256",
             "http://192.168.1.42:8765/profile.vagprofile?t=$secretToken&sha256=abcd",
@@ -133,6 +150,30 @@ class QrImportUrlTest {
             val err = result.exceptionOrNull()?.message.orEmpty()
             assertTrue("expected redacted URL in error, got: $err", err.contains("http://127.0.0.1:$port/profile.vagprofile"))
             assertFalse("error must never echo token, got: $err", err.contains(secretToken))
+        }
+
+        // Compact URL picks up X-Vagcan-Sha256 response header for internal Rust verification
+        ServerSocket(0).use { server ->
+            val port = server.localPort
+            val payload = byteArrayOf(0x1f, 0x8b.toByte(), 0x08, 0x00)
+            val worker = thread {
+                server.accept().use { socket ->
+                    socket.getInputStream().read(ByteArray(1024))
+                    val head = "HTTP/1.1 200 OK\r\n" +
+                        "Content-Type: application/gzip\r\n" +
+                        "Content-Length: ${payload.size}\r\n" +
+                        "X-Vagcan-Sha256: $upperSha256\r\n" +
+                        "Connection: close\r\n\r\n"
+                    socket.getOutputStream().write(head.toByteArray())
+                    socket.getOutputStream().write(payload)
+                    socket.getOutputStream().flush()
+                }
+            }
+            val url = "http://127.0.0.1:$port/profile.vagprofile?t=$secretToken"
+            val downloaded = importer.downloadFromLanUrl(url).getOrThrow()
+            worker.join(2_000)
+            assertArrayEquals(payload, downloaded.bytes)
+            assertEquals(validSha256, downloaded.expectedSha256)
         }
     }
 

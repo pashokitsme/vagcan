@@ -84,7 +84,7 @@ class MainActivity : ComponentActivity() {
             .addOnSuccessListener { barcode ->
                 val raw = barcode.rawValue?.trim().orEmpty()
                 if (raw.isEmpty()) {
-                    viewModel.postSnackbar("Scanned QR code did not contain a profile URL")
+                    viewModel.reportImportError("Scanned QR code did not contain a profile URL")
                 } else {
                     viewModel.importFromUrl(raw)
                 }
@@ -96,7 +96,7 @@ class MainActivity : ComponentActivity() {
                 val detail = CompanionViewModel.sanitizeUserMessage(
                     err.message ?: err.javaClass.simpleName,
                 )
-                viewModel.postSnackbar(
+                viewModel.reportImportError(
                     "QR scanner unavailable ($detail) — use Enter URL or Import file",
                 )
             }

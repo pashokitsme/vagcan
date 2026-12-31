@@ -7,6 +7,7 @@
 //! with a SHA-256 digest and atomic disk persistence.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::io::IsTerminal as _;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -213,7 +214,13 @@ pub fn render_card(compiled: &Compiled, written: Option<&Path>, url: Option<&str
 	}
 	if let Some(url) = url {
 		out.push('\n');
-		out.push_str(&vag_cli_core::table::section("URL", [url]));
+		let no_color = std::env::var_os("NO_COLOR").is_some_and(|v| !v.is_empty());
+		let styled_url = if std::io::stdout().is_terminal() && !no_color {
+			format!("\x1b[1;4;96m{url}\x1b[0m")
+		} else {
+			url.to_string()
+		};
+		out.push_str(&vag_cli_core::table::section("URL", [styled_url]));
 	}
 	out
 }

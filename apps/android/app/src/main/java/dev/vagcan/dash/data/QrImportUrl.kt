@@ -14,19 +14,21 @@ data class ParsedImportUrl(
     val host: String,
     val port: Int,
     val token: String,
-    val sha256: String,
+    val sha256: String?,
     val redactedUrl: String,
 ) {
     override fun toString(): String = "ParsedImportUrl($redactedUrl)"
 }
 
 /**
- * Strict validator for LAN `.vagprofile` transfer URLs:
- * `http://<private-or-linklocal-or-loopback-ipv4>:<port>/profile.vagprofile?t=<32-hex>&sha256=<64-hex>`
+ * Strict validator for local-network `.vagprofile` transfer URLs:
+ * `http://<private-or-shared-or-linklocal-or-loopback-ipv4>:<port>/profile.vagprofile?t=<32-hex>`
+ * (an optional `&sha256=<64-hex>` parameter is also accepted for backwards compatibility, while
+ * normal transfers carry the SHA-256 digest in the `X-Vagcan-Sha256` HTTP response header).
  *
- * Rejects public IPv4 addresses, DNS hostnames, non-HTTP schemes, unexpected paths, userinfo,
- * fragments, and missing/duplicate/non-hex query parameters without ever echoing the secret
- * `t=` token in error messages.
+ * Rejects public IPv4 addresses, FakeIP TUN ranges, DNS hostnames, non-HTTP schemes, unexpected
+ * paths, userinfo, fragments, and missing/duplicate/non-hex query parameters without ever echoing
+ * the secret `t=` token in error messages.
  */
 object QrImportUrl {
     const val EXPECTED_PATH = "/profile.vagprofile"
@@ -82,7 +84,9 @@ object QrImportUrl {
             )
         if (!isAllowedLanIpv4(octets)) {
             return Result.failure(
-                IllegalArgumentException("Import URL host must be a private, link-local, or loopback IPv4 address"),
+                IllegalArgumentException(
+                    "Unreachable host $host — use a local network IPv4 address",
+                ),
             )
         }
 
@@ -104,24 +108,33 @@ object QrImportUrl {
         val token = params["t"]
             ?: return Result.failure(IllegalArgumentException("Import URL is missing transfer token"))
         val sha256Raw = params["sha256"]
-            ?: return Result.failure(IllegalArgumentException("Import URL is missing sha256 digest"))
 
-        if (params.size != 2) {
+        val expectedParamCount = if (sha256Raw != null) 2 else 1
+        if (params.size != expectedParamCount) {
             return Result.failure(IllegalArgumentException("Import URL contains unexpected query parameters"))
         }
 
         if (!isExactHex(token, TOKEN_HEX_LENGTH)) {
             return Result.failure(IllegalArgumentException("Import URL transfer token must be 32 hex characters"))
         }
-        if (!isExactHex(sha256Raw, SHA256_HEX_LENGTH)) {
-            return Result.failure(IllegalArgumentException("Import URL sha256 digest must be 64 hex characters"))
+        val sha256 = if (sha256Raw != null) {
+            if (!isExactHex(sha256Raw, SHA256_HEX_LENGTH)) {
+                return Result.failure(IllegalArgumentException("Import URL sha256 digest must be 64 hex characters"))
+            }
+            sha256Raw.lowercase(Locale.ROOT)
+        } else {
+            null
         }
 
-        val sha256 = sha256Raw.lowercase(Locale.ROOT)
         val redactedUrl = "http://$host:$port$EXPECTED_PATH"
+        val normalizedRaw = if (sha256 != null) {
+            "$redactedUrl?t=$token&sha256=$sha256"
+        } else {
+            "$redactedUrl?t=$token"
+        }
         return Result.success(
             ParsedImportUrl(
-                rawUrl = "$redactedUrl?t=$token&sha256=$sha256",
+                rawUrl = normalizedRaw,
                 host = host,
                 port = port,
                 token = token,
@@ -154,6 +167,7 @@ object QrImportUrl {
             o0 == 10 -> true // RFC 1918 10.0.0.0/8
             o0 == 172 && o1 in 16..31 -> true // RFC 1918 172.16.0.0/12
             o0 == 192 && o1 == 168 -> true // RFC 1918 192.168.0.0/16
+            o0 == 100 && o1 in 64..127 -> true // RFC 6598 shared address space 100.64.0.0/10
             o0 == 169 && o1 == 254 -> true // RFC 3927 link-local 169.254.0.0/16
             o0 == 127 -> true // RFC 1122 loopback 127.0.0.0/8
             else -> false

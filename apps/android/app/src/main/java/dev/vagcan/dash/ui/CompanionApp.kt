@@ -69,15 +69,16 @@ fun CompanionApp(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(uiState.snackbarMessage) {
-        val message = uiState.snackbarMessage ?: return@LaunchedEffect
-        val safeMessage = CompanionViewModel.sanitizeUserMessage(message)
-        viewModel.consumeSnackbar()
-        if (safeMessage.isNotEmpty()) {
-            snackbarHostState.showSnackbar(
-                message = safeMessage,
-                duration = SnackbarDuration.Short,
-            )
+    LaunchedEffect(viewModel) {
+        viewModel.snackbarEvents.collect { message ->
+            val safeMessage = CompanionViewModel.sanitizeUserMessage(message)
+            if (safeMessage.isNotEmpty()) {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState.showSnackbar(
+                    message = safeMessage,
+                    duration = SnackbarDuration.Long,
+                )
+            }
         }
     }
 
@@ -230,6 +231,7 @@ fun CompanionApp(
                             onScanQr = onScanQr,
                             onPickProfileFile = onPickProfileFile,
                             onImportUrl = { rawUrl -> viewModel.importFromUrl(rawUrl) },
+                            onDismissImportError = { viewModel.dismissImportError() },
                             onSelectProfile = { vin -> viewModel.selectProfile(vin) },
                             onDeleteProfile = { vin -> viewModel.deleteProfile(vin) },
                         )

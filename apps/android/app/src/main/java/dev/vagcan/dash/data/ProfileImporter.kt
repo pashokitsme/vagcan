@@ -5,6 +5,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Locale
 
 /**
  * Raw compressed `.vagprofile` bytes acquired from LAN HTTP download or SAF file selection,
@@ -76,12 +77,23 @@ class ProfileImporter(
                 )
             }
 
-            val headerSha = conn.getHeaderField(HEADER_VAGCAN_SHA256)?.trim()
-            if (!headerSha.isNullOrEmpty() && !headerSha.equals(parsed.sha256, ignoreCase = true)) {
+            val headerShaRaw = conn.getHeaderField(HEADER_VAGCAN_SHA256)?.trim()
+            val headerSha = if (!headerShaRaw.isNullOrEmpty()) {
+                if (!isExactSha256Hex(headerShaRaw)) {
+                    return Result.failure(
+                        IOException("Malformed $HEADER_VAGCAN_SHA256 response header for ${parsed.redactedUrl}"),
+                    )
+                }
+                headerShaRaw.lowercase(Locale.ROOT)
+            } else {
+                null
+            }
+            if (parsed.sha256 != null && headerSha != null && !headerSha.equals(parsed.sha256, ignoreCase = true)) {
                 return Result.failure(
                     IOException("SHA-256 response header mismatch for ${parsed.redactedUrl}"),
                 )
             }
+            val expectedSha256 = parsed.sha256 ?: headerSha
 
             val bytes = conn.inputStream.use { stream ->
                 readBounded(stream, maxBytes)
@@ -94,7 +106,7 @@ class ProfileImporter(
             Result.success(
                 ImportedBundleBytes(
                     bytes = bytes,
-                    expectedSha256 = parsed.sha256,
+                    expectedSha256 = expectedSha256,
                     sourceLabel = parsed.redactedUrl,
                 ),
             )
@@ -150,5 +162,10 @@ class ProfileImporter(
         const val CONNECT_TIMEOUT_MS = 8_000
         const val READ_TIMEOUT_MS = 15_000
         private const val HEADER_VAGCAN_SHA256 = "X-Vagcan-Sha256"
+
+        private fun isExactSha256Hex(value: String): Boolean =
+            value.length == 64 && value.all { ch ->
+                ch in '0'..'9' || ch in 'a'..'f' || ch in 'A'..'F'
+            }
     }
 }

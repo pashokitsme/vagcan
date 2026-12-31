@@ -20,7 +20,7 @@ const QUIET_ZONE: i32 = 2;
 ///   sequences with inverted polarity (`█` for light modules and the 2-module quiet zone,
 ///   space for dark modules) so dark terminals remain scannable.
 pub fn render_qr(payload: &str, ansi_black_on_white: bool) -> Result<String> {
-	let qr = QrCode::encode_text(payload, QrCodeEcc::Medium).map_err(|e| anyhow::anyhow!("QR code payload too long ({} bytes): {e}", payload.len()))?;
+	let qr = QrCode::encode_text(payload, QrCodeEcc::Low).map_err(|e| anyhow::anyhow!("QR code payload too long ({} bytes): {e}", payload.len()))?;
 	let size = qr.size();
 	let total = size + 2 * QUIET_ZONE;
 	let is_dark = |x: i32, y: i32| -> bool {
