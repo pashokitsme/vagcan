@@ -1,0 +1,3 @@
+[bindings.kotlin]
+package_name = "dev.vagcan.mobile"
+cdylib_name = "vag_mobile_core"
