@@ -10,6 +10,7 @@ members = [
   # data/ — external diagnostic files, parsed and cached.
   "crates/data/vag-data-labels",
   "crates/data/vag-data-db",
+  "crates/data/vag-data-profile",
   # dash/ — the OLED device. Its firmware is excluded (see below), not absent.
   "crates/dash/vag-dash-render",
   "crates/dash/vag-dash-core",
