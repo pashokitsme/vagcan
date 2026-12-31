@@ -8,8 +8,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use anyhow::Result;
+
+mod qr;
+mod serve;
 use vag_cli_core::config::Language;
 use vag_cli_core::dash::{self, AlarmRule, Page, Plan, Standstill};
 use vag_cli_core::marks::facts;
@@ -25,6 +29,73 @@ use vag_data_profile::{
 	DtcEntry, ProfileLevel, ProfileScaling, ProfileSource, SCHEMA_VERSION, SourceKind, UnitProfile,
 };
 use vag_uds_client::address::UnitAddress;
+
+/// Options for `vagcan export-profile`.
+#[derive(Debug, Clone)]
+pub struct Options {
+	pub vin: Option<String>,
+	pub out: Option<PathBuf>,
+	pub qr: bool,
+	pub host: Option<String>,
+	pub port: Option<u16>,
+}
+
+/// Execute `vagcan export-profile`: compile the active single-source `.vagprofile`, optionally
+/// write it atomically to disk, and optionally serve it over LAN HTTP with a terminal QR code
+/// until Ctrl-C (`SIGINT`).
+pub async fn run(opts: Options) -> Result<()> {
+	// Validate `--host` eagerly before opening label caches so typos fail fast.
+	let host = if opts.qr {
+		Some(serve::resolve_host(opts.host.as_deref())?)
+	} else {
+		None
+	};
+
+	let compiled = compile(opts.vin.as_deref()).await?;
+
+	for note in &compiled.notes {
+		vag_cli_core::note!("{note}");
+	}
+	for warning in &compiled.warnings {
+		vag_cli_core::say!("{warning}");
+	}
+
+	let written = if let Some(out) = opts.out {
+		write_bundle(&out, &compiled.gzip_bytes)?;
+		Some(out)
+	} else if !opts.qr {
+		let path = default_output_path(&compiled.profile.vin)?;
+		write_bundle(&path, &compiled.gzip_bytes)?;
+		Some(path)
+	} else {
+		None
+	};
+
+	if let Some(host) = host {
+		let (handle, task, _shutdown) = serve::start(
+			compiled.profile.vin.clone(),
+			Arc::new(compiled.gzip_bytes.clone()),
+			compiled.sha256.clone(),
+			host,
+			opts.port.unwrap_or(0),
+		)
+		.await?;
+		vag_cli_core::out!("{}", render_card(&compiled, written.as_deref(), Some(&handle.url)));
+		let ansi = vag_cli_core::report::Colour::for_stderr() == vag_cli_core::report::Colour::Always;
+		let qr_text = qr::render_qr(&handle.url, ansi)?;
+		vag_cli_core::say!("\n{qr_text}Scan on phone (same Wi-Fi); Ctrl-C ends it");
+		vag_cli_core::say!(
+			"listening on {}; pass --host <IP> if your phone cannot reach {}",
+			handle.bind_addr,
+			handle.advertised_host
+		);
+		let _ = task.await;
+		return Ok(());
+	}
+
+	vag_cli_core::out!("{}", render_card(&compiled, written.as_deref(), None));
+	Ok(())
+}
 
 /// The compiled in-memory `.vagprofile` bundle ready to write to disk or serve over HTTP.
 #[derive(Debug, Clone)]
