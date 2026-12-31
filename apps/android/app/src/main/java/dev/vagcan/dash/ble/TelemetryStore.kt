@@ -3,8 +3,12 @@ package dev.vagcan.dash.ble
 import dev.vagcan.dash.core.DecodedDtcData
 import dev.vagcan.dash.core.DecodedReadingData
 import dev.vagcan.dash.core.DecodedValueData
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
 
@@ -114,6 +118,29 @@ data class TelemetryState(
 )
 
 /**
+ * Lossless per-reading event emitted by [TelemetryStore.readingEvents] carrying ESP32 `boardAtMs`
+ * timestamps without [StateFlow] conflation.
+ */
+sealed interface TelemetryReadingEvent {
+    val requestId: Int
+    val did: Int
+    val boardAtMs: Long
+
+    data class Decoded(
+        override val requestId: Int,
+        override val did: Int,
+        override val boardAtMs: Long,
+        val readings: List<DecodedReadingData>,
+    ) : TelemetryReadingEvent
+
+    data class Unavailable(
+        override val requestId: Int,
+        override val did: Int,
+        override val boardAtMs: Long,
+    ) : TelemetryReadingEvent
+}
+
+/**
  * Thread-safe process singleton store holding BLE connection metadata, discovered boards, live
  * decoded readings (with bounded 60-sample sparkline history and rolling 1 s rate window), and
  * sequential read-only fault scan results.
@@ -124,6 +151,12 @@ class TelemetryStore(
     private val lock = Any()
     private val _state = MutableStateFlow(TelemetryState())
     val state: StateFlow<TelemetryState> = _state.asStateFlow()
+
+    private val _readingEvents = MutableSharedFlow<TelemetryReadingEvent>(
+        extraBufferCapacity = READING_EVENTS_BUFFER_CAPACITY,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    val readingEvents: SharedFlow<TelemetryReadingEvent> = _readingEvents.asSharedFlow()
 
     private val readingTimestampsMs = ArrayDeque<Long>()
 
@@ -192,68 +225,95 @@ class TelemetryStore(
         boardAtMs: Long,
         decoded: List<DecodedReadingData>,
         receivedAtMs: Long = clockMs(),
-    ) = synchronized(lock) {
-        if (decoded.isEmpty()) return
+    ) {
+        synchronized(lock) {
+            if (decoded.isEmpty()) return
 
-        readingTimestampsMs.addLast(receivedAtMs)
-        pruneRateWindowLocked(receivedAtMs)
+            readingTimestampsMs.addLast(receivedAtMs)
+            pruneRateWindowLocked(receivedAtMs)
 
-        val current = _state.value
-        val nextReadings = LinkedHashMap(current.readings)
-        for (item in decoded) {
-            val key = ReadingKey(
-                requestId = requestId,
-                did = did,
-                bitOffset = item.bitOffset,
-            )
-            val prevHistory = nextReadings[key]?.history.orEmpty()
-            val numeric: Double?
-            val label: String?
-            val valueText: String
-            val nextHistory: List<Double>
-            when (val v = item.value) {
-                is DecodedValueData.Number -> {
-                    numeric = v.value
-                    label = null
-                    valueText = formatNumber(v.value)
-                    nextHistory = appendBoundedHistory(prevHistory, v.value)
+            val current = _state.value
+            val nextReadings = LinkedHashMap(current.readings)
+            for (item in decoded) {
+                val key = ReadingKey(
+                    requestId = requestId,
+                    did = did,
+                    bitOffset = item.bitOffset,
+                )
+                val prevHistory = nextReadings[key]?.history.orEmpty()
+                val numeric: Double?
+                val label: String?
+                val valueText: String
+                val nextHistory: List<Double>
+                when (val v = item.value) {
+                    is DecodedValueData.Number -> {
+                        numeric = v.value
+                        label = null
+                        valueText = formatNumber(v.value)
+                        nextHistory = appendBoundedHistory(prevHistory, v.value)
+                    }
+
+                    is DecodedValueData.State -> {
+                        numeric = null
+                        label = v.label
+                        valueText = v.label
+                        nextHistory = prevHistory
+                    }
                 }
-
-                is DecodedValueData.State -> {
-                    numeric = null
-                    label = v.label
-                    valueText = v.label
-                    nextHistory = prevHistory
-                }
+                nextReadings[key] = LiveReading(
+                    valueText = valueText,
+                    numericValue = numeric,
+                    stateLabel = label,
+                    unitText = item.unitText,
+                    boardAtMs = boardAtMs,
+                    receivedAtMs = receivedAtMs,
+                    history = nextHistory,
+                )
             }
-            nextReadings[key] = LiveReading(
-                valueText = valueText,
-                numericValue = numeric,
-                stateLabel = label,
-                unitText = item.unitText,
-                boardAtMs = boardAtMs,
-                receivedAtMs = receivedAtMs,
-                history = nextHistory,
+
+            _state.value = current.copy(
+                readings = nextReadings,
+                readingsPerSecond = readingTimestampsMs.size.toDouble(),
+            )
+            _readingEvents.tryEmit(
+                TelemetryReadingEvent.Decoded(
+                    requestId = requestId,
+                    did = did,
+                    boardAtMs = boardAtMs,
+                    readings = decoded.toList(),
+                ),
             )
         }
-
-        _state.value = current.copy(
-            readings = nextReadings,
-            readingsPerSecond = readingTimestampsMs.size.toDouble(),
-        )
     }
 
     /**
      * Clears readings for `(requestId, did)` when the board reports `NoAnswer`, `Refused`, or
      * `BusError`, ensuring absent values render as `--` rather than stale or invented numbers.
+     * When [boardAtMs] is provided, also emits a lossless [TelemetryReadingEvent.Unavailable]
+     * event unconditionally so consecutive unanswered frames preserve their ESP32 timestamps.
      */
-    fun clearReadingsForDid(requestId: Int, did: Int) = synchronized(lock) {
-        val current = _state.value
-        val filtered = current.readings.filterKeys { key ->
-            key.requestId != requestId || key.did != did
-        }
-        if (filtered.size != current.readings.size) {
-            _state.value = current.copy(readings = filtered)
+    fun clearReadingsForDid(
+        requestId: Int,
+        did: Int,
+        boardAtMs: Long? = null,
+    ) {
+        synchronized(lock) {
+            val current = _state.value
+            val filtered = current.readings.filterKeys { key ->
+                key.requestId != requestId || key.did != did
+            }
+            if (filtered.size != current.readings.size) {
+                _state.value = current.copy(readings = filtered)
+            }
+            if (boardAtMs != null) {
+                _readingEvents.tryEmit(
+                    TelemetryReadingEvent.Unavailable(
+                        requestId = requestId,
+                        did = did,
+                        boardAtMs = boardAtMs,
+                    ),
+                )
+            }
         }
     }
 
@@ -333,5 +393,6 @@ class TelemetryStore(
     companion object {
         const val MAX_HISTORY_SAMPLES = 60
         private const val RATE_WINDOW_MS = 1_000L
+        private const val READING_EVENTS_BUFFER_CAPACITY = 64
     }
 }

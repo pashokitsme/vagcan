@@ -12,11 +12,15 @@ import androidx.core.content.ContextCompat
 import dev.vagcan.dash.ble.BleConnectionState
 import dev.vagcan.dash.ble.BleConstants
 import dev.vagcan.dash.ble.BleTelemetryService
+import dev.vagcan.dash.ble.DesiredSubscription
+import dev.vagcan.dash.ble.DidKey
 import dev.vagcan.dash.ble.IdleLeaseController
 import dev.vagcan.dash.ble.TelemetryStore
+import dev.vagcan.dash.core.DashSeedData
 import dev.vagcan.dash.core.MobileCoreBridge
 import dev.vagcan.dash.core.NativeMobileCore
 import dev.vagcan.dash.core.ProfileHandle
+import dev.vagcan.dash.core.SubscriptionPriorityData
 import dev.vagcan.dash.data.ChannelSlot
 import dev.vagcan.dash.data.DashboardConfig
 import dev.vagcan.dash.data.DashboardConfigRepository
@@ -62,6 +66,9 @@ class VagcanApp : Application() {
     private val _dashboardConfig = MutableStateFlow<DashboardConfig?>(null)
     val dashboardConfig: StateFlow<DashboardConfig?> = _dashboardConfig.asStateFlow()
 
+    private val _stopwatchTimingOverride = MutableStateFlow<DesiredSubscription?>(null)
+    val stopwatchTimingOverride: StateFlow<DesiredSubscription?> = _stopwatchTimingOverride.asStateFlow()
+
     override fun onCreate() {
         super.onCreate()
         profileRepository = ProfileRepository(
@@ -85,6 +92,23 @@ class VagcanApp : Application() {
     fun activeProfileHandle(): ProfileHandle? = _activeProfile.value?.handle
 
     fun activePageSlots(): List<ChannelSlot> = _dashboardConfig.value?.activePage()?.slots.orEmpty()
+
+    fun setStopwatchTimingSubscription(
+        desired: DesiredSubscription?,
+        notifyViaIntent: Boolean = true,
+    ) {
+        if (_stopwatchTimingOverride.value == desired) return
+        _stopwatchTimingOverride.value = desired
+        if (notifyViaIntent && BleTelemetryService.isRunning.get()) {
+            startBleAction(BleTelemetryService.ACTION_APPLY_SUBSCRIPTIONS)
+        }
+    }
+
+    fun desiredSubscriptions(): List<DesiredSubscription> = buildDesiredSubscriptions(
+        config = _dashboardConfig.value,
+        seed = _activeProfile.value?.handle?.dashSeed(),
+        stopwatchOverride = _stopwatchTimingOverride.value,
+    )
 
     fun reloadProfileAndConfig() {
         val list = try {
@@ -123,6 +147,7 @@ class VagcanApp : Application() {
             emptyList()
         }
         _activeProfile.value = entry
+        _stopwatchTimingOverride.value = null
         _dashboardConfig.value = if (entry != null) {
             dashboardConfigRepository.loadOrSeed(entry.handle).getOrNull()
         } else {
@@ -150,6 +175,31 @@ class VagcanApp : Application() {
         if (current.activePageId == pageId) return
         if (current.pages.none { it.id == pageId }) return
         updateDashboardConfig(current.copy(activePageId = pageId))
+    }
+
+    fun cycleActivePage(delta: Int): String? {
+        val current = _dashboardConfig.value ?: return null
+        val pages = current.pages
+        if (pages.isEmpty()) return null
+        if (pages.size == 1) return pages[0].id
+        val currentIndex = pages.indexOfFirst { it.id == current.activePageId }.takeIf { it >= 0 } ?: 0
+        val nextIndex = wrapIndex(currentIndex + delta, pages.size)
+        val nextPageId = pages[nextIndex].id
+        if (nextPageId != current.activePageId) {
+            updateDashboardConfig(current.copy(activePageId = nextPageId))
+        }
+        return nextPageId
+    }
+
+    fun selectPageByIndex(index: Int): String? {
+        val current = _dashboardConfig.value ?: return null
+        val pages = current.pages
+        if (pages.isEmpty()) return null
+        val targetId = pages[wrapIndex(index, pages.size)].id
+        if (targetId != current.activePageId) {
+            updateDashboardConfig(current.copy(activePageId = targetId))
+        }
+        return targetId
     }
 
     fun hasBleConnectPermission(): Boolean {
@@ -240,7 +290,164 @@ class VagcanApp : Application() {
 
     companion object {
         private const val TAG = "VagcanApp"
+        internal const val BACKGROUND_ALARM_PERIOD_MS = 1_000
 
         fun from(context: Context): VagcanApp = context.applicationContext as VagcanApp
+
+        private fun wrapIndex(index: Int, size: Int): Int = ((index % size) + size) % size
+
+        private fun periodMsForHz(hz: Double): Int {
+            val snapped = ChannelSlot.snapCadenceHz(hz).coerceAtLeast(1)
+            return 1_000 / snapped
+        }
+
+        internal fun buildDesiredSubscriptions(
+            config: DashboardConfig?,
+            seed: DashSeedData?,
+            stopwatchOverride: DesiredSubscription?,
+        ): List<DesiredSubscription> {
+            if (stopwatchOverride != null) {
+                return listOf(stopwatchOverride)
+            }
+
+            val desired = ArrayList<DesiredSubscription>()
+            val activePage = config?.activePage()
+            val activePageIndex = if (config != null && activePage != null) {
+                config.pages.indexOfFirst { it.id == activePage.id }
+            } else {
+                -1
+            }
+
+            var activeFastestPeriodMs: Int? = null
+            if (activePage != null) {
+                for (slot in activePage.slots) {
+                    if (slot.responseId <= 0) continue
+                    val periodMs = 1_000 / slot.cadenceHz.coerceAtLeast(1)
+                    if (activeFastestPeriodMs == null || periodMs < activeFastestPeriodMs) {
+                        activeFastestPeriodMs = periodMs
+                    }
+                    desired.add(
+                        DesiredSubscription(
+                            key = DidKey(
+                                requestId = slot.requestId,
+                                responseId = slot.responseId,
+                                did = slot.did,
+                            ),
+                            periodMs = periodMs,
+                            priority = SubscriptionPriorityData.NORMAL,
+                        ),
+                    )
+                }
+            }
+
+            if (seed != null) {
+                if (activePageIndex >= 0) {
+                    for (alarm in seed.driftAlarms) {
+                        if (alarm.pageIndex != activePageIndex) continue
+                        val specCh = seed.channels.getOrNull(alarm.specifiedChannelIndex) ?: continue
+                        if (specCh.responseId <= 0) continue
+                        val periodMs = activeFastestPeriodMs ?: periodMsForHz(specCh.hz)
+                        desired.add(
+                            DesiredSubscription(
+                                key = DidKey(
+                                    requestId = specCh.requestId,
+                                    responseId = specCh.responseId,
+                                    did = specCh.did,
+                                ),
+                                periodMs = periodMs,
+                                priority = SubscriptionPriorityData.NORMAL,
+                            ),
+                        )
+                    }
+                }
+
+                for (alarm in seed.boundAlarms) {
+                    val ch = seed.channels.getOrNull(alarm.channelIndex) ?: continue
+                    if (ch.responseId <= 0) continue
+                    desired.add(
+                        DesiredSubscription(
+                            key = DidKey(
+                                requestId = ch.requestId,
+                                responseId = ch.responseId,
+                                did = ch.did,
+                            ),
+                            periodMs = BACKGROUND_ALARM_PERIOD_MS,
+                            priority = SubscriptionPriorityData.NORMAL,
+                        ),
+                    )
+                }
+
+                for (alarm in seed.driftAlarms) {
+                    val actualCh = seed.channels.getOrNull(alarm.channelIndex)
+                    if (actualCh != null && actualCh.responseId > 0) {
+                        desired.add(
+                            DesiredSubscription(
+                                key = DidKey(
+                                    requestId = actualCh.requestId,
+                                    responseId = actualCh.responseId,
+                                    did = actualCh.did,
+                                ),
+                                periodMs = BACKGROUND_ALARM_PERIOD_MS,
+                                priority = SubscriptionPriorityData.NORMAL,
+                            ),
+                        )
+                    }
+                    val specCh = seed.channels.getOrNull(alarm.specifiedChannelIndex)
+                    if (specCh != null && specCh.responseId > 0) {
+                        desired.add(
+                            DesiredSubscription(
+                                key = DidKey(
+                                    requestId = specCh.requestId,
+                                    responseId = specCh.responseId,
+                                    did = specCh.did,
+                                ),
+                                periodMs = BACKGROUND_ALARM_PERIOD_MS,
+                                priority = SubscriptionPriorityData.NORMAL,
+                            ),
+                        )
+                    }
+                }
+            }
+
+            if (config != null) {
+                for (page in config.pages) {
+                    if (page.id == activePage?.id) continue
+                    for (slot in page.slots) {
+                        if (slot.responseId <= 0) continue
+                        if (slot.alarmMaxAt == null && slot.alarmMinAt == null) continue
+                        desired.add(
+                            DesiredSubscription(
+                                key = DidKey(
+                                    requestId = slot.requestId,
+                                    responseId = slot.responseId,
+                                    did = slot.did,
+                                ),
+                                periodMs = BACKGROUND_ALARM_PERIOD_MS,
+                                priority = SubscriptionPriorityData.NORMAL,
+                            ),
+                        )
+                    }
+                }
+            }
+
+            if (activePage?.showVoltsStrip == true && seed != null) {
+                val voltsCh = seed.stripVoltsChannel?.let { seed.channels.getOrNull(it) }
+                if (voltsCh != null && voltsCh.responseId > 0) {
+                    desired.add(
+                        DesiredSubscription(
+                            key = DidKey(
+                                requestId = voltsCh.requestId,
+                                responseId = voltsCh.responseId,
+                                did = voltsCh.did,
+                            ),
+                            periodMs = BACKGROUND_ALARM_PERIOD_MS,
+                            priority = SubscriptionPriorityData.NORMAL,
+                        ),
+                    )
+                }
+            }
+
+            return desired
+        }
     }
 }

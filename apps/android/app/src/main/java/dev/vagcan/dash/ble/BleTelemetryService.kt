@@ -145,6 +145,7 @@ class BleTelemetryService : Service() {
         subscriptionDiffEngine = SubscriptionDiffEngine(
             maxSubscriptions = limits.maxSubscriptions,
             minPeriodMs = limits.minPeriodMs,
+            maxTimingSubscriptions = limits.maxTimingSubscriptions,
         )
 
         ensureNotificationChannel()
@@ -238,6 +239,24 @@ class BleTelemetryService : Service() {
 
     fun triggerApplySubscriptions() {
         serviceScope.launch { applyActiveSubscriptions() }
+    }
+
+    /**
+     * Triggers a strictly read-only UDS `0x19 0x02` fault scan over the local binder so bound
+     * clients (such as Android Auto) never hit Android 14–17 background FGS start restrictions.
+     */
+    fun triggerFaultScanFromBoundClient(includeAllStatus: Boolean = false) {
+        if (!app.hasBleConnectPermission()) {
+            telemetryStore.setConnectionState(
+                BleConnectionState.PERMISSION_REQUIRED,
+                error = "Bluetooth permission required to scan faults",
+            )
+            return
+        }
+        if (!isForegrounded) {
+            tryPromoteToForegroundSilently()
+        }
+        triggerFaultScan(includeAllStatus)
     }
 
     private fun ensureForegroundOrAbort(): Boolean {
@@ -848,9 +867,9 @@ class BleTelemetryService : Service() {
             return@withLock
         }
 
-        val desiredSlots = app.activePageSlots()
+        val desired = app.desiredSubscriptions()
         val diff = synchronized(subscriptionLock) {
-            subscriptionDiffEngine.diff(desiredSlots)
+            subscriptionDiffEngine.diffDesired(desired)
         }
 
         for (subId in diff.toUnsubscribe) {
@@ -1137,7 +1156,7 @@ class BleTelemetryService : Service() {
                     is LinkOutcomeData.Refused,
                     is LinkOutcomeData.BusError,
                     -> {
-                        telemetryStore.clearReadingsForDid(key.requestId, key.did)
+                        telemetryStore.clearReadingsForDid(key.requestId, key.did, piece.atMs)
                     }
                 }
             }
