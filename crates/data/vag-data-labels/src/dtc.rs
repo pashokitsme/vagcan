@@ -218,6 +218,11 @@ impl UnitCatalogue {
 		self.rows.get(&raw).copied()
 	}
 
+	/// Every raw 24-bit fault number this unit can report, in ascending order.
+	pub fn codes(&self) -> impl Iterator<Item = u32> + '_ {
+		self.rows.keys().copied()
+	}
+
 	/// How many faults this unit can report at all.
 	pub fn len(&self) -> usize {
 		self.rows.len()
@@ -490,6 +495,8 @@ mod tests {
 		assert_eq!(catalogue.row_of(531), Some(1));
 		// A fault this unit cannot report is absent, not row 0.
 		assert_eq!(catalogue.row_of(12_289), None);
+		// Every raw code comes back in deterministic ascending order.
+		assert_eq!(catalogue.codes().collect::<Vec<_>>(), vec![297, 531]);
 	}
 
 	#[test]

@@ -19,6 +19,7 @@ vag-uds-capture = { path = "../../uds/vag-uds-capture" }
 vag-uds-sim = { path = "../../uds/vag-uds-sim" }
 vag-data-labels = { path = "../../data/vag-data-labels" }
 vag-data-db = { path = "../../data/vag-data-db" }
+vag-data-profile = { path = "../../data/vag-data-profile" }
 # `net`: `dev dash edit`'s page server, on 127.0.0.1.
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "signal", "io-std", "io-util", "sync", "time", "net"] }
 anyhow = "1"
