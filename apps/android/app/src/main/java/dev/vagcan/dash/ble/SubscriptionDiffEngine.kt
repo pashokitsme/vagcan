@@ -45,13 +45,23 @@ data class SubscriptionDiff(
 }
 
 /**
- * Pure-Kotlin page-to-subscription diff engine enforcing `vag_uds_client::guard` radio caps
- * (`maxSubscriptions = 32`, `minPeriodMs = 20`) and deduplicating multi-field DIDs to the
- * fastest requested cadence.
+ * Desired board-side subscription input consumed by [SubscriptionDiffEngine.diffDesired].
+ */
+data class DesiredSubscription(
+    val key: DidKey,
+    val periodMs: Int,
+    val priority: SubscriptionPriorityData = SubscriptionPriorityData.NORMAL,
+)
+
+/**
+ * Pure-Kotlin subscription diff engine enforcing `vag_uds_client::guard` radio caps
+ * (`maxSubscriptions = 32`, `minPeriodMs = 20`, `maxTimingSubscriptions = 1`) and deduplicating
+ * multi-field DIDs to the fastest requested cadence and highest requested priority.
  */
 class SubscriptionDiffEngine(
     val maxSubscriptions: Int = DEFAULT_MAX_SUBSCRIPTIONS,
     val minPeriodMs: Int = DEFAULT_MIN_PERIOD_MS,
+    val maxTimingSubscriptions: Int = DEFAULT_MAX_TIMING_SUBSCRIPTIONS,
 ) {
     init {
         require(maxSubscriptions in 1..MAX_SUB_ID) {
@@ -60,35 +70,78 @@ class SubscriptionDiffEngine(
         require(minPeriodMs > 0) {
             "minPeriodMs must be positive, got $minPeriodMs"
         }
+        require(maxTimingSubscriptions >= 0) {
+            "maxTimingSubscriptions must be non-negative, got $maxTimingSubscriptions"
+        }
     }
+
+    private data class DesiredTarget(
+        val periodMs: Int,
+        val priority: SubscriptionPriorityData,
+    )
 
     private val activeByKey = LinkedHashMap<DidKey, ActiveSub>()
     private val keyBySubId = HashMap<Int, DidKey>()
     private var nextSubId = 1
 
-    fun diff(desiredSlots: List<ChannelSlot>): SubscriptionDiff {
-        val desiredByKey = LinkedHashMap<DidKey, Int>()
-        for (slot in desiredSlots) {
-            val key = DidKey(
-                requestId = slot.requestId,
-                responseId = slot.responseId,
-                did = slot.did,
+    fun diff(desiredSlots: List<ChannelSlot>): SubscriptionDiff = diffDesired(
+        desiredSlots.map { slot ->
+            DesiredSubscription(
+                key = DidKey(
+                    requestId = slot.requestId,
+                    responseId = slot.responseId,
+                    did = slot.did,
+                ),
+                periodMs = periodMsForCadence(slot.cadenceHz),
+                priority = SubscriptionPriorityData.NORMAL,
             )
-            val periodMs = periodMsForCadence(slot.cadenceHz)
-            val existingPeriod = desiredByKey[key]
-            if (existingPeriod != null) {
-                if (periodMs < existingPeriod) {
-                    desiredByKey[key] = periodMs
+        },
+    )
+
+    fun diffDesired(desired: List<DesiredSubscription>): SubscriptionDiff {
+        val desiredByKey = LinkedHashMap<DidKey, DesiredTarget>()
+        var timingCount = 0
+
+        for (req in desired) {
+            val periodMs = req.periodMs.coerceAtLeast(minPeriodMs)
+            val existing = desiredByKey[req.key]
+            if (existing != null) {
+                val nextPeriodMs = minOf(existing.periodMs, periodMs)
+                val nextPriority = if (
+                    existing.priority == SubscriptionPriorityData.NORMAL &&
+                    req.priority == SubscriptionPriorityData.TIMING &&
+                    timingCount < maxTimingSubscriptions
+                ) {
+                    timingCount += 1
+                    SubscriptionPriorityData.TIMING
+                } else {
+                    existing.priority
                 }
+                desiredByKey[req.key] = DesiredTarget(
+                    periodMs = nextPeriodMs,
+                    priority = nextPriority,
+                )
             } else if (desiredByKey.size < maxSubscriptions) {
-                desiredByKey[key] = periodMs
+                val effectivePriority = if (
+                    req.priority == SubscriptionPriorityData.TIMING &&
+                    timingCount < maxTimingSubscriptions
+                ) {
+                    timingCount += 1
+                    SubscriptionPriorityData.TIMING
+                } else {
+                    SubscriptionPriorityData.NORMAL
+                }
+                desiredByKey[req.key] = DesiredTarget(
+                    periodMs = periodMs,
+                    priority = effectivePriority,
+                )
             }
         }
 
         val toUnsubscribe = ArrayList<Int>()
         val toSubscribe = ArrayList<SubSpec>()
 
-        // 1. Remove keys no longer needed on this page.
+        // 1. Remove keys no longer needed.
         val removedKeys = activeByKey.keys.filter { it !in desiredByKey }
         for (key in removedKeys) {
             val active = activeByKey.remove(key) ?: continue
@@ -96,10 +149,10 @@ class SubscriptionDiffEngine(
             toUnsubscribe.add(active.subId)
         }
 
-        // 2. Add new keys and replace keys whose cadence changed.
-        for ((key, desiredPeriodMs) in desiredByKey) {
+        // 2. Add new keys and replace keys whose cadence or priority changed.
+        for ((key, target) in desiredByKey) {
             val existing = activeByKey[key]
-            if (existing != null && existing.periodMs == desiredPeriodMs) {
+            if (existing != null && existing.periodMs == target.periodMs && existing.priority == target.priority) {
                 continue
             }
             if (existing != null) {
@@ -110,8 +163,8 @@ class SubscriptionDiffEngine(
             val subId = allocateSubId()
             val sub = ActiveSub(
                 subId = subId,
-                periodMs = desiredPeriodMs,
-                priority = SubscriptionPriorityData.NORMAL,
+                periodMs = target.periodMs,
+                priority = target.priority,
             )
             activeByKey[key] = sub
             keyBySubId[subId] = key
@@ -119,8 +172,8 @@ class SubscriptionDiffEngine(
                 SubSpec(
                     subId = subId,
                     key = key,
-                    periodMs = desiredPeriodMs,
-                    priority = sub.priority,
+                    periodMs = target.periodMs,
+                    priority = target.priority,
                 ),
             )
         }
@@ -161,6 +214,7 @@ class SubscriptionDiffEngine(
     companion object {
         const val DEFAULT_MAX_SUBSCRIPTIONS = 32
         const val DEFAULT_MIN_PERIOD_MS = 20
+        const val DEFAULT_MAX_TIMING_SUBSCRIPTIONS = 1
         private const val MAX_SUB_ID = 0xFFFF
     }
 }

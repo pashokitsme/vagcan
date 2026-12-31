@@ -1,5 +1,6 @@
 package dev.vagcan.dash.ble
 
+import dev.vagcan.dash.core.SubscriptionPriorityData
 import dev.vagcan.dash.data.ChannelSlot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -134,5 +135,133 @@ class SubscriptionDiffEngineTest {
         assertTrue(engine.activeSubscriptions().isEmpty())
         assertTrue(cleared.all { engine.lookupBySubId(it) == null })
         assertTrue(engine.clear().isEmpty())
+    }
+
+    @Test
+    fun diffDesiredReplacesSameDidOnPriorityTransitionsAndSkipsUnchanged() {
+        val engine = SubscriptionDiffEngine()
+        val speedKey = DidKey(0x7E0, 0x7E8, 0x1001)
+
+        // Start at NORMAL 200 ms
+        val d1 = engine.diffDesired(
+            listOf(DesiredSubscription(speedKey, periodMs = 200, priority = SubscriptionPriorityData.NORMAL)),
+        )
+        assertTrue(d1.toUnsubscribe.isEmpty())
+        val subNormal200 = d1.toSubscribe.single()
+        assertEquals(200, subNormal200.periodMs)
+        assertEquals(SubscriptionPriorityData.NORMAL, subNormal200.priority)
+
+        // Promote to TIMING 50 ms -> unsubscribes old subId and allocates fresh subId
+        val d2 = engine.diffDesired(
+            listOf(DesiredSubscription(speedKey, periodMs = 50, priority = SubscriptionPriorityData.TIMING)),
+        )
+        assertEquals(listOf(subNormal200.subId), d2.toUnsubscribe)
+        val subTiming50 = d2.toSubscribe.single()
+        assertNotEquals(subNormal200.subId, subTiming50.subId)
+        assertEquals(50, subTiming50.periodMs)
+        assertEquals(SubscriptionPriorityData.TIMING, subTiming50.priority)
+
+        // Identical (periodMs, priority) produces an empty diff
+        assertTrue(
+            engine.diffDesired(
+                listOf(DesiredSubscription(speedKey, periodMs = 50, priority = SubscriptionPriorityData.TIMING)),
+            ).isEmpty,
+        )
+
+        // Same periodMs (50 ms) but downgraded priority TIMING -> NORMAL MUST unsubscribe + resubscribe
+        val d3 = engine.diffDesired(
+            listOf(DesiredSubscription(speedKey, periodMs = 50, priority = SubscriptionPriorityData.NORMAL)),
+        )
+        assertEquals(listOf(subTiming50.subId), d3.toUnsubscribe)
+        val subNormal50 = d3.toSubscribe.single()
+        assertNotEquals(subTiming50.subId, subNormal50.subId)
+        assertEquals(50, subNormal50.periodMs)
+        assertEquals(SubscriptionPriorityData.NORMAL, subNormal50.priority)
+        assertNull(engine.lookupBySubId(subTiming50.subId))
+        assertEquals(speedKey, engine.lookupBySubId(subNormal50.subId))
+    }
+
+    @Test
+    fun switchingBetweenTelemetryPageAndStopwatchTimingUnsubscribesAndRestoresCleanly() {
+        val engine = SubscriptionDiffEngine()
+        val speedKey = DidKey(0x7E0, 0x7E8, 0x1001)
+        val oilKey = DidKey(0x7E0, 0x7E8, 0x1002)
+        val voltsKey = DidKey(0x7E1, 0x7E9, 0x2001)
+
+        val telemetryPage = listOf(
+            DesiredSubscription(speedKey, periodMs = 200, priority = SubscriptionPriorityData.NORMAL),
+            DesiredSubscription(oilKey, periodMs = 1000, priority = SubscriptionPriorityData.NORMAL),
+            DesiredSubscription(voltsKey, periodMs = 1000, priority = SubscriptionPriorityData.NORMAL),
+        )
+
+        val initial = engine.diffDesired(telemetryPage)
+        assertEquals(3, initial.toSubscribe.size)
+        val initialSubIds = initial.toSubscribe.map { it.subId }.toSet()
+
+        // Enter Stopwatch mode: only speedKey at TIMING 50 ms
+        val enterStopwatch = engine.diffDesired(
+            listOf(DesiredSubscription(speedKey, periodMs = 50, priority = SubscriptionPriorityData.TIMING)),
+        )
+        assertEquals(initialSubIds, enterStopwatch.toUnsubscribe.toSet())
+        assertEquals(1, enterStopwatch.toSubscribe.size)
+        val stopwatchSub = enterStopwatch.toSubscribe.single()
+        assertEquals(speedKey, stopwatchSub.key)
+        assertEquals(50, stopwatchSub.periodMs)
+        assertEquals(SubscriptionPriorityData.TIMING, stopwatchSub.priority)
+        assertEquals(1, engine.activeSubscriptions().size)
+
+        // Exit Stopwatch mode: restore multi-DID telemetry page at NORMAL
+        val exitStopwatch = engine.diffDesired(telemetryPage)
+        assertEquals(listOf(stopwatchSub.subId), exitStopwatch.toUnsubscribe)
+        assertEquals(3, exitStopwatch.toSubscribe.size)
+        assertTrue(exitStopwatch.toSubscribe.all { it.priority == SubscriptionPriorityData.NORMAL })
+        assertEquals(3, engine.activeSubscriptions().size)
+    }
+
+    @Test
+    fun enforcesMaxTimingSubscriptionsByDowngradingExcessTimingKeysToNormal() {
+        val engine = SubscriptionDiffEngine(maxTimingSubscriptions = 1)
+        val key1 = DidKey(0x7E0, 0x7E8, 0x1001)
+        val key2 = DidKey(0x7E0, 0x7E8, 0x1002)
+        val key3 = DidKey(0x7E1, 0x7E9, 0x2001)
+
+        val diff = engine.diffDesired(
+            listOf(
+                DesiredSubscription(key1, periodMs = 50, priority = SubscriptionPriorityData.TIMING),
+                DesiredSubscription(key2, periodMs = 50, priority = SubscriptionPriorityData.TIMING),
+                DesiredSubscription(key3, periodMs = 100, priority = SubscriptionPriorityData.TIMING),
+            ),
+        )
+        assertEquals(3, diff.toSubscribe.size)
+        assertEquals(SubscriptionPriorityData.TIMING, diff.toSubscribe[0].priority)
+        assertEquals(SubscriptionPriorityData.NORMAL, diff.toSubscribe[1].priority)
+        assertEquals(SubscriptionPriorityData.NORMAL, diff.toSubscribe[2].priority)
+    }
+
+    @Test
+    fun duplicateKeysMergeToFastestPeriodAndPromoteToTiming() {
+        val engine = SubscriptionDiffEngine(maxTimingSubscriptions = 1)
+        val key = DidKey(0x7E0, 0x7E8, 0x1001)
+
+        // NORMAL 200 ms followed by TIMING 50 ms collapses to TIMING 50 ms
+        val diff = engine.diffDesired(
+            listOf(
+                DesiredSubscription(key, periodMs = 200, priority = SubscriptionPriorityData.NORMAL),
+                DesiredSubscription(key, periodMs = 50, priority = SubscriptionPriorityData.TIMING),
+            ),
+        )
+        assertEquals(1, diff.toSubscribe.size)
+        val sub = diff.toSubscribe.single()
+        assertEquals(50, sub.periodMs)
+        assertEquals(SubscriptionPriorityData.TIMING, sub.priority)
+
+        // Reverse order (TIMING 200 ms followed by NORMAL 50 ms) also yields TIMING 50 ms (no diff!)
+        val same = engine.diffDesired(
+            listOf(
+                DesiredSubscription(key, periodMs = 200, priority = SubscriptionPriorityData.TIMING),
+                DesiredSubscription(key, periodMs = 50, priority = SubscriptionPriorityData.NORMAL),
+            ),
+        )
+        assertTrue(same.isEmpty)
     }
 }
