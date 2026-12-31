@@ -1,19 +1,16 @@
 ---
 gsd_state_version: "1.0"
-milestone: v0.4
-status: Awaiting next milestone
-stopped_at: Completed 05-03-PLAN.md
-last_updated: "2026-12-04T20:04:23.602Z"
-last_activity: 2026-12-04
-last_activity_desc: Milestone v0.4 completed and archived
-state_head: 8d907b7935b9e5addcc2f9de04522b746effc5b7
+milestone: v0.5
+milestone_name: Android Auto Telemetry & ESP32 BLE Bridge
+status: planning
+last_updated: "2026-12-31T00:04:05.451Z"
+last_activity: 2026-12-31
 progress:
-  total_phases: 5
-  completed_phases: 5
-  total_plans: 13
-  completed_plans: 13
-current_phase: 5
-current_phase_name: Documentation Overhaul & Visual Demo Pipeline
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
@@ -27,10 +24,11 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 ## Current Position
 
-Phase: Milestone v0.4 complete
+Phase: Not started (defining requirements)
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-12-04 — Milestone v0.4 completed and archived
+Status: Defining requirements
+Last activity: 2026-12-31 — Milestone v0.5 started
+
 
 ## Performance Metrics
 

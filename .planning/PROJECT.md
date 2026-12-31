@@ -24,9 +24,26 @@ Safe, read-only, data-driven VAG diagnostics and live telemetry that works on an
 - ✓ Laptop `safety::road_speed_kmh` unified with `vag_uds_client::guard::road_speed` (0 B ESP32-C3 static-RAM delta), `units --identify` Mode-09 DIDs (`F802`/`F804`/`F80A`) guarded via `scan::scan_dids`, `--while-driving` hint restricted to `NotStationary::Moving(_)`, `just research-check` wired in `justfile` & CI, live-PID `datadir.rs` check, `just install` WASM enforcement, `bench.sh` TTY reflash prompt, and full `just check` green — v0.4 (Phase 4)
 - ✓ Complete documentation suite (`docs/development.md`, `docs/dash/hardware.md`, `docs/media-checklist.md`), 6 OLED preview PNGs (`docs/assets/oled/`), reproducible Charm VHS + `vag-uds-sim` → `img2webp` demo pipeline (`docs/demos/`, `just demos`, 5 animated `.webp` demos in `docs/assets/demos/`), and overhauled `README.md` — v0.4 (Phase 5)
 
+## Current Milestone: v0.5 Android Auto Telemetry & ESP32 BLE Bridge
+
+**Goal:** Deliver live VAG telemetry, diagnostics, and custom graphics on Android Auto (Pixel 9) over ESP32-C3 BLE, driven by exported per-car profiles without Play Store distribution, hardcoded vehicle data, or UDS write services.
+
+**Target features:**
+- Android Auto sideload & graphics PoC (`apps/android/`): minimal `androidx.car.app` (`NAVIGATION` + `SurfaceCallback`) verified via DHU and on Pixel 9 + real vehicle (`adb install` / `-i com.android.vending`, no Play Console)
+- ESP32-C3 BLE telemetry transport (`vag-dash-fw`): rate-aware ride-along batching in `notifier` (fastest active cadence triggers immediate flush; slower readings piggyback up to `UART_MTU` with fallback deadline) and "host owns bus / quiet OLED" mode with automatic restore on disconnect, preserving `Guard` and `just fw-ram` budgets
+- Per-car profile export & LAN QR transfer (`vagcan export-profile`): self-contained per-VIN bundle (units, resolved DIDs/scalings, ODX-scoped DTC dictionary, optional layouts) exported to file or served over one-shot LAN HTTP with CSPRNG token and terminal QR code
+- Pixel 9 companion & BLE engine (`apps/android/`): `ForegroundService (connectedDevice)`, BLE NUS (`MTU 247`, `CONNECTION_PRIORITY_HIGH`), QR profile import, `vag_uds_transport::link` framing + scaling/DTC decoding, and dynamic per-screen subscriptions
+- Custom Android Auto dashboard UI (`apps/android/`): bespoke hardware-accelerated graphics rendered on `SurfaceCallback` (gauges, charts, alarms, stopwatch/0–100, faults) with smooth 60 fps interpolation on Pixel 9 from 10–20 Hz BLE updates
+
 ### Active
 
-See [`.planning/BACKLOG.md`](BACKLOG.md) and [`.planning/HARDWARE-CHECKPOINTS.md`](HARDWARE-CHECKPOINTS.md) for the next milestone candidates (physical car verification, real hardware photos/videos swap-in, 29-bit CAN / newer-car support, `esp-hal` 1.x migration, `dash/21` & `dash/23`).
+- [ ] Verify `androidx.car.app` (`NAVIGATION` + `SurfaceCallback`) sideloading and custom rendering on Pixel 9 + real head unit without Play Console
+- [ ] Implement rate-aware ride-along BLE batching and "quiet OLED / host-owned bus" mode in `vag-dash-fw` within `just fw-ram` limits
+- [ ] Implement `vagcan export-profile <VIN>` with file output and one-shot LAN HTTP + terminal QR transfer (single-source ODIS or VCDS)
+- [ ] Build Pixel 9 Android companion BLE engine (`ForegroundService`, NUS MTU 247, profile import, dynamic subscriptions, UDS/DTC decoding) inside `apps/android/`
+- [ ] Build bespoke custom-rendered Android Auto telemetry dashboard UI on `SurfaceCallback` (gauges, charts, alarms, stopwatch, faults)
+
+See also [`.planning/BACKLOG.md`](BACKLOG.md) and [`.planning/HARDWARE-CHECKPOINTS.md`](HARDWARE-CHECKPOINTS.md) for parked and deferred non-AA items.
 
 ### Out of Scope
 
@@ -69,5 +86,18 @@ See [`.planning/BACKLOG.md`](BACKLOG.md) and [`.planning/HARDWARE-CHECKPOINTS.md
 
 This document evolves at phase transitions and milestone boundaries.
 
+**After each phase transition** (via `/gsd-transition`):
+1. Requirements invalidated? → Move to Out of Scope with reason
+2. Requirements validated? → Move to Validated with phase reference
+3. New requirements emerged? → Add to Active
+4. Decisions to log? → Add to Key Decisions
+5. "What This Is" still accurate? → Update if drifted
+
+**After each milestone** (via `/gsd-complete-milestone`):
+1. Full review of all sections
+2. Core Value check — still the right priority?
+3. Audit Out of Scope — reasons still valid?
+4. Update Context with current state
+
 ---
-*Last updated: 2026-12-04 after v0.4 milestone completion*
+*Last updated: 2026-12-31 after starting v0.5 milestone (Android Auto Telemetry & ESP32 BLE Bridge)*
