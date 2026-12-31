@@ -1,6 +1,10 @@
-# Everything in vendor/ is a Ross-Tech VCDS installation, unpacked for local
-# development. Only the LFS archives are tracked; the unpacked installs are
-# Ross-Tech's software and stay on the machine that unpacked them.
+# Everything in vendor/ is third-party diagnostic data (Ross-Tech VCDS
+# installations and VW ODIS-Service platform projects), archived unmodified in
+# Git LFS for local development and `vagcan setup` downloads. Unpacked copies
+# stay local on the machine that unpacked them.
 *
 !.gitignore
 !*.zip
+!odis/
+odis/*
+!odis/*.zip
