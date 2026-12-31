@@ -114,6 +114,7 @@ fun CarDashboardRoot(
                 barHeight = headerHeight,
             )
 
+            Spacer(modifier = Modifier.height(if (isCompact) 8.dp else 10.dp))
             HorizontalDivider(color = VagcanColors.OutlineSubtle)
             Spacer(modifier = Modifier.height(if (isCompact) 8.dp else 12.dp))
 
@@ -215,7 +216,21 @@ private fun CarTopHeaderBar(
                 state.hasProfile &&
                 state.displayedPage?.showVoltsStrip == true
             ) {
-                VoltsPill(reading = state.voltsReading)
+                VoltsPill(reading = state.voltsReading, isCompact = isCompact)
+            }
+
+            if (state.mode == CarDashboardMode.TELEMETRY && state.faultScan.results.isNotEmpty()) {
+                val totalFaults = state.faultScan.results.sumOf { it.faults.size }
+                if (totalFaults > 0) {
+                    val hasActiveFault = state.faultScan.results.any { unit ->
+                        unit.faults.any { it.isActive }
+                    }
+                    FaultCountPill(
+                        count = totalFaults,
+                        hasActive = hasActiveFault,
+                        isCompact = isCompact,
+                    )
+                }
             }
 
             if (state.mode == CarDashboardMode.FAULTS) {
@@ -278,8 +293,11 @@ private fun PageIndicatorCluster(
             Spacer(modifier = Modifier.width(3.dp))
         }
         Text(
-            text = "${activeIndex + 1} / $pageCount",
-            style = VagcanType.monoSmall,
+            text = "${activeIndex + 1}/$pageCount",
+            style = VagcanType.monoBody.copy(
+                fontSize = if (isCompact) 15.sp else 18.sp,
+                fontWeight = FontWeight.Medium,
+            ),
             color = VagcanColors.TextSecondary,
             maxLines = 1,
         )
@@ -287,21 +305,70 @@ private fun PageIndicatorCluster(
 }
 
 @Composable
-private fun VoltsPill(reading: LiveReading?) {
+private fun VoltsPill(
+    reading: LiveReading?,
+    isCompact: Boolean,
+) {
     val text = formatVoltsText(reading)
     val isLive = reading != null
     Surface(
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(7.dp),
         color = VagcanColors.Surface,
         border = BorderStroke(1.dp, VagcanColors.Outline),
     ) {
         Text(
             text = text,
-            style = VagcanType.monoSmall,
+            style = VagcanType.monoBody.copy(
+                fontSize = if (isCompact) 15.sp else 18.sp,
+                fontWeight = FontWeight.Medium,
+            ),
             color = if (isLive) VagcanColors.TextPrimary else VagcanColors.TextSecondary,
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+            modifier = Modifier.padding(
+                horizontal = if (isCompact) 8.dp else 11.dp,
+                vertical = if (isCompact) 4.dp else 5.dp,
+            ),
             maxLines = 1,
         )
+    }
+}
+
+@Composable
+private fun FaultCountPill(
+    count: Int,
+    hasActive: Boolean,
+    isCompact: Boolean,
+) {
+    val accent = if (hasActive) VagcanColors.Error else VagcanColors.Warning
+    val container = if (hasActive) VagcanColors.ErrorContainer else VagcanColors.WarningContainer
+    Surface(
+        shape = RoundedCornerShape(7.dp),
+        color = container,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.65f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(
+                horizontal = if (isCompact) 8.dp else 10.dp,
+                vertical = if (isCompact) 4.dp else 5.dp,
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(if (isCompact) 7.dp else 8.dp)
+                    .clip(CircleShape)
+                    .background(accent),
+            )
+            Text(
+                text = "$count",
+                style = VagcanType.monoBody.copy(
+                    fontSize = if (isCompact) 15.sp else 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+                color = accent,
+                maxLines = 1,
+            )
+        }
     }
 }
 
