@@ -10,8 +10,8 @@ use qrcodegen::{QrCode, QrCodeEcc};
 /// Quiet zone width in QR modules around all four edges of the symbol.
 const QUIET_ZONE: i32 = 2;
 
-/// Two-space left indent matching the `URL` section above the QR block.
-const LEFT_INDENT: &str = "  ";
+/// Left indent before every QR row so the block sits comfortably away from the terminal edge.
+const LEFT_INDENT: &str = "        ";
 
 /// Render `payload` as a UTF-8 half-block QR code.
 ///
