@@ -156,7 +156,12 @@ pub fn holds_vcds(store: &Project) -> bool {
 pub fn stores() -> Result<Stores> {
 	let project = selected()?;
 	let vcds = vcds()?;
-	if project.is_none() && !holds_vcds(&vcds) {
+	// An empty project directory left behind with 0 sources (for example one that kept
+	// proven `measurements/`) is not usable label data on its own. Keep an unreadable
+	// cache as `true` here so `source::check()` reports the cache error rather than
+	// claiming nothing was set up.
+	let has_odis = project.as_ref().is_some_and(|p| has_source(p, vag_data_db::ODIS).unwrap_or(true));
+	if !has_odis && !holds_vcds(&vcds) {
 		return Err(
 			crate::missing::NoLabelData::new("nothing has been set up")
 				.looked_in(&crate::datadir::vagcan_dir()?)

@@ -164,6 +164,9 @@ struct Chosen {
 	odis: Option<vag_data_labels::odis::Project>,
 	/// What landing on `project` means for the source: the closing line says it.
 	landing: source::Landing,
+	/// A hosted ODIS `.zip` downloaded by this run into `~/.vagcan/vendor/odis/`,
+	/// cleaned up once indexed into `cache.sqlite`.
+	cleanup_odis_archive: Option<PathBuf>,
 }
 
 /// Ask what to read, work out what to call it, and open the store.
@@ -178,7 +181,12 @@ fn choose(io: &mut impl crate::ui::menu::Asker, dialog: &mut impl source::Dialog
 			None => return Ok(None),
 		},
 	};
+	let downloaded_odis = matches!(chosen.source, source::Source::DownloadOdis { .. });
 	let source = fetched(chosen.source, opts)?;
+	let cleanup_odis_archive = match (&source, downloaded_odis) {
+		(source::Source::Odis { dir }, true) => Some(dir.clone()),
+		_ => None,
+	};
 	// The VCDS half of the recommended row. Resolved the same way, because a
 	// download is a download whichever question asked for it.
 	let names = chosen.names.map(|from| fetched(from, opts)).transpose()?;
@@ -197,6 +205,7 @@ fn choose(io: &mut impl crate::ui::menu::Asker, dialog: &mut impl source::Dialog
 			vcds,
 			odis: None,
 			landing,
+			cleanup_odis_archive: None,
 		}));
 	};
 	let existing = crate::project::list()?;
@@ -216,6 +225,7 @@ fn choose(io: &mut impl crate::ui::menu::Asker, dialog: &mut impl source::Dialog
 		project: Some(project),
 		vcds,
 		odis: Some(odis),
+		cleanup_odis_archive,
 	}))
 }
 
@@ -585,7 +595,7 @@ impl Step {
 /// The command to type when there is no terminal to ask at — what `setup` and
 /// the offer to run it print on a pipe. ODIS first, as `missing` orders them:
 /// it is the source that brings scalings.
-pub const WITHOUT_A_TERMINAL: &str = "vagcan setup <ODIS project or VCDS installation>";
+pub const WITHOUT_A_TERMINAL: &str = "vagcan setup <ODIS project or VCDS installation> (or --download <PROJECT>)";
 
 pub async fn run(opts: Options<'_>) -> Result<()> {
 	let mut io = crate::ui::Console::new(WITHOUT_A_TERMINAL);
@@ -593,11 +603,11 @@ pub async fn run(opts: Options<'_>) -> Result<()> {
 	// the main one.** `main` is `#[tokio::main]` — `block_on` around the whole
 	// of `main`'s future, which it runs on the calling thread — and the `setup`
 	// arm awaits this future on that same thread, so nothing has moved off the
-	// main thread by the time `native_folder` runs. macOS requires exactly that
-	// of `NSOpenPanel`; see `source::native_folder`. Do not wrap this call in
+	// main thread by the time `NativeDialog` runs. macOS requires exactly that
+	// of `NSOpenPanel`; see `source::NativeDialog`. Do not wrap this call in
 	// `spawn_blocking`, and do not `spawn` it: the one thing that leaves the
 	// main thread is step 5's registry read, inside `registry_channels`.
-	run_with(&mut io, &mut source::native_folder, opts).await
+	run_with(&mut io, &mut source::NativeDialog, opts).await
 }
 
 /// [`run`] inside another command — [`crate::rescue`]'s, which fetches label data
@@ -607,7 +617,7 @@ pub async fn run(opts: Options<'_>) -> Result<()> {
 pub(crate) async fn run_inside(opts: Options<'_>) -> Result<()> {
 	let mut io = crate::ui::Console::new(WITHOUT_A_TERMINAL);
 	// On the main thread, for the reason [`run`] gives.
-	run_with(&mut io, &mut source::native_folder, opts).await
+	run_with(&mut io, &mut source::NativeDialog, opts).await
 }
 
 /// The rule behind [`run`], with the asking behind [`crate::ui::menu::Asker`] and
@@ -673,6 +683,11 @@ async fn run_with(io: &mut impl crate::ui::menu::Asker, dialog: &mut impl source
 		let read = off_the_main_task(move || kept_for_first(|| read_odis(&odis, &dir, &project))).await?;
 		said.steps(&read);
 		steps.extend(read);
+		// Remove a hosted ODIS `.zip` downloaded by this run once indexed into `cache.sqlite`
+		// so we do not keep a redundant 38–116 MB archive beside the SQLite cache.
+		if let Some(archive) = chosen.cleanup_odis_archive.take() {
+			vendor::cleanup_downloaded_odis(&archive);
+		}
 	}
 	// What the registry read and the closing line ask of: this run's project, or the one
 	// the next command reads beside the VCDS store.
@@ -700,7 +715,8 @@ async fn run_with(io: &mut impl crate::ui::menu::Asker, dialog: &mut impl source
 	// Each source this run read, asked of that source alone: the two are independent, and
 	// a VCDS run must not close on scalings an ODIS project beside it holds (AGENTS.md).
 	use vag_cli_core::source::Source;
-	let pool = crate::project::rod_pool()?;
+	// Path only — never create `~/.vagcan/rod/` on an ODIS-only run.
+	let pool = crate::datadir::rod_pool_dir()?;
 	let ready = |source: Source| -> Result<Ready> {
 		Ok(Ready {
 			scalings: !crate::extracted::open_from(&stores, Some(source)).is_empty(),
@@ -1099,7 +1115,7 @@ fn read_odis(odis: &vag_data_labels::odis::Project, dir: &Path, project: &crate:
 		"adaptations",
 		State::Wrote,
 		format!(
-			"{adapted} {}, {with_adaptations} {}{}",
+			"{adapted} adaptation {}, {with_adaptations} {}{}",
 			plural(adapted, "channel"),
 			plural(with_adaptations, "variant"),
 			adaptation_skipped.note()
@@ -2372,6 +2388,7 @@ mod tests {
 			vcds: crate::project::vcds_at(&home.join(".vagcan/vcds")),
 			odis: None,
 			landing: source::Landing::New,
+			cleanup_odis_archive: None,
 		};
 		assert_eq!(heading(&chosen), "Read the VCDS installation at ~/vcds-en");
 		assert_eq!(home_short(Path::new("/elsewhere/SK37X")), "/elsewhere/SK37X");
@@ -2649,7 +2666,7 @@ mod tests {
 		.await
 		.unwrap_err();
 		let text = vag_cli_core::report::render(&err, 0, vag_cli_core::report::Colour::Never);
-		assert!(text.contains("download VCDS"), "{text}");
+		assert!(text.contains("--download <PROJECT>"), "{text}");
 		assert!(text.contains("Labels/"), "{text}");
 		// And the other way in, since it is the whole point of the argument
 		// being optional.
@@ -2735,6 +2752,7 @@ mod tests {
 			vcds: crate::project::vcds_at(&here.path().join("vcds-store")),
 			odis: None,
 			landing: source::Landing::New,
+			cleanup_odis_archive: None,
 		};
 		assert_eq!(
 			this_run_reads(&chosen),

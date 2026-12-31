@@ -15,13 +15,17 @@ Talks to the car over a plain slcan USB-CAN adapter (`MKS CANable V2.0 Pro`) or 
 
 ## Try it without a car
 
-Start the built-in virtual car in one terminal, then run any command against the printed port in another (see [`docs/virtual-car.md`](docs/virtual-car.md)):
+From a clone of this repository, start the built-in virtual car in one terminal, then run any command against the printed port in another (see [`docs/virtual-car.md`](docs/virtual-car.md)):
 
 ```sh
 # Terminal 1 — starts a virtual car and prints a /dev/ttysNNN port
 vagcan dev sim docs/demos/car.toml
 
-# Terminal 2 — talk to it like a real USB-CAN adapter
+# Terminal 2 — works immediately without `vagcan setup`
+vagcan info --device /dev/ttysNNN
+vagcan sensors --device /dev/ttysNNN
+
+# After indexing a source (e.g. `vagcan setup --download SK37X`)
 vagcan faults --device /dev/ttysNNN
 vagcan watch --device /dev/ttysNNN
 ```

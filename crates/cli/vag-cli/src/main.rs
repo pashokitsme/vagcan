@@ -247,8 +247,9 @@ fn scope_globals(mut command: clap::Command, globals: &[clap::Arg], path: &str) 
 enum Command {
 	/// Read an ODIS project or a VCDS installation, once. Offline; it touches no car.
 	///
-	/// Imports offline data from a local ODIS project or VCDS installation into
-	/// `~/.vagcan/`. With no path it asks which, and can download VCDS.
+	/// Imports offline data from a local ODIS project (folder or `.zip`) or VCDS
+	/// installation into `~/.vagcan/`. With no path it asks which, and can download
+	/// a hosted ODIS project or VCDS installation.
 	///
 	/// An ODIS project lands in `~/.vagcan/data/<id>/`, one per platform, named as the
 	/// project names itself; an ODIS project can be deleted afterwards. A VCDS
@@ -764,7 +765,8 @@ async fn dispatch_or_offer(command: Command, slcan: bool) -> Result<ExitCode> {
 		return Err(err);
 	}
 	report(&err);
-	if !rescue::offer(setup::vendor::ARCHIVE_BASE).await? {
+	let base = setup::vendor::archive_base();
+	if !rescue::offer(&base).await? {
 		// The shortage above is the refusal, and it has been said once.
 		return Ok(ExitCode::FAILURE);
 	}

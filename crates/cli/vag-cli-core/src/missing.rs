@@ -152,7 +152,7 @@ pub const SOURCE_PLACEHOLDER: &str = "<ODIS project or VCDS installation>";
 /// afterwards is `vagcan setup --help`'s.
 pub const HELP: [&str; 2] = [
 	"run `vagcan setup <ODIS project or VCDS installation>` (offline)",
-	"with no path, `vagcan setup` asks which and can fetch VCDS; see `vagcan setup --help`",
+	"with no path, `vagcan setup` asks which and can fetch ODIS or VCDS; see `vagcan setup --help`",
 ];
 
 /// The impl exists so the type reaches an `anyhow::Error` intact; see the type docs.
@@ -285,7 +285,7 @@ mod tests {
 			)
 		);
 		assert!(m.contains("vagcan setup <ODIS project or VCDS installation>"), "{m}");
-		assert!(m.contains("can fetch VCDS"), "no VCDS install is a case, not an oversight:\n{m}");
+		assert!(m.contains("can fetch ODIS or VCDS"), "no install is a case, not an oversight:\n{m}");
 		// The one thing it must never do is send a reader down the other path.
 		assert!(!m.contains("calibrate"), "a label shortage is not fixed by driving:\n{m}");
 	}
@@ -422,7 +422,7 @@ mod tests {
 		let odis = first.find("ODIS project").expect(&first);
 		let vcds = first.find("VCDS installation").expect(&first);
 		assert!(odis < vcds, "ODIS comes first:\n{first}");
-		assert!(first.contains("can fetch VCDS"), "{first}");
+		assert!(first.contains("can fetch ODIS or VCDS"), "{first}");
 		// What to type, not how the tool works: one line per action.
 		assert_eq!(first.lines().count(), HELP.len(), "{first}");
 		// Never the other shortage's fix. That is the mistake this module exists

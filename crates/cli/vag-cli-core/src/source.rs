@@ -389,7 +389,10 @@ pub fn run_of_here(source: Source) -> Option<Run> {
 pub fn check() -> Result<()> {
 	match crate::project::stores() {
 		Ok(stores) => run_source(&stores).map(|_| ()),
-		Err(e) if crate::report::find::<crate::missing::NoLabelData>(&e).is_some() => Ok(()),
+		Err(e) if crate::report::find::<crate::missing::NoLabelData>(&e).is_some() => match asked()? {
+			Some(asked) if asked.source == Source::Odis => decide(Some(asked), &[]).map(|_| ()),
+			_ => Ok(()),
+		},
 		Err(e) => Err(e),
 	}
 }

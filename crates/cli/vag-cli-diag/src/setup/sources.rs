@@ -113,22 +113,61 @@ fn is_vcds_store(store: &Project) -> bool {
 	store.id == crate::project::VCDS_STORE
 }
 
-/// A source's id as the listing shows it and `--drop` takes it: its store's letter, then
-/// the cache's own number — `v1`, `p2`.
-fn shown_id(store: &Project, source: &vag_data_db::Source) -> String {
-	format!("{}{}", if is_vcds_store(store) { 'v' } else { 'p' }, source.id)
+/// A source's id as the listing shows it and `--drop` takes it: `v<n>` for the VCDS store,
+/// `p<n>` when a single ODIS project is set up, and `<PROJECT>:<n>` when several ODIS projects
+/// exist so every row in `vagcan setup --list` has a distinct selector.
+fn shown_id(store: &Project, source: &vag_data_db::Source, qualify_project: bool) -> String {
+	if is_vcds_store(store) {
+		format!("v{}", source.id)
+	} else if qualify_project {
+		format!("{}:{}", store.id, source.id)
+	} else {
+		format!("p{}", source.id)
+	}
 }
 
 /// `vagcan setup --drop <SOURCE>`: remove one source and every row it wrote, after asking
 /// on a terminal; `yes` skips the question.
 pub fn drop_source(selector: &str, yes: bool) -> Result<()> {
 	let vcds = crate::project::vcds()?;
-	// A project named that is not there, or several and none chosen: said as text, for it
-	// must not reach `rescue`, whose answer to "nothing set up" is a download.
-	let project = crate::project::selected().map_err(|e| anyhow::anyhow!("{e:#}"))?;
-	let store = which_store(selector, &vcds, project.as_ref())?;
+	let all_projects = crate::project::list()?;
+	// A project named that is not there, or several and none chosen: only an error when
+	// the selector itself does not already name a specific project or the VCDS store.
+	let (store, inner_selector) = resolve_drop_target(selector, &vcds, &all_projects)?;
 	let mut io = crate::ui::Console::new(format!("vagcan setup --drop {selector} --yes"));
-	drop_with(&mut io, &store, selector, yes, crate::ui::can_ask())
+	let removed_project = drop_with(&mut io, &store, &inner_selector, yes, crate::ui::can_ask())?;
+	if removed_project && crate::config::project(&crate::config::load()).as_deref() == Some(store.id.as_str()) {
+		let _ = crate::config::clear_project();
+	}
+	Ok(())
+}
+
+/// Resolve `--drop <selector>` to `(store, selector_within_store)`.
+///
+/// Accepts `vcds`, `v<n>`, `odis`, `p<n>`, bare `<n>`, `<PROJECT>` (case-insensitive project id
+/// from `setup --list`), and `<PROJECT>:<n>` / `<PROJECT>:p<n>`.
+fn resolve_drop_target(selector: &str, vcds: &Project, all_projects: &[String]) -> Result<(Project, String)> {
+	let trimmed = selector.trim();
+	// `<PROJECT>:<id>` or `<PROJECT>:p<id>` selects a source in a specific project directly.
+	if let Some((proj, rest)) = trimmed.split_once(':') {
+		if let Some(found) = all_projects.iter().find(|id| id.eq_ignore_ascii_case(proj.trim())) {
+			let dir = crate::datadir::projects_dir()?.join(found);
+			return Ok((Project { id: found.clone(), dir }, rest.trim().to_string()));
+		}
+	}
+	// A project name on its own (e.g. `SK38X`) drops its ODIS source directly.
+	if let Some(found) = all_projects.iter().find(|id| id.eq_ignore_ascii_case(trimmed)) {
+		let dir = crate::datadir::projects_dir()?.join(found);
+		return Ok((Project { id: found.clone(), dir }, vag_data_db::ODIS.to_string()));
+	}
+	let wanted = trimmed.to_ascii_lowercase();
+	// `vcds` / `v<n>` never depends on which ODIS project is selected.
+	if wanted == vag_data_db::VCDS || wanted.strip_prefix('v').is_some_and(is_number) {
+		return Ok((vcds.clone(), trimmed.to_string()));
+	}
+	let project = crate::project::selected().map_err(|e| anyhow::anyhow!("{e:#}"))?;
+	let store = which_store(trimmed, vcds, project.as_ref())?;
+	Ok((store, trimmed.to_string()))
 }
 
 /// The store `selector` is about: the VCDS store for `vcds` or `v<n>`, the project for
@@ -163,7 +202,8 @@ fn is_number(text: &str) -> bool {
 
 /// The rule behind [`drop_source`], on one store, with the asking and the terminal
 /// passed in. What it says is a heading, then indented lines, as `git` reports.
-fn drop_with(io: &mut impl Asker, project: &Project, selector: &str, yes: bool, can_ask: bool) -> Result<()> {
+/// Returns `true` when an emptied ODIS project directory was removed.
+fn drop_with(io: &mut impl Asker, project: &Project, selector: &str, yes: bool, can_ask: bool) -> Result<bool> {
 	let sources = crate::project::sources(project)?;
 	if sources.is_empty() {
 		let read_one = match is_vcds_store(project) {
@@ -176,7 +216,7 @@ fn drop_with(io: &mut impl Asker, project: &Project, selector: &str, yes: bool, 
 	let cache = project.cache();
 	let (rows, _) = vag_data_db::source_rows(&cache).map_err(|e| anyhow::anyhow!("{e}"))?;
 	let held = rows.get(&source.id).copied().unwrap_or_default();
-	let id = shown_id(project, source);
+	let id = shown_id(project, source, false);
 	io.say(&format!(
 		"Drop source {id} ({}) {}",
 		source.kind,
@@ -190,15 +230,21 @@ fn drop_with(io: &mut impl Asker, project: &Project, selector: &str, yes: bool, 
 		let typed = io.line("Drop it? [y/N]", "")?;
 		if !matches!(typed.trim().to_ascii_lowercase().as_str(), "y" | "yes") {
 			vag_cli_core::say!("nothing dropped");
-			return Ok(());
+			return Ok(false);
 		}
 	}
 	let gone = vag_data_db::drop_source(&cache, source.id).map_err(|e| anyhow::anyhow!("dropping source {id} from {}: {e}", cache.display()))?;
+	// Reclaim deleted pages right away; best-effort so a busy file never rolls back the drop.
+	let _ = vag_data_db::vacuum(&cache);
 	io.say(&format!("  removed {}", counts(&gone)))?;
-	for line in leftovers(project, &source.kind)? {
+	for line in leftovers(project, &source.kind, source.path())? {
 		io.say(&line)?;
 	}
-	Ok(())
+	let removed_project = !is_vcds_store(project) && remove_empty_project(project);
+	if removed_project {
+		io.say(&format!("  removed empty project {}", project.id))?;
+	}
+	Ok(removed_project)
 }
 
 /// The one source `selector` names in this store: an id as `--list` shows it, the cache's
@@ -207,7 +253,7 @@ fn select<'a>(store: &Project, sources: &'a [vag_data_db::Source], selector: &st
 	let wanted = selector.trim().to_ascii_lowercase();
 	let number = wanted.trim_start_matches(['v', 'p']);
 	if is_number(number) {
-		return match sources.iter().find(|s| shown_id(store, s) == wanted || s.id.to_string() == wanted) {
+		return match sources.iter().find(|s| shown_id(store, s, false) == wanted || s.id.to_string() == wanted) {
 			Some(source) => Ok(source),
 			None => Err(anyhow!("no source {} on this machine", selector.trim()).help(GIVE_A_SOURCE)),
 		};
@@ -223,19 +269,27 @@ fn select<'a>(store: &Project, sources: &'a [vag_data_db::Source], selector: &st
 		[] => Err(anyhow!("no {wanted} source on this machine").help(GIVE_A_SOURCE)),
 		_ => Err(anyhow!("{} {wanted} sources", of_kind.len()).help(format!(
 			"give one of {}",
-			of_kind.iter().map(|s| format!("`{}`", shown_id(store, s))).collect::<Vec<_>>().join(", ")
+			of_kind
+				.iter()
+				.map(|s| format!("`{}`", shown_id(store, s, false)))
+				.collect::<Vec<_>>()
+				.join(", ")
 		))),
 	}
 }
 
 /// Whether a source can be read from: not a relative path an older vagcan left, and its
-/// folder (or ODIS `.zip` archive) still on this machine.
+/// folder (or ODIS `.zip` archive) still on this machine — or a hosted ODIS archive that
+/// `setup --download` cleaned up after indexing into `cache.sqlite`.
 fn usable(source: &vag_data_db::Source) -> bool {
 	if source.is_stale() {
 		return false;
 	}
 	let at = Path::new(&source.dir);
-	at.is_dir() || (source.kind == vag_data_db::ODIS && vag_data_labels::odis::is_archive(at))
+	if at.is_dir() || (source.kind == vag_data_db::ODIS && vag_data_labels::odis::is_archive(at)) {
+		return true;
+	}
+	source.kind == vag_data_db::ODIS && super::vendor::is_downloaded_odis_path(at)
 }
 
 /// `parsed_at` to the minute: `2026-10-20 07:26Z`.
@@ -284,6 +338,7 @@ fn render(listed: &[Listed]) -> (String, Vec<(String, Option<String>)>) {
 		.right(6)
 		// The path last and never cut: a cut path is no path.
 		.no_cut();
+	let qualify_project = listed.iter().filter(|l| !is_vcds_store(&l.store)).count() > 1;
 	let mut details = Vec::new();
 	for l in listed {
 		for source in &l.sources {
@@ -295,7 +350,7 @@ fn render(listed: &[Listed]) -> (String, Vec<(String, Option<String>)>) {
 					vag_cli_core::marks::FAIL
 				})
 				.to_string(),
-				shown_id(&l.store, source),
+				shown_id(&l.store, source, qualify_project),
 				source.kind.clone(),
 				(if is_vcds_store(&l.store) { "-" } else { l.store.id.as_str() }).to_string(),
 				source.language.clone().unwrap_or_else(|| "-".into()),
@@ -365,7 +420,7 @@ fn notes(store: &Project, sources: &[vag_data_db::Source], unowned: &vag_data_db
 		out.push(format!("note: {} has no sources\n{read_one}", name(store)));
 	}
 	for source in sources.iter().filter(|s| s.is_stale()) {
-		let id = shown_id(store, source);
+		let id = shown_id(store, source, false);
 		out.push(format!(
 			"warning: source {id} is a relative path an older vagcan recorded; nothing resolves it\n\
 			 help: run `vagcan setup --drop {id}`"
@@ -401,8 +456,9 @@ fn counts(held: &vag_data_db::Rows) -> String {
 
 /// The store's files that described the dropped kind, once no source of it is left:
 /// removed where nothing else could use them, kept and named where the next `setup` of
-/// that kind reuses them — as lines under the drop's heading.
-fn leftovers(project: &Project, kind: &str) -> Result<Vec<String>> {
+/// that kind reuses them — as lines under the drop's heading. Also removes any managed
+/// download under `~/.vagcan/vendor/` owned by the dropped source (never touching user paths).
+fn leftovers(project: &Project, kind: &str, dropped_path: &str) -> Result<Vec<String>> {
 	// A stale row left beside it is no source of the kind: the files go as if it were not.
 	if crate::project::has_source(project, kind)? {
 		return Ok(Vec::new());
@@ -420,6 +476,9 @@ fn leftovers(project: &Project, kind: &str) -> Result<Vec<String>> {
 		std::fs::remove_file(file).map_err(|e| anyhow::anyhow!("removing {}: {e}", file.display()))?;
 		removed.push(file_name(file));
 	}
+	if let Some(label) = super::vendor::remove_downloaded(kind, Path::new(dropped_path)) {
+		removed.push(label);
+	}
 	let kept: Vec<String> = keep.iter().filter(|f| f.is_file()).map(file_name).collect();
 	let mut out = Vec::new();
 	if !removed.is_empty() {
@@ -430,6 +489,27 @@ fn leftovers(project: &Project, kind: &str) -> Result<Vec<String>> {
 		out.push(format!("    (the next {} setup reuses them)", kind.to_ascii_uppercase()));
 	}
 	Ok(out)
+}
+
+/// Remove an ODIS project directory once its last source has been dropped, provided it holds
+/// no proven `measurements/` files and no unknown user files.
+fn remove_empty_project(project: &Project) -> bool {
+	if !crate::project::sources(project).is_ok_and(|rows| rows.is_empty()) {
+		return false;
+	}
+	let known = |name: &str| name == "cache.sqlite" || name.starts_with("cache.sqlite-") || name == "names-odis.json" || name == "measurements";
+	let Ok(entries) = std::fs::read_dir(&project.dir) else {
+		return false;
+	};
+	let entries: Vec<_> = entries.flatten().collect();
+	if !entries.iter().all(|e| known(&e.file_name().to_string_lossy())) {
+		return false;
+	}
+	let measurements = project.measurements_dir();
+	if measurements.is_dir() && std::fs::read_dir(&measurements).is_ok_and(|mut d| d.next().is_some()) {
+		return false;
+	}
+	std::fs::remove_dir_all(&project.dir).is_ok()
 }
 #[cfg(test)]
 mod tests {
@@ -784,5 +864,68 @@ mod tests {
 		drop_with(&mut Scripted::new(vec![]), &store, "odis", true, false).unwrap();
 		assert!(!crate::project::has_source(&project, vag_data_db::ODIS).unwrap());
 		assert!(vcds.cache().is_file());
+	}
+
+	#[test]
+	fn dropping_last_odis_source_removes_empty_project_but_preserves_measurements() {
+		let here = tempfile::tempdir().unwrap();
+		// Without measurements: the emptied project directory goes away completely.
+		let empty_proj = Project {
+			id: "SK38X".into(),
+			dir: here.path().join("SK38X"),
+		};
+		std::fs::create_dir_all(&empty_proj.dir).unwrap();
+		let fault = vag_data_labels::odis::Fault {
+			dop: "DTCDOP_VAGUDS".into(),
+			code: 297,
+			display_code: Some("P012900".into()),
+			text: Some("Fehler".into()),
+			text_id: None,
+			short_name: None,
+			level: 2,
+			temporary: false,
+		};
+		vag_data_db::put_all_faults(&empty_proj.cache(), "/x/SK38X", [("EV_Brake", &[fault.clone()][..])]).unwrap();
+		let removed = drop_with(&mut Scripted::new(vec![]), &empty_proj, "odis", true, false).unwrap();
+		assert!(removed, "empty project should be removed");
+		assert!(!empty_proj.dir.exists(), "empty project directory stayed behind");
+
+		// With proven measurements: the directory stays so nothing proven on a car is lost.
+		let proven_proj = Project {
+			id: "VW38X".into(),
+			dir: here.path().join("VW38X"),
+		};
+		std::fs::create_dir_all(proven_proj.measurements_dir()).unwrap();
+		std::fs::write(proven_proj.measurements_dir().join("06K907425B.json"), b"{}").unwrap();
+		vag_data_db::put_all_faults(&proven_proj.cache(), "/x/VW38X", [("EV_Brake", &[fault][..])]).unwrap();
+		let removed = drop_with(&mut Scripted::new(vec![]), &proven_proj, "odis", true, false).unwrap();
+		assert!(!removed, "project with measurements must stay");
+		assert!(proven_proj.measurements_dir().join("06K907425B.json").is_file());
+	}
+
+	#[test]
+	fn listing_multiple_odis_projects_qualifies_each_id_with_its_project() {
+		let here = tempfile::tempdir().unwrap();
+		let listed = [
+			Listed {
+				store: Project {
+					id: "SK38X".into(),
+					dir: here.path().join("SK38X"),
+				},
+				sources: vec![source(1, "odis", "/x/SK38X.zip")],
+				rows: Default::default(),
+			},
+			Listed {
+				store: Project {
+					id: "VW38X".into(),
+					dir: here.path().join("VW38X"),
+				},
+				sources: vec![source(1, "odis", "/x/VW38X.zip")],
+				rows: Default::default(),
+			},
+		];
+		let (_, rows) = render(&listed);
+		assert!(rows[0].0.contains("SK38X:1"), "{:?}", rows[0].0);
+		assert!(rows[1].0.contains("VW38X:1"), "{:?}", rows[1].0);
 	}
 }

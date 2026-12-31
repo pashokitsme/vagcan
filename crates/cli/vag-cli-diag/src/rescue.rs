@@ -65,11 +65,17 @@ const QUESTION: &str = "Fetch a VCDS installation (about 90 MB, a few minutes; t
 /// Both halves, because either one alone is the wrong answer: an offer made to
 /// a pipe is a hang, and an offer made about a serial-port error is nonsense.
 pub fn worth_offering(err: &anyhow::Error) -> bool {
+	// Never offer to download VCDS when the caller explicitly requested ODIS:
+	// fetching VCDS cannot satisfy `--source odis` / `VAGCAN_SOURCE=odis`.
+	let odis_only = matches!(
+		vag_cli_core::source::asked(),
+		Ok(Some(asked)) if asked.source == vag_cli_core::source::Source::Odis
+	);
 	// [`crate::ui::can_ask`] is the one predicate for "may this process block
 	// on a person", and it is read here rather than spelled out. It is passed
 	// down so both branches stay testable: a test's own stdin is whatever
 	// `cargo test` was run from, which is a terminal as often as not.
-	offerable(err, crate::ui::can_ask())
+	!odis_only && offerable(err, crate::ui::can_ask())
 }
 
 /// The rule behind [`worth_offering`], with the terminal passed in.

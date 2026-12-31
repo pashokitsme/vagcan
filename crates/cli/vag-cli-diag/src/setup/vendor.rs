@@ -112,9 +112,8 @@ pub fn archive_base() -> String {
 /// `~/.vagcan/vendor/odis/<ID>.zip`.
 ///
 /// Reuses an archive already present and valid on disk without re-downloading.
-/// The returned `.zip` is opened directly by `vag_data_labels::odis::Project::open`
-/// (which unpacks to a temporary directory and cleans up on drop), so no second
-/// unpacked copy is kept on disk.
+/// `setup` removes the downloaded `.zip` once it has been indexed into
+/// `cache.sqlite` so the archive does not sit alongside the SQLite cache.
 pub fn fetch_odis(base: &str, project_id: &str) -> Result<PathBuf> {
 	let id = hosted_odis(base, project_id)?;
 	let dir = vendor_dir()?.join("odis");
@@ -127,6 +126,86 @@ pub fn fetch_odis(base: &str, project_id: &str) -> Result<PathBuf> {
 	let url = format!("{base}/odis/{id}.zip");
 	download_odis(&url, &archive, &id)?;
 	Ok(archive)
+}
+
+/// Remove a downloaded ODIS archive once `setup` has indexed it, and prune empty
+/// `vendor/odis` and `vendor` directories. Never touches paths outside `vendor/odis/`.
+pub fn cleanup_downloaded_odis(archive: &Path) {
+	if !is_downloaded_odis_path(archive) {
+		return;
+	}
+	let _ = std::fs::remove_file(archive);
+	prune_empty_vendor_dirs();
+}
+
+/// `~/.vagcan/vendor`, with the existing `~/.vagcan` root canonicalized so paths
+/// recorded before `vendor/` was pruned still match when `HOME` traverses a symlink.
+fn canonical_vendor_dir() -> Option<PathBuf> {
+	let root = crate::datadir::vagcan_dir().ok()?;
+	let base = std::fs::canonicalize(&root).unwrap_or(root);
+	Some(base.join("vendor"))
+}
+
+/// Whether `path` points to a hosted ODIS archive path managed under `~/.vagcan/vendor/odis/`.
+pub fn is_downloaded_odis_path(path: &Path) -> bool {
+	let Ok(vendor) = vendor_dir() else {
+		return false;
+	};
+	let raw_odis = vendor.join("odis");
+	if path.starts_with(&raw_odis) {
+		return true;
+	}
+	let Some(canon_odis) = canonical_vendor_dir().map(|v| v.join("odis")) else {
+		return false;
+	};
+	let norm_path = PathBuf::from(vag_data_db::normalise_dir(&path.display().to_string()));
+	path.starts_with(&canon_odis) || norm_path.starts_with(&canon_odis)
+}
+
+/// Remove managed vendor files belonging to a dropped source (downloaded VCDS unpacked tree
+/// or leftover downloaded ODIS `.zip`). Never touches user-supplied paths outside `~/.vagcan/vendor/`.
+pub fn remove_downloaded(kind: &str, source_path: &Path) -> Option<String> {
+	let vendor = vendor_dir().ok()?;
+	let canon_vendor = canonical_vendor_dir().unwrap_or_else(|| vendor.clone());
+	let norm_source = PathBuf::from(vag_data_db::normalise_dir(&source_path.display().to_string()));
+	if !source_path.starts_with(&vendor) && !source_path.starts_with(&canon_vendor) && !norm_source.starts_with(&canon_vendor) {
+		return None;
+	}
+	match kind {
+		vag_data_db::ODIS => {
+			if source_path.is_file() && std::fs::remove_file(source_path).is_ok() {
+				prune_empty_vendor_dirs();
+				return source_path.file_name().map(|n| n.to_string_lossy().into_owned());
+			}
+			None
+		}
+		vag_data_db::VCDS => {
+			let unpacked = vendor.join(format!("vcds-{BUILD}"));
+			let archive = vendor.join(format!("vcds-{BUILD}.zip"));
+			let mut removed = false;
+			if unpacked.is_dir() && std::fs::remove_dir_all(&unpacked).is_ok() {
+				removed = true;
+			}
+			if archive.is_file() && std::fs::remove_file(&archive).is_ok() {
+				removed = true;
+			}
+			if removed {
+				prune_empty_vendor_dirs();
+				return Some(format!("vendor/vcds-{BUILD}"));
+			}
+			None
+		}
+		_ => None,
+	}
+}
+
+/// Remove `~/.vagcan/vendor/odis` and `~/.vagcan/vendor` when empty.
+fn prune_empty_vendor_dirs() {
+	let Ok(vendor) = vendor_dir() else {
+		return;
+	};
+	let _ = std::fs::remove_dir(vendor.join("odis"));
+	let _ = std::fs::remove_dir(vendor);
 }
 
 /// Download one ODIS `.zip` archive to `into`, checking its length, signature,
@@ -183,6 +262,8 @@ pub fn fetch(base: &str) -> Result<PathBuf> {
 	let archive = dir.join(format!("vcds-{BUILD}.zip"));
 	download(&url, &archive)?;
 	unpack(&archive, &unpacked)?;
+	// Once unpacked, the ~86 MB archive is redundant; future runs reuse `unpacked`.
+	let _ = std::fs::remove_file(&archive);
 	Ok(install_root(&unpacked))
 }
 

@@ -208,8 +208,32 @@ pub fn project(document: &Document) -> Option<String> {
 /// Write down which project a bare command means from now on.
 pub fn set_project(id: &str) -> Result<()> {
 	let mut document = load();
-	document["project"] = toml_edit::value(id);
+	set_project_in(&mut document, id);
 	save(&document)
+}
+
+/// Set `project = "<id>"` in `document`, preserving comments and replacing the
+/// template placeholder `# project = "SK37X"` in place on a fresh config so the
+/// header comment stays at the top of the file.
+fn set_project_in(document: &mut Document, id: &str) {
+	if document.contains_key("project") {
+		document["project"] = toml_edit::value(id);
+		return;
+	}
+	let raw = document.to_string();
+	const PLACEHOLDER: &str = "# project = \"SK37X\"";
+	if let Some(pos) = raw.find(PLACEHOLDER) {
+		let line = format!("project = {}", toml_edit::Value::from(id));
+		let mut replaced = String::with_capacity(raw.len() + line.len());
+		replaced.push_str(&raw[..pos]);
+		replaced.push_str(&line);
+		replaced.push_str(&raw[pos + PLACEHOLDER.len()..]);
+		if let Ok(parsed) = replaced.parse::<Document>() {
+			*document = parsed;
+			return;
+		}
+	}
+	document["project"] = toml_edit::value(id);
 }
 
 /// Forget which project a bare command means: the one named is gone.
@@ -439,10 +463,11 @@ mod tests {
 		let mut document = load_at(&path);
 		assert!(!path.exists(), "a read wrote the file");
 		assert_eq!(project(&document), None, "the template sets nothing");
-		document["project"] = toml_edit::value("SK37X");
+		set_project_in(&mut document, "SK37X");
 		write_at(&path, &document).unwrap();
 		let text = std::fs::read_to_string(&path).unwrap();
-		assert!(text.contains("# vagcan settings."), "the template's comments are kept: {text}");
+		assert!(text.starts_with("# vagcan settings."), "the header stays at the top: {text}");
+		assert!(!text.contains("# project = \"SK37X\""), "the placeholder was replaced in place: {text}");
 		assert_eq!(project(&load_at(&path)).as_deref(), Some("SK37X"));
 		let _ = std::fs::remove_dir_all(&dir);
 	}

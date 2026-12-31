@@ -508,7 +508,11 @@ fn sources(car: &CarData) -> String {
 /// commands are only offered where there is something to run them against.
 fn next(facts: &Facts) -> String {
 	let mut out = String::from("Next:\n");
-	if !matches!(facts.cars, Cars::One(_)) {
+	let has_usable_data = match &facts.cars {
+		Cars::One(car) => !matches!(car.reads, Ok(None)),
+		_ => false,
+	};
+	if !has_usable_data {
 		out.push_str(&setup_advice(&facts.cars));
 		return out;
 	}
@@ -556,10 +560,10 @@ fn setup_advice(cars: &Cars) -> String {
 		_ => "  vagcan setup     read a car model's data, offline. Without it a reading is a bare\n                   \
               identifier and a number: names and scalings are read from your local\n                   \
               ODIS project or VCDS installation into ~/.vagcan/.\n\n  \
-              Point it at an extracted ODIS-Service project (names and scalings) or a\n  \
+              Point it at an ODIS-Service project (folder or .zip — names and scalings) or a\n  \
               VCDS installation (names; the channels of the units `watch`, `measure` or\n  \
               `units --identify` records). With no path it asks which, and offers to\n  \
-              download a VCDS installation for you.\n"
+              download a hosted ODIS project (`--download <PROJECT>`) or VCDS installation.\n"
 			.to_string(),
 	}
 }

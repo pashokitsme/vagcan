@@ -216,7 +216,7 @@ enum Pick {
 /// unit cannot be opened at all — so its line says what it is *for*, which is
 /// a car no ODIS project covers, and the pair's line says which one leads.
 const MENU: [(&str, &str, Pick); 5] = [
-	("ODIS + VCDS", "ODIS first, VCDS for what ODIS lacks", Pick::OdisAndNames),
+	("ODIS + VCDS", "index both (independent; ODIS default, --source vcds)", Pick::OdisAndNames),
 	(
 		"ODIS project",
 		"folder or .zip (SK37X) — what to read, how to scale it",
@@ -228,7 +228,7 @@ const MENU: [(&str, &str, Pick); 5] = [
 		"Labels/ and UDS_EV/ — when no ODIS project covers the car",
 		Pick::Dir(Look::Vcds),
 	),
-	("Download VCDS", "fetch Ross-Tech's installer, about 90 MB, and read that", Pick::Download),
+	("Download VCDS", "fetch English VCDS files, about 85 MB, and read them", Pick::Download),
 ];
 
 /// What the ODIS download menu asks.
@@ -265,8 +265,8 @@ enum Wording {
 /// for it, is the same argument: they have already answered the expensive
 /// question.
 const NAMES_MENU: [(&str, &str, Wording); 3] = [
-	("VCDS installation", "point at one — fault text, and channels ODIS lacks", Wording::Point),
-	("Download VCDS", "fetch Ross-Tech's installer, about 90 MB", Wording::Download),
+	("VCDS installation", "point at one — independent source (--source vcds)", Wording::Point),
+	("Download VCDS", "fetch English VCDS files, about 85 MB", Wording::Download),
 	("Skip VCDS", "the ODIS project alone", Wording::Skip),
 ];
 
@@ -275,83 +275,98 @@ fn names_options<'a>() -> [Item<'a>; 3] {
 	NAMES_MENU.map(|(label, detail, _)| Item { label, detail })
 }
 
-/// The two ways to answer a folder question.
+/// The ways to answer a path question.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum How {
 	/// The operating system's own folder chooser.
 	Dialog,
-	/// A line of text: typed, pasted, or a folder dropped on the terminal.
+	/// The operating system's own file chooser (for ODIS `.zip` archives).
+	ZipDialog,
+	/// A line of text: typed, pasted, or a folder/archive dropped on the terminal.
 	Type,
+	/// Fetch a hosted ODIS project (offered inside `ODIS + VCDS`).
+	DownloadOdis,
 }
 
-/// How to answer, as a menu — the third of the three in this command and built
-/// out of the same table-plus-[`Item`] pair as the other two.
-///
-/// **The dialog leads.** The typed path is the older way and still the one that
-/// works on every machine, but it asks somebody to produce a string, and the
-/// two misses this module spends most of its refusal copy on (`Labels/` inside
-/// an installation, `~/Downloads` above a project) are both people who can see
-/// the folder and cannot name it. A chooser starts them in a file manager,
-/// where the folder is the thing they click. The row below is one keystroke
-/// away and loses nothing.
-///
-/// Neither line promises a window will actually open: on a machine with no
-/// display the panel simply hands nothing back, and [`ask_for`] lands on the
-/// prompt with a line saying so.
+/// How to answer for a VCDS installation folder.
 const HOW_MENU: [(&str, &str, How); 2] = [
 	("Choose the folder in a dialog", "opens your system's folder chooser", How::Dialog),
 	("Type the path", "drag it into this window, or paste it", How::Type),
 ];
 
-/// The two ways to answer, as the menu draws them.
-fn how_options<'a>() -> [Item<'a>; 2] {
-	HOW_MENU.map(|(label, detail, _)| Item { label, detail })
+/// How to answer for an ODIS project (folder or `.zip` archive).
+const ODIS_HOW_MENU: [(&str, &str, How); 3] = [
+	("Choose the folder in a dialog", "opens your system's folder chooser", How::Dialog),
+	("Choose a .zip in a dialog", "opens your system's .zip file chooser", How::ZipDialog),
+	("Type the path", "drag a folder or .zip here, or paste it", How::Type),
+];
+
+/// How to answer for an ODIS project inside `ODIS + VCDS` (adds hosted download).
+const ODIS_PAIR_HOW_MENU: [(&str, &str, How); 4] = [
+	("Choose the folder in a dialog", "opens your system's folder chooser", How::Dialog),
+	("Choose a .zip in a dialog", "opens your system's .zip file chooser", How::ZipDialog),
+	("Type the path", "drag a folder or .zip here, or paste it", How::Type),
+	("Download an ODIS project", "fetch a hosted SK/VW/AU 37X/38X archive", How::DownloadOdis),
+];
+
+/// The choices for `want`, as the menu draws them.
+fn how_entries(want: Look, allow_download: bool) -> &'static [(&'static str, &'static str, How)] {
+	match (want, allow_download) {
+		(Look::Odis, true) => &ODIS_PAIR_HOW_MENU,
+		(Look::Odis, false) => &ODIS_HOW_MENU,
+		(Look::Vcds, _) => &HOW_MENU,
+	}
 }
 
-/// The system folder chooser, behind a seam.
+fn how_options(want: Look, allow_download: bool) -> Vec<Item<'static>> {
+	how_entries(want, allow_download)
+		.iter()
+		.map(|&(label, detail, _)| Item { label, detail })
+		.collect()
+}
+
+/// The system folder/file chooser, behind a seam.
 ///
-/// One method, because there is one question to ask a window: given a title,
-/// which folder — or `None`, which is a cancel and a machine with no display
-/// alike, since neither produced a folder and neither is an error.
+/// Given a title, returns the picked folder (or `.zip` file for ODIS) — or `None`,
+/// which is a cancel and a machine with no display alike, since neither produced a
+/// path and neither is an error.
 ///
 /// It is a trait for the reason [`Asker`] is one: a test that opened a real
 /// panel would wait forever on a machine nobody is sitting at, and CI is
 /// exactly that machine. The tests pass a closure; [`super::run`] passes
-/// [`native_folder`].
+/// [`NativeDialog`].
 pub trait Dialog {
 	fn folder(&mut self, title: &str) -> Option<PathBuf>;
+	fn file(&mut self, _title: &str) -> Option<PathBuf> {
+		None
+	}
 }
 
-/// Any closure of the right shape is a dialog.
-///
-/// No concrete implementor is written anywhere — the real one is
-/// [`native_folder`], a plain `fn` — so this blanket impl is the only one and
-/// cannot overlap with another.
+/// Any closure of the right shape is a folder dialog.
 impl<F: FnMut(&str) -> Option<PathBuf>> Dialog for F {
 	fn folder(&mut self, title: &str) -> Option<PathBuf> {
 		self(title)
 	}
 }
 
-/// The operating system's own folder chooser: `NSOpenPanel` on macOS, the XDG
-/// portal on Linux, `IFileDialog` on Windows.
+/// The operating system's own folder and file chooser: `NSOpenPanel` on macOS,
+/// the XDG portal on Linux, `IFileDialog` on Windows.
 ///
-/// **This must be called on the main thread, and the call chain that reaches it
-/// is what guarantees that.** AppKit refuses to run a modal panel anywhere else
-/// — `rfd` says so, and a panel opened off the main thread is a hang or a
-/// crash, not a wrong answer. `main` is `#[tokio::main]`, which is
-/// `Runtime::block_on` around the whole of `main`'s future, and `block_on` runs
-/// that future *on the calling thread*: `vagcan setup` dispatches straight into
-/// [`super::run`], which is synchronous and never awaits, so every frame from
-/// `main` down to here is on the main thread. Do not put this behind
-/// `spawn_blocking` or a `std::thread`, and do not make anything on the path
-/// from `main` to [`super::run`] `.await` across it.
-///
-/// `None` is every way of not getting a folder: the person cancelled, or there
-/// is no display and nothing could be shown. [`ask_for`] treats the two the
-/// same because there is nothing useful to say that distinguishes them.
-pub fn native_folder(title: &str) -> Option<PathBuf> {
-	rfd::FileDialog::new().set_title(title).pick_folder()
+/// **Must be called on the main thread** (see [`super::run`]): AppKit refuses to
+/// run a modal panel anywhere else.
+pub struct NativeDialog;
+
+impl Dialog for NativeDialog {
+	fn folder(&mut self, title: &str) -> Option<PathBuf> {
+		rfd::FileDialog::new().set_title(title).pick_folder()
+	}
+
+	fn file(&mut self, title: &str) -> Option<PathBuf> {
+		rfd::FileDialog::new()
+			.set_title(title)
+			.add_filter("ODIS project archive", &["zip"])
+			.pick_file()
+	}
 }
 
 /// A dialog that opens nothing and hands nothing back.
@@ -435,7 +450,7 @@ pub fn choose(io: &mut impl Asker, dialog: &mut impl Dialog, preselected: Option
 		};
 		let picked = match MENU.get(row).map(|(_, _, pick)| *pick) {
 			Some(Pick::OdisAndNames) => odis_and_names(io, dialog)?,
-			Some(Pick::Dir(look)) => ask_for(io, dialog, look, BACK)?.map(Choice::only),
+			Some(Pick::Dir(look)) => ask_for(io, dialog, look, BACK, false)?.map(Choice::only),
 			Some(Pick::DownloadOdis) => ask_odis_download(io)?.map(Choice::only),
 			Some(Pick::Download) => Some(Choice::only(Source::DownloadVcds)),
 			// An asker that named a row outside the menu has named nothing.
@@ -468,7 +483,7 @@ const NO_VCDS: &str = "no VCDS installation: the project holds the ODIS project 
 /// project alone reads and scales everything it describes, so a half-finished
 /// pair is a smaller result, never a failed `setup`.
 fn odis_and_names(io: &mut impl Asker, dialog: &mut impl Dialog) -> Result<Option<Choice>> {
-	let Some(source) = ask_for(io, dialog, Look::Odis, BACK)? else {
+	let Some(source) = ask_for(io, dialog, Look::Odis, BACK, true)? else {
 		return Ok(None);
 	};
 	// Quitting the second menu is the same answer as skipping it, and lands in
@@ -477,7 +492,7 @@ fn odis_and_names(io: &mut impl Asker, dialog: &mut impl Dialog) -> Result<Optio
 	// somebody who changed their mind needs to read.
 	let names = match io.ask(NAMES_QUESTION, &names_options(), 0)? {
 		Some(row) => match NAMES_MENU.get(row).map(|(_, _, wording)| *wording) {
-			Some(Wording::Point) => ask_for(io, dialog, Look::Vcds, "skips this and keeps the ODIS project alone")?,
+			Some(Wording::Point) => ask_for(io, dialog, Look::Vcds, "skips this and keeps the ODIS project alone", false)?,
 			Some(Wording::Download) => Some(Source::DownloadVcds),
 			// A row outside the menu names nothing, which is no wording either.
 			Some(Wording::Skip) | None => None,
@@ -530,41 +545,51 @@ fn ask_odis_download(io: &mut impl Asker) -> Result<Option<Source>> {
 /// nor the depth of an installation is knowable (`/Applications/VCDS`,
 /// `~/Downloads/SK37X`, an external disk). The dialog has no such root: it is
 /// the one the operating system already opens on the folder they last used.
-fn ask_for(io: &mut impl Asker, dialog: &mut impl Dialog, want: Look, back: &str) -> Result<Option<Source>> {
+fn ask_for(io: &mut impl Asker, dialog: &mut impl Dialog, want: Look, back: &str, allow_download: bool) -> Result<Option<Source>> {
 	// Said before the menu because the menu's own legend can only offer `q`,
 	// and what `q` costs is the thing worth knowing before pressing it.
 	io.say(&format!("Leaving without a folder {back}."))?;
-	let Some(row) = io.ask(want.question(), &how_options(), 0)? else {
+	let entries = how_entries(want, allow_download);
+	let items = how_options(want, allow_download);
+	let Some(row) = io.ask(want.question(), &items, 0)? else {
 		return Ok(None);
 	};
-	if HOW_MENU.get(row).map(|(_, _, how)| *how) == Some(How::Dialog) {
-		if let Some(source) = from_dialog(io, dialog, want)? {
-			return Ok(Some(source));
+	match entries.get(row).map(|(_, _, how)| *how) {
+		Some(How::Dialog) => {
+			if let Some(source) = from_dialog(io, dialog, want, false)? {
+				return Ok(Some(source));
+			}
+			io.say("No folder came back from the dialog: type the path.")?;
 		}
-		// Cancelled, or there was no display to open a panel on — the two are
-		// one `None` and neither is a reason to end the question. Falling
-		// through to the prompt rather than back to the menu is what makes a
-		// machine with no window server usable at all: the row above is dead
-		// there, and silently landing on nothing would look like a hang.
-		io.say("No folder came back from the dialog: type the path.")?;
+		Some(How::ZipDialog) => {
+			if let Some(source) = from_dialog(io, dialog, want, true)? {
+				return Ok(Some(source));
+			}
+			io.say("No file came back from the dialog: type the path.")?;
+		}
+		Some(How::DownloadOdis) => return ask_odis_download(io),
+		Some(How::Type) | None => {}
 	}
 	// A row outside the menu names nothing, and typing is the way that works
 	// everywhere — so it is what a nonsense answer lands on.
 	typed_path(io, want, back)
 }
 
-/// The folder as the system's own chooser hands it over.
+/// The folder or archive as the system's own chooser hands it over.
 ///
-/// Loops for the same reason [`typed_path`] does: a folder that is not the kind
+/// Loops for the same reason [`typed_path`] does: a path that is not the kind
 /// being asked for is a thing to correct, and the correction is another go at
 /// the same panel. Cancelling is the way out, and it is not a refusal of the
 /// whole question — the caller offers the prompt afterwards.
-fn from_dialog(io: &mut impl Asker, dialog: &mut impl Dialog, want: Look) -> Result<Option<Source>> {
+fn from_dialog(io: &mut impl Asker, dialog: &mut impl Dialog, want: Look, pick_file: bool) -> Result<Option<Source>> {
 	loop {
 		// The panel is titled with the question it is answering, so a window
-		// that appears over the terminal still says which of the two folders it
-		// wants.
-		let Some(dir) = dialog.folder(want.question()) else {
+		// that appears over the terminal still says which source it wants.
+		let picked = match pick_file {
+			true => dialog.file(want.question()),
+			false => dialog.folder(want.question()),
+		};
+		let Some(dir) = picked else {
 			return Ok(None);
 		};
 		if identify(&dir) == Some(want) {
@@ -574,9 +599,13 @@ fn from_dialog(io: &mut impl Asker, dialog: &mut impl Dialog, want: Look) -> Res
 	}
 }
 
-/// The folder as a person types, pastes or drops it.
+/// The folder or archive as a person types, pastes or drops it.
 fn typed_path(io: &mut impl Asker, want: Look, back: &str) -> Result<Option<Source>> {
-	io.say(&format!("Drag the folder here or paste its path; an empty line {back}."))?;
+	let noun = match want {
+		Look::Odis => "folder or .zip",
+		Look::Vcds => "folder",
+	};
+	io.say(&format!("Drag the {noun} here or paste its path; an empty line {back}."))?;
 	loop {
 		let typed = io.line(want.question(), "")?;
 		if typed.trim().is_empty() {
@@ -732,7 +761,12 @@ fn hint(dir: &Path, want: Option<Look>) -> Vec<String> {
 		out.push(format!("help: did you mean `{}`?", meant.display()));
 	}
 	if dir.is_file() {
-		out.push("help: an archive is unpacked first: give the folder it unpacks to".to_string());
+		let note = match want {
+			Some(Look::Odis) => "help: pass an ODIS project `.zip` archive or an extracted ODIS project folder",
+			Some(Look::Vcds) => "help: a VCDS archive must be unpacked first: give the folder it unpacks to",
+			None => "help: ODIS `.zip` archives work directly; a VCDS archive must be unpacked first",
+		};
+		out.push(note.to_string());
 	}
 	match nearby(dir, want) {
 		Some(Near::Above(path, look)) if want.is_none_or(|w| w == look) => {
@@ -812,8 +846,8 @@ fn unrecognised(dir: &Path) -> anyhow::Error {
 		err = err.help(help.trim_start_matches("help: ").to_string());
 	}
 	err
-		.help("give a VCDS installation (holds `Labels/` and `UDS_EV/`) or an extracted ODIS project")
-		.help("run `vagcan setup` with no path to pick one or download VCDS")
+		.help("give a VCDS installation (holds `Labels/` and `UDS_EV/`) or an ODIS project (folder or `.zip`)")
+		.help("run `vagcan setup` with no path to pick one, or `vagcan setup --download <PROJECT>`")
 }
 
 /// A path as a person hands one over.
@@ -1097,9 +1131,17 @@ mod tests {
 		steps.into_iter().flatten().collect()
 	}
 
-	/// Answer a folder question by typing: the row that says so, then the path.
+	/// Answer a path question by typing: the row that says so, then the path.
 	fn typed(path: &Path) -> Vec<Answer> {
-		vec![how_row(How::Type), Answer::Type(path.display().to_string())]
+		typed_for(Look::Vcds, path)
+	}
+
+	fn typed_odis(path: &Path) -> Vec<Answer> {
+		typed_for(Look::Odis, path)
+	}
+
+	fn typed_for(want: Look, path: &Path) -> Vec<Answer> {
+		vec![how_row_for(want, How::Type), Answer::Type(path.display().to_string())]
 	}
 
 	/// Type a path at a question that is *already* asking for one — the second
@@ -1111,7 +1153,11 @@ mod tests {
 
 	/// Back out of a folder question by leaving its line empty.
 	fn empty() -> Vec<Answer> {
-		vec![how_row(How::Type), Answer::Type(String::new())]
+		vec![how_row_for(Look::Vcds, How::Type), Answer::Type(String::new())]
+	}
+
+	fn empty_odis() -> Vec<Answer> {
+		vec![how_row_for(Look::Odis, How::Type), Answer::Type(String::new())]
 	}
 
 	/// Leave without answering — `q` at whichever menu is on screen.
@@ -1121,10 +1167,14 @@ mod tests {
 
 	/// The row a way of answering is on, named rather than numbered.
 	fn how_row(how: How) -> Answer {
-		let at = HOW_MENU
+		how_row_for(Look::Vcds, how)
+	}
+
+	fn how_row_for(want: Look, how: How) -> Answer {
+		let at = how_entries(want, false)
 			.iter()
 			.position(|(_, _, offered)| *offered == how)
-			.expect("both ways of answering are on the menu");
+			.expect("the way of answering is on the menu");
 		Answer::Pick(at)
 	}
 
@@ -1185,7 +1235,7 @@ mod tests {
 		let install = vcds(here.path());
 		let mut io = Scripted::new(script([
 			vec![Answer::Pick(0)],
-			typed(&project),
+			typed_odis(&project),
 			wording_row(Wording::Point),
 			typed(&install),
 		]));
@@ -1227,7 +1277,7 @@ mod tests {
 		let here = tempfile::tempdir().unwrap();
 		let project = odis(here.path(), "SK37X");
 		let install = vcds(here.path());
-		let mut io = Scripted::new(script([pair_row(), typed(&project), wording_row(Wording::Point), typed(&install)]));
+		let mut io = Scripted::new(script([pair_row(), typed_odis(&project), wording_row(Wording::Point), typed(&install)]));
 		let chosen = choose(&mut io, &mut no_dialog(), None).unwrap().unwrap();
 		assert_eq!(chosen.source, Source::Odis { dir: project });
 		assert_eq!(chosen.names, Some(Source::Vcds { dir: install }));
@@ -1241,7 +1291,7 @@ mod tests {
 		// to the top to pick the download would throw that away.
 		let here = tempfile::tempdir().unwrap();
 		let project = odis(here.path(), "SK37X");
-		let mut io = Scripted::new(script([pair_row(), typed(&project), wording_row(Wording::Download)]));
+		let mut io = Scripted::new(script([pair_row(), typed_odis(&project), wording_row(Wording::Download)]));
 		let chosen = choose(&mut io, &mut no_dialog(), None).unwrap().unwrap();
 		assert_eq!(chosen.source, Source::Odis { dir: project });
 		assert_eq!(chosen.names, Some(Source::DownloadVcds));
@@ -1256,9 +1306,9 @@ mod tests {
 		let project = odis(here.path(), "SK37X");
 		let alone = Some(Choice::only(Source::Odis { dir: project.clone() }));
 		for answers in [
-			script([pair_row(), typed(&project), wording_row(Wording::Skip)]),
-			script([pair_row(), typed(&project), quit()]),
-			script([pair_row(), typed(&project), wording_row(Wording::Point), empty()]),
+			script([pair_row(), typed_odis(&project), wording_row(Wording::Skip)]),
+			script([pair_row(), typed_odis(&project), quit()]),
+			script([pair_row(), typed_odis(&project), wording_row(Wording::Point), empty()]),
 		] {
 			let mut io = Scripted::new(answers);
 			assert_eq!(choose(&mut io, &mut no_dialog(), None).unwrap(), alone);
@@ -1274,7 +1324,7 @@ mod tests {
 		// found they own no ODIS project gets the row below it, not an exit.
 		let here = tempfile::tempdir().unwrap();
 		let install = vcds(here.path());
-		let mut io = Scripted::new(script([pair_row(), empty(), row(Look::Vcds), typed(&install)]));
+		let mut io = Scripted::new(script([pair_row(), empty_odis(), row(Look::Vcds), typed(&install)]));
 		assert_eq!(
 			choose(&mut io, &mut no_dialog(), None).unwrap(),
 			Some(Choice::only(Source::Vcds { dir: install }))
@@ -1299,8 +1349,9 @@ mod tests {
 			(QUESTION, options().to_vec()),
 			(NAMES_QUESTION, names_options().to_vec()),
 			(ODIS_DOWNLOAD_QUESTION, odis_download_options()),
-			(Look::Vcds.question(), how_options().to_vec()),
-			(Look::Odis.question(), how_options().to_vec()),
+			(Look::Vcds.question(), how_options(Look::Vcds, false)),
+			(Look::Odis.question(), how_options(Look::Odis, false)),
+			(Look::Odis.question(), how_options(Look::Odis, true)),
 		] {
 			let drawn = crate::ui::menu::screen(question, &items, 0, 80);
 			let cut: Vec<&String> = drawn.iter().filter(|line| line.contains('…')).collect();
@@ -1336,15 +1387,9 @@ mod tests {
 		assert!(menu.contains("What should vagcan learn this car from?"), "{menu}");
 		assert!(menu.contains("Labels/"), "the VCDS line says how to recognise one: {menu}");
 		assert!(menu.contains("SK37X"), "the ODIS line shows what one is called: {menu}");
-		assert!(menu.contains("90 MB"), "the download says what it costs: {menu}");
-		// The reason to pick each, not just the way to spot it. The VCDS line
-		// matters most: it is second now, and nobody may come away thinking
-		// their installation has been made useless.
-		// The reason to pick each, not just the way to spot it — and no claim
-		// that only VCDS can name a fault, which is a gap in this build rather
-		// than a property of the sources.
+		assert!(menu.contains("85 MB"), "the download says what it costs: {menu}");
 		assert!(menu.contains("how to scale it"), "the ODIS line says what only it supplies: {menu}");
-		assert!(menu.contains("VCDS for what ODIS lacks"), "the pair says which half leads: {menu}");
+		assert!(menu.contains("independent"), "the pair says the sources stay independent: {menu}");
 		assert!(menu.contains("no ODIS project covers"), "the VCDS line says what it is for: {menu}");
 		assert!(!menu.contains("fault names"), "VCDS is not the only source of those: {menu}");
 	}
@@ -1353,7 +1398,7 @@ mod tests {
 	fn each_option_leads_to_the_source_it_names() {
 		let here = tempfile::tempdir().unwrap();
 		let project = odis(here.path(), "SK37X");
-		let mut io = Scripted::new(script([row(Look::Odis), typed(&project)]));
+		let mut io = Scripted::new(script([row(Look::Odis), typed_odis(&project)]));
 		assert_eq!(
 			choose(&mut io, &mut no_dialog(), None).unwrap(),
 			Some(Choice::only(Source::Odis { dir: project }))
@@ -1383,10 +1428,10 @@ mod tests {
 		assert_eq!(question, "Where is the ODIS project?", "the menu asks the question itself");
 		assert_eq!(
 			offered.iter().map(|(label, _)| label.as_str()).collect::<Vec<_>>(),
-			["Choose the folder in a dialog", "Type the path"]
+			["Choose the folder in a dialog", "Choose a .zip in a dialog", "Type the path"]
 		);
 		assert_eq!(io.highlights[1], 0, "and the dialog is where the highlight starts");
-		assert!(offered[1].1.contains("drag"), "typing still says a dropped folder works: {offered:?}");
+		assert!(offered[2].1.contains("drag"), "typing still says a dropped folder/zip works: {offered:?}");
 	}
 
 	#[test]
@@ -1395,8 +1440,8 @@ mod tests {
 		// this command, and the renderer pads labels only up to a cap. A cap
 		// under 29 sets these two details five columns apart, and two sentences
 		// at two indents read as two unrelated things.
-		let drawn = crate::ui::menu::screen(Look::Odis.question(), &how_options(), 0, 80);
-		let at: Vec<usize> = drawn[1..3]
+		let drawn = crate::ui::menu::screen(Look::Odis.question(), &how_options(Look::Odis, false), 0, 80);
+		let at: Vec<usize> = drawn[1..4]
 			.iter()
 			.map(|line| {
 				// The highlighted row carries escape bytes that take no columns.
@@ -1408,6 +1453,7 @@ mod tests {
 			})
 			.collect();
 		assert_eq!(at[0], at[1], "{drawn:?}");
+		assert_eq!(at[0], at[2], "{drawn:?}");
 	}
 
 	#[test]
@@ -1506,7 +1552,7 @@ mod tests {
 		// The other common miss: `~/Downloads` instead of `~/Downloads/SK37X`.
 		let here = tempfile::tempdir().unwrap();
 		let project = odis(here.path(), "SK37X");
-		let mut io = Scripted::new(script([row(Look::Odis), typed(here.path()), again(&project)]));
+		let mut io = Scripted::new(script([row(Look::Odis), typed_odis(here.path()), again(&project)]));
 		choose(&mut io, &mut no_dialog(), None).unwrap();
 		let said = io.all_said();
 		assert!(said.contains(&project.display().to_string()), "it names what they probably meant: {said}");
@@ -1517,7 +1563,7 @@ mod tests {
 		let here = tempfile::tempdir().unwrap();
 		let install = vcds(here.path());
 		let project = odis(here.path(), "SK37X");
-		let mut io = Scripted::new(script([row(Look::Odis), typed(&install), again(&project)]));
+		let mut io = Scripted::new(script([row(Look::Odis), typed_odis(&install), again(&project)]));
 		choose(&mut io, &mut no_dialog(), None).unwrap();
 		let said = io.all_said();
 		assert!(said.contains("is a VCDS installation, not an ODIS project"), "{said}");
@@ -1562,9 +1608,9 @@ mod tests {
 		let why = vag_cli_core::report::render(&why, 0, vag_cli_core::report::Colour::Never);
 		assert!(why.starts_with("error: /definitely/not/here is not a directory\n\nhelp: "), "{why}");
 		assert!(why.contains("Labels/"), "{why}");
-		assert!(why.contains("an extracted ODIS project"), "the other kind is named too: {why}");
+		assert!(why.contains("an ODIS project (folder or `.zip`)"), "the other kind is named too: {why}");
 		assert!(
-			why.ends_with("\nhelp: run `vagcan setup` with no path to pick one or download VCDS\n"),
+			why.ends_with("\nhelp: run `vagcan setup` with no path to pick one, or `vagcan setup --download <PROJECT>`\n"),
 			"{why}"
 		);
 		assert!(why.lines().all(|l| l.chars().count() <= 100), "short lines: {why}");
@@ -1918,5 +1964,46 @@ mod tests {
 				id: super::super::vendor::HOSTED_ODIS[0].0.to_string(),
 			}))
 		);
+	}
+
+	#[test]
+	fn odis_plus_vcds_can_download_both_sources_without_local_folders() {
+		let dl_odis = ODIS_PAIR_HOW_MENU
+			.iter()
+			.position(|(_, _, h)| *h == How::DownloadOdis)
+			.expect("Download ODIS option inside pair");
+		let mut io = Scripted::new(script([
+			pair_row(),
+			vec![Answer::Pick(dl_odis), Answer::Pick(1)],
+			wording_row(Wording::Download),
+		]));
+		let chosen = choose(&mut io, &mut no_dialog(), None).unwrap().unwrap();
+		assert_eq!(
+			chosen.source,
+			Source::DownloadOdis {
+				id: super::super::vendor::HOSTED_ODIS[1].0.to_string(),
+			}
+		);
+		assert_eq!(chosen.names, Some(Source::DownloadVcds));
+	}
+
+	#[test]
+	fn odis_zip_dialog_calls_file_picker_and_accepts_odis_archive() {
+		struct FileDialog(Option<PathBuf>);
+		impl Dialog for FileDialog {
+			fn folder(&mut self, _: &str) -> Option<PathBuf> {
+				panic!("expected file picker, not folder picker")
+			}
+			fn file(&mut self, _: &str) -> Option<PathBuf> {
+				self.0.take()
+			}
+		}
+		let here = tempfile::tempdir().unwrap();
+		let zip = here.path().join("SK37X.zip");
+		write_stored_zip(&zip, &[("SK37X/AStringData.data.gz", b""), ("SK37X/0.0.0@BL_BCM.sd.key", b"")]);
+		let mut io = Scripted::new(script([row(Look::Odis), vec![how_row_for(Look::Odis, How::ZipDialog)]]));
+		let mut dialog = FileDialog(Some(zip.clone()));
+		let chosen = choose(&mut io, &mut dialog, None).unwrap();
+		assert_eq!(chosen, Some(Choice::only(Source::Odis { dir: zip })));
 	}
 }

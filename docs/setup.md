@@ -7,7 +7,7 @@ How to install `vagcan`, index diagnostic data from ODIS-Service or VCDS, and wh
 - **Rust stable**, edition 2024 (MSRV 1.85).
 - **An slcan USB-CAN adapter.** Developed and tested primarily on `MKS CANable V2.0 Pro`. No driver is needed: it enumerates as a serial port. See [`docs/dash/hardware.md`](dash/hardware.md) for wiring and termination requirements.
 - **`espflash`** (optional, for flashing the ESP32-C3 dash board): `cargo install espflash --locked`.
-- **Diagnostic data**, for names and scaled readings instead of raw bytes: an **ODIS-Service project** for your car's platform, or a **VCDS installation**. `vagcan setup` offers to download VCDS if you have neither.
+- **Diagnostic data**, for names and scaled readings instead of raw bytes: an **ODIS-Service project** for your car's platform, or a **VCDS installation**. `vagcan setup` offers to download either if you have neither.
 
 ## Install
 
@@ -61,7 +61,7 @@ ODIS-Service is VW's dealer diagnostic software.
 - Data is organized as one **project per platform** (for example `SK37X` covers Octavia III, Karoq, and Kodiaq).
 - A single project describes channels, byte layouts, scalings, and fault text for every control-unit variant.
 - `info`, `units`, `faults`, `watch`, `measure`, and the dash all run from an ODIS project alone. It parses in seconds.
-- `vagcan setup` accepts either an extracted project folder or a `.zip` archive directly (unpacked into a temporary directory and cleaned up automatically).
+- `vagcan setup` accepts either an extracted project folder or a `.zip` archive directly (unpacked into a temporary directory and cleaned up automatically; downloaded ODIS `.zip` archives are also removed after indexing).
 
 1. Find your platform's project name in [`docs/odis-project-mapping.md`](odis-project-mapping.md).
 2. Download a hosted project (`SK37X`, `SK38X`, `SK38XPA`, `VW37X`, `VW38X`, `VW38XPA`, `AU37X`, `AU38X`, `AU38XPA`) or point `setup` at your local folder / `.zip`:
@@ -114,10 +114,10 @@ Precedence: `--source` > `VAGCAN_SOURCE` > `config.toml`. Requesting a source th
 
 | Command | What it does |
 |---|---|
-| `vagcan setup --list` | Lists each configured source (`vcds` first, then projects): id, store, kind, state, language, timestamp, channels, path (`-v` adds cache details) |
-| `vagcan setup --drop vcds` | Removes the VCDS store, its rows, and log (prompts for confirmation) |
-| `vagcan setup --drop odis` | Removes the current project's ODIS source and rows (prompts for confirmation) |
-| `vagcan setup --drop <id>` | Drops a specific source by id from `--list` (use `vcds` or `odis` if an id exists in both stores) |
+| `vagcan setup --list` | Lists each configured source (`vcds` first, then projects): id (`v1`, `p1`, or `<PROJECT>:<n>` with multiple projects), kind, project, language, timestamp, channels, path (`-v` adds cache details) |
+| `vagcan setup --drop vcds` | Removes the VCDS store, its rows, log, and any downloaded `vendor/vcds-en` (prompts for confirmation) |
+| `vagcan setup --drop odis` | Removes the current project's ODIS source and rows, vacuums the cache, and removes the project if empty (prompts for confirmation) |
+| `vagcan setup --drop <id>` | Drops a specific source by id or project name from `--list` (e.g. `SK37X`, `SK37X:1`, `v1`, `p1`) |
 | `vagcan setup --drop <id> --yes` | Skips confirmation (required when non-interactive) |
 
 - Source metadata lives in each store's `cache.sqlite` `source` table.
@@ -133,7 +133,8 @@ Everything lives under `~/.vagcan/`. Nothing is written into the repository chec
 ~/.vagcan/
   config.toml           settings: current project, source, name language, fault language, favourites
   names.csv             custom channel names (vagcan dev glossary)
-  rod/                  VCDS .rod files and fault text
+  rod/                  VCDS .rod files and fault text (only created when VCDS is set up)
+  vendor/               downloaded VCDS files (kept for on-demand unit channel indexing; zip removed after unpack)
   vcds/                 machine-wide VCDS store, shared across cars
     cache.sqlite          label rows, channels, scalings, and source metadata (vagcan setup --list)
     names.json            measurement names
@@ -154,6 +155,6 @@ Everything lives under `~/.vagcan/`. Nothing is written into the repository chec
     editor/               assets served by vagcan dev dash edit (rebuilt each run)
 ```
 
-- **Safe to delete**: `rod/`, `vcds/`, and everything in `data/<project id>/` except `measurements/` (`vagcan setup` rebuilds them).
+- **Safe to delete**: `rod/`, `vendor/`, `vcds/`, and everything in `data/<project id>/` except `measurements/` (`vagcan setup` rebuilds them).
 - **Custom location**: set `VAGCAN_HOME=/absolute/path` to override `~/.vagcan`.
 - **Tests**: test builds always use a temporary directory and never touch `~/.vagcan`.
