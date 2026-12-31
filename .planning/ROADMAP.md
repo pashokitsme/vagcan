@@ -74,11 +74,11 @@ Plans:
   1. `vagcan export-profile <VIN>` compiles a versioned, self-contained, single-source (ODIS or VCDS, never mixed) profile bundle from `~/.vagcan/` containing vehicle metadata, identified ECU inventory (`units.json` with CAN IDs / `F187` / `F19E`), resolved measurement channels and scaling formulas, ODX-scoped DTC fault dictionary, and optional `dash.toml` pages/alarms.
   2. `vagcan export-profile <VIN> -o <path>` writes the bundle atomically to disk with schema version and integrity digest, verified by independent ODIS-only and VCDS-only unit tests and `trycmd` e2e tests (`just check` green) on synthetic fixtures with zero hardcoded vehicle data.
   3. `vagcan export-profile <VIN> --qr` serves the bundle over a one-shot LAN HTTP server bound to the local network with a per-run 128-bit CSPRNG token, renders the download URL as a scannable UTF-8 QR code in the terminal following `vagcan` CLI output conventions, and shuts down automatically after successful download, timeout, or Ctrl-C.
-**Plans**: 1/2 plans executed
+**Plans**: 2/2 plans executed
 
 Plans:
 - [x] 08-01-PLAN.md — Pure-Rust `crates/data/vag-data-profile` schema/gzip-JSON+SHA-256 codec/UDS+DTC decoder, read-only ODIS/VCDS DTC enumerators, and single-source `export_profile` compiler + atomic writer
-- [ ] 08-02-PLAN.md — `--qr` UTF-8 half-block QR renderer + tokenized in-memory LAN HTTP/1.1 server (stays open until Ctrl-C), `vag-cli` `export-profile` wiring, ODIS/VCDS/two-source `trycmd` e2e suites, `docs/commands.md`, and full `just check`
+- [x] 08-02-PLAN.md — `--qr` UTF-8 half-block QR renderer + tokenized in-memory LAN HTTP/1.1 server (stays open until Ctrl-C), `vag-cli` `export-profile` wiring, ODIS/VCDS/two-source `trycmd` e2e suites, `docs/commands.md`, and full `just check`
 
 ### Phase 9: Android Companion & Rust-Backed BLE Telemetry Engine
 **Goal**: Pixel 9 imports exported car profiles offline, manages a reliable high-throughput BLE NUS link to the ESP32-C3 backed by shared Rust UDS/link/decoding logic, and lets the user inspect live telemetry and read-only faults directly on the phone.
@@ -120,6 +120,6 @@ v0.5 phases execute in numeric order: 6 → 7 → 8 → 9 → 10 (Phases 7 and 8
 | 5. Documentation Overhaul & Visual Demo Pipeline | v0.4 | 3/3 | Complete | 2026-12-04 |
 | 6. Android Auto PoC & Pixel 9 Sideload Gate | v0.5 | 2/2 | Complete | 2026-12-31 |
 | 7. ESP32-C3 BLE Telemetry Transport & Quiet OLED | v0.5 | 2/2 | Complete | 2026-12-31 |
-| 8. Per-Car Profile Export & LAN QR Transfer | v0.5 | 1/2 | In Progress | - |
+| 8. Per-Car Profile Export & LAN QR Transfer | v0.5 | 2/2 | In Progress | - |
 | 9. Android Companion & Rust-Backed BLE Telemetry Engine | v0.5 | 0/TBD | Not started | - |
 | 10. Custom Android Auto Dashboard UI | v0.5 | 0/TBD | Not started | - |

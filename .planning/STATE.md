@@ -5,16 +5,16 @@ milestone_name: Android Auto Telemetry & ESP32 BLE Bridge
 current_phase: 8
 current_phase_name: Per-Car Profile Export & LAN QR Transfer
 status: executing
-stopped_at: Completed 08-01-PLAN.md
-last_updated: "2026-12-31T13:50:43.799Z"
+stopped_at: Completed 08-02-PLAN.md
+last_updated: "2026-12-31T14:16:12.409Z"
 last_activity: 2026-12-31
-last_activity_desc: Completed Plan 08-01 (vag-data-profile crate + single-source export_profile compiler)
-state_head: 131a97edd17acc8b9d465cb27196a1dc75207031
+last_activity_desc: Completed Plan 08-02 (LAN QR HTTP transfer server, CLI wiring, e2e suites, docs)
+state_head: 5acbcf459878af2a8c890f9b65c6c6cbceda04a3
 progress:
   total_phases: 5
   completed_phases: 2
   total_plans: 6
-  completed_plans: 5
+  completed_plans: 6
   percent: 40
 ---
 
@@ -31,8 +31,8 @@ See: .planning/PROJECT.md (updated 2026-12-31)
 
 Phase: 8 of 10 (Per-Car Profile Export & LAN QR Transfer — 3 of 5 in v0.5)
 Plan: 2 of 2
-Status: Ready to execute Plan 08-02
-Last activity: 2026-12-31 — Completed Plan 08-01 (vag-data-profile crate + single-source export_profile compiler)
+Status: Phase 8 plans complete — ready for verification
+Last activity: 2026-12-31 — Completed Plan 08-02 (LAN QR HTTP transfer server, CLI wiring, e2e suites, docs)
 
 Progress: [████░░░░░░] 40%
 
@@ -60,6 +60,7 @@ Progress: [████░░░░░░] 40%
 |------|----------|-------|-------|
 | Phase 06 P01 | 6min | 2 tasks | 23 files |
 | Phase 08 P01 | 10min | 2 tasks | 9 files |
+| Phase 8 P02 | 22min | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -75,6 +76,7 @@ Recent decisions affecting v0.5 work:
 - [Phase 06]: Locked Android Auto PoC identity dev.vagcan.dash, label vagcan, minSdk 29, compileSdk 36, targetSdk 35, Gradle 8.13 + AGP 8.13.2 + Kotlin 2.1.21 + androidx.car.app 1.7.0.
 - [Phase 06]: Attached minimal single-item no-op ActionStrip (vagcan, never Action.APP_ICON) to NavigationTemplate to satisfy AOSP NavigationTemplate.Builder.build() invariant while keeping D-02 clutter-free.
 - [Phase 08]: Enable serde_json float_roundtrip in vag-data-profile for exact IEEE-754 f64 round-tripping
+- [Phase 8]: Keep --qr LAN HTTP server open across multiple downloads until Ctrl-C with per-download stderr logging and query-free wire traces (D-04)
 
 ### Pending Todos
 
@@ -94,8 +96,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-31T13:50:43.755Z
-Stopped at: Completed 08-01-PLAN.md
+Last session: 2026-12-31T14:16:12.364Z
+Stopped at: Completed 08-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
