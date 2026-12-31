@@ -141,14 +141,53 @@ pub struct DashSeedBoundAlarm {
 	pub min_off: Option<f64>,
 }
 
+/// Actual-vs-specified drift alarm seeded from `DashAlarmRule::Drift`.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct DashSeedDriftAlarm {
+	pub channel_index: u16,
+	pub specified_channel_index: u16,
+	pub page_index: u16,
+	pub percent: f64,
+	pub off_percent: f64,
+	pub hold_ms: u64,
+	pub min_setpoint: f64,
+}
+
+/// Resolved stopwatch configuration exported from `CarProfile.dash.stopwatch`.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct DashSeedStopwatch {
+	pub speed_channel: u16,
+	pub request_id: u16,
+	pub response_id: u16,
+	pub did: u16,
+	pub bit_offset: u32,
+	pub bit_length: u8,
+	pub signed: bool,
+	pub big_endian: bool,
+	pub label: String,
+	pub unit_text: String,
+	pub km_h_per_unit: f64,
+	pub marks: Vec<u16>,
+}
+
 /// Hardware-agnostic dashboard seed exported from `CarProfile.dash`.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct DashSeed {
 	pub channels: Vec<DashSeedChannel>,
 	pub pages: Vec<DashSeedPage>,
 	pub bound_alarms: Vec<DashSeedBoundAlarm>,
+	pub drift_alarms: Vec<DashSeedDriftAlarm>,
 	pub strip_volts_channel: Option<u16>,
 	pub stopwatch_speed_channel: Option<u16>,
+	pub stopwatch: Option<DashSeedStopwatch>,
+}
+
+fn resolve_response_id(profile: &CarProfile, request_id: u16) -> u16 {
+	profile
+		.unit(request_id)
+		.map(|u| u.response_id)
+		.or_else(|| UnitAddress::from_request(request_id).map(|addr| addr.response))
+		.unwrap_or(0)
 }
 
 fn scaling_kind_str(scaling: &ProfileScaling) -> &'static str {
@@ -261,12 +300,7 @@ impl LoadedProfile {
 			.channels
 			.iter()
 			.map(|ch| {
-				let response_id = self
-					.profile
-					.unit(ch.unit)
-					.map(|u| u.response_id)
-					.or_else(|| UnitAddress::from_request(ch.unit).map(|addr| addr.response))
-					.unwrap_or(0);
+				let response_id = resolve_response_id(&self.profile, ch.unit);
 				DashSeedChannel {
 					request_id: ch.unit,
 					response_id,
@@ -320,12 +354,53 @@ impl LoadedProfile {
 				DashAlarmRule::Drift { .. } => None,
 			})
 			.collect();
+		let drift_alarms = dash
+			.alarms
+			.iter()
+			.filter_map(|alarm| match &alarm.rule {
+				DashAlarmRule::Drift {
+					specified,
+					percent,
+					off_percent,
+					hold_ms,
+					min_setpoint,
+				} => Some(DashSeedDriftAlarm {
+					channel_index: alarm.channel,
+					specified_channel_index: *specified,
+					page_index: alarm.page,
+					percent: *percent,
+					off_percent: *off_percent,
+					hold_ms: *hold_ms,
+					min_setpoint: *min_setpoint,
+				}),
+				DashAlarmRule::Bounds { .. } => None,
+			})
+			.collect();
+		let stopwatch = dash.stopwatch.as_ref().and_then(|sw| {
+			let ch = dash.channels.get(usize::from(sw.speed))?;
+			Some(DashSeedStopwatch {
+				speed_channel: sw.speed,
+				request_id: ch.unit,
+				response_id: resolve_response_id(&self.profile, ch.unit),
+				did: ch.did,
+				bit_offset: ch.bit_offset,
+				bit_length: ch.bit_length,
+				signed: ch.signed,
+				big_endian: ch.big_endian,
+				label: ch.label.clone(),
+				unit_text: ch.unit_text.clone(),
+				km_h_per_unit: sw.km_h_per_unit,
+				marks: sw.marks.clone(),
+			})
+		});
 		Some(DashSeed {
 			channels,
 			pages,
 			bound_alarms,
+			drift_alarms,
 			strip_volts_channel: dash.strip.map(|s| s.volts),
 			stopwatch_speed_channel: dash.stopwatch.as_ref().map(|s| s.speed),
+			stopwatch,
 		})
 	}
 
@@ -727,7 +802,52 @@ mod tests {
 		assert_eq!(seed.bound_alarms[0].max_off, Some(6200.0));
 		assert_eq!(seed.bound_alarms[0].min_at, Some(500.0));
 		assert_eq!(seed.bound_alarms[0].min_off, Some(600.0));
+		assert_eq!(seed.drift_alarms.len(), 1);
+		assert_eq!(
+			seed.drift_alarms[0],
+			DashSeedDriftAlarm {
+				channel_index: 0,
+				specified_channel_index: 1,
+				page_index: 1,
+				percent: 15.0,
+				off_percent: 10.0,
+				hold_ms: 1000,
+				min_setpoint: 100.0,
+			}
+		);
 		assert_eq!(seed.strip_volts_channel, Some(1));
 		assert_eq!(seed.stopwatch_speed_channel, Some(0));
+		assert_eq!(
+			seed.stopwatch,
+			Some(DashSeedStopwatch {
+				speed_channel: 0,
+				request_id: 0x7E0,
+				response_id: 0x7E8,
+				did: 0x1001,
+				bit_offset: 0,
+				bit_length: 16,
+				signed: false,
+				big_endian: true,
+				label: "RPM".to_string(),
+				unit_text: "/min".to_string(),
+				km_h_per_unit: 1.0,
+				marks: vec![100],
+			})
+		);
+	}
+
+	#[test]
+	fn dash_seed_returns_none_stopwatch_when_speed_channel_is_out_of_bounds() {
+		let mut profile = synthetic_profile();
+		profile.dash.as_mut().unwrap().stopwatch = Some(DashStopwatch {
+			speed: 99,
+			km_h_per_unit: 1.0,
+			marks: vec![60, 100],
+		});
+		let (bytes, sha) = encode_bundle(&profile).unwrap();
+		let loaded = LoadedProfile::from_bundle_bytes(bytes, Some(sha)).unwrap();
+		let seed = loaded.dash_seed().expect("dash seed present");
+		assert_eq!(seed.stopwatch_speed_channel, Some(99));
+		assert_eq!(seed.stopwatch, None);
 	}
 }

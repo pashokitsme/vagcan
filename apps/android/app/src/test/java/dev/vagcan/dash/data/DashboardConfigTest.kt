@@ -4,7 +4,9 @@ import dev.vagcan.dash.core.ChannelSummaryData
 import dev.vagcan.dash.core.DashSeedBoundAlarmData
 import dev.vagcan.dash.core.DashSeedChannelData
 import dev.vagcan.dash.core.DashSeedData
+import dev.vagcan.dash.core.DashSeedDriftAlarmData
 import dev.vagcan.dash.core.DashSeedPageData
+import dev.vagcan.dash.core.DashSeedStopwatchData
 import dev.vagcan.dash.core.DecodedDtcData
 import dev.vagcan.dash.core.DecodedReadingData
 import dev.vagcan.dash.core.ProfileHandle
@@ -156,7 +158,32 @@ class DashboardConfigTest {
                 ),
             ),
             stripVoltsChannel = null,
-            stopwatchSpeedChannel = null,
+            stopwatchSpeedChannel = 0,
+            driftAlarms = listOf(
+                DashSeedDriftAlarmData(
+                    channelIndex = 2,
+                    specifiedChannelIndex = 0,
+                    pageIndex = 1,
+                    percent = 15.0,
+                    offPercent = 10.0,
+                    holdMs = 1000L,
+                    minSetpoint = 1.0,
+                ),
+            ),
+            stopwatch = DashSeedStopwatchData(
+                speedChannel = 0,
+                requestId = 0x7E0,
+                responseId = 0x7E8,
+                did = 0x1001,
+                bitOffset = 0,
+                bitLength = 16,
+                signed = false,
+                bigEndian = true,
+                label = "Synth RPM",
+                unitText = "/min",
+                kmHPerUnit = 1.0,
+                marks = listOf(60, 100),
+            ),
         )
 
         val profile = FakeProfileHandle(vin = "SYNTHVIN000000001", seed = seed)

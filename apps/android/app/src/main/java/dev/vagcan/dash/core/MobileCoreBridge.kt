@@ -199,6 +199,37 @@ data class DashSeedBoundAlarmData(
 )
 
 /**
+ * Actual-vs-specified drift alarm seeded from `DashAlarmRule::Drift`.
+ */
+data class DashSeedDriftAlarmData(
+    val channelIndex: Int,
+    val specifiedChannelIndex: Int,
+    val pageIndex: Int,
+    val percent: Double,
+    val offPercent: Double,
+    val holdMs: Long,
+    val minSetpoint: Double,
+)
+
+/**
+ * Resolved stopwatch configuration exported from `CarProfile.dash.stopwatch`.
+ */
+data class DashSeedStopwatchData(
+    val speedChannel: Int,
+    val requestId: Int,
+    val responseId: Int,
+    val did: Int,
+    val bitOffset: Int,
+    val bitLength: Int,
+    val signed: Boolean,
+    val bigEndian: Boolean,
+    val label: String,
+    val unitText: String,
+    val kmHPerUnit: Double,
+    val marks: List<Int>,
+)
+
+/**
  * Hardware-agnostic dashboard seed exported from `CarProfile.dash`.
  */
 data class DashSeedData(
@@ -207,6 +238,8 @@ data class DashSeedData(
     val boundAlarms: List<DashSeedBoundAlarmData>,
     val stripVoltsChannel: Int?,
     val stopwatchSpeedChannel: Int?,
+    val driftAlarms: List<DashSeedDriftAlarmData> = emptyList(),
+    val stopwatch: DashSeedStopwatchData? = null,
 )
 
 /**

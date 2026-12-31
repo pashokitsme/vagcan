@@ -5,7 +5,9 @@ import dev.vagcan.mobile.ChannelSummary
 import dev.vagcan.mobile.DashSeed
 import dev.vagcan.mobile.DashSeedBoundAlarm
 import dev.vagcan.mobile.DashSeedChannel
+import dev.vagcan.mobile.DashSeedDriftAlarm
 import dev.vagcan.mobile.DashSeedPage
+import dev.vagcan.mobile.DashSeedStopwatch
 import dev.vagcan.mobile.DecodedChannelReading
 import dev.vagcan.mobile.DecodedDtc
 import dev.vagcan.mobile.DecodedValueKind
@@ -317,12 +319,41 @@ class NativeMobileCore : MobileCoreBridge {
                 minOff = alarm.minOff,
             )
 
+        private fun toDashSeedDriftAlarmData(alarm: DashSeedDriftAlarm): DashSeedDriftAlarmData =
+            DashSeedDriftAlarmData(
+                channelIndex = alarm.channelIndex.toInt(),
+                specifiedChannelIndex = alarm.specifiedChannelIndex.toInt(),
+                pageIndex = alarm.pageIndex.toInt(),
+                percent = alarm.percent,
+                offPercent = alarm.offPercent,
+                holdMs = alarm.holdMs.toLong(),
+                minSetpoint = alarm.minSetpoint,
+            )
+
+        private fun toDashSeedStopwatchData(sw: DashSeedStopwatch): DashSeedStopwatchData =
+            DashSeedStopwatchData(
+                speedChannel = sw.speedChannel.toInt(),
+                requestId = sw.requestId.toInt(),
+                responseId = sw.responseId.toInt(),
+                did = sw.did.toInt(),
+                bitOffset = sw.bitOffset.toInt(),
+                bitLength = sw.bitLength.toInt(),
+                signed = sw.signed,
+                bigEndian = sw.bigEndian,
+                label = sw.label,
+                unitText = sw.unitText,
+                kmHPerUnit = sw.kmHPerUnit,
+                marks = sw.marks.map { it.toInt() },
+            )
+
         private fun toDashSeedData(seed: DashSeed): DashSeedData = DashSeedData(
             channels = seed.channels.map(::toDashSeedChannelData),
             pages = seed.pages.map(::toDashSeedPageData),
             boundAlarms = seed.boundAlarms.map(::toDashSeedBoundAlarmData),
             stripVoltsChannel = seed.stripVoltsChannel?.toInt(),
             stopwatchSpeedChannel = seed.stopwatchSpeedChannel?.toInt(),
+            driftAlarms = seed.driftAlarms.map(::toDashSeedDriftAlarmData),
+            stopwatch = seed.stopwatch?.let(::toDashSeedStopwatchData),
         )
     }
 }
