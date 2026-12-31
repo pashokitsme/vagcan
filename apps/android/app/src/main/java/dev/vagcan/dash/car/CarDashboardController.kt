@@ -395,7 +395,7 @@ class CarDashboardController(
 
     fun cycleFaultPage(delta: Int = 1) {
         val needsInvalidation = synchronized(lock) {
-            val pageCount = computeFaultPageCount(telemetryState.value.faultScan.results.size)
+            val pageCount = computeFaultPageCount(telemetryState.value.faultScan.results)
             if (pageCount > 1) {
                 faultPageIndex = wrapIndex(faultPageIndex + delta, pageCount)
             } else {
@@ -647,7 +647,7 @@ class CarDashboardController(
             null
         }
 
-        val faultPageCount = computeFaultPageCount(telemetry.faultScan.results.size)
+        val faultPageCount = computeFaultPageCount(telemetry.faultScan.results)
         val clampedFaultPage = faultPageIndex.coerceIn(0, faultPageCount - 1)
         faultPageIndex = clampedFaultPage
 
@@ -686,9 +686,17 @@ class CarDashboardController(
         )
     }
 
-    private fun computeFaultPageCount(resultCount: Int): Int {
+    private fun computeFaultPageCount(results: List<dev.vagcan.dash.ble.UnitFaultResult>): Int {
         val perPage = faultsPerPage.coerceAtLeast(1)
-        return maxOf(1, (resultCount + perPage - 1) / perPage)
+        val listRows = results.sumOf { unit ->
+            when (unit.status) {
+                dev.vagcan.dash.ble.UnitFaultStatus.OK -> unit.faults.size
+                dev.vagcan.dash.ble.UnitFaultStatus.PENDING -> 0
+                else -> 1
+            }
+        }
+        val effectiveCount = if (listRows > 0) listRows else results.size
+        return maxOf(1, (effectiveCount + perPage - 1) / perPage)
     }
 
     private fun formatLiveReading(reading: LiveReading?, decimals: Int): String {

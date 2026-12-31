@@ -1,7 +1,6 @@
 package dev.vagcan.dash.car.ui
 
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -35,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.vagcan.dash.ble.BleConnectionState
 import dev.vagcan.dash.ble.LiveReading
-import dev.vagcan.dash.car.ActiveAlarmBanner
 import dev.vagcan.dash.car.CarDashboardMode
 import dev.vagcan.dash.car.CarDashboardState
 import dev.vagcan.dash.car.SurfaceViewport
@@ -108,20 +106,6 @@ fun CarDashboardRoot(
 
             Spacer(modifier = Modifier.height(if (isCompact) 4.dp else 6.dp))
             HorizontalDivider(color = VagcanColors.OutlineSubtle)
-
-            val banner = if (state.mode == CarDashboardMode.TELEMETRY) {
-                state.activeAlarmBanner
-            } else {
-                null
-            }
-            if (banner != null) {
-                Spacer(modifier = Modifier.height(if (isCompact) 6.dp else 8.dp))
-                CarAlarmBannerStrip(
-                    banner = banner,
-                    isCompact = isCompact,
-                )
-            }
-
             Spacer(modifier = Modifier.height(if (isCompact) 6.dp else 10.dp))
 
             Box(
@@ -237,21 +221,6 @@ private fun CarTopHeaderBar(
                         color = VagcanColors.Warning,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                         maxLines = 1,
-                    )
-                }
-            }
-
-            if (state.mode == CarDashboardMode.TELEMETRY && state.alarmTakingOverPage) {
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = VagcanColors.ErrorContainer,
-                    border = BorderStroke(1.dp, VagcanColors.Error),
-                ) {
-                    Text(
-                        text = "ALERT",
-                        style = VagcanType.monoSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = VagcanColors.Error,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                     )
                 }
             }
@@ -385,94 +354,6 @@ private fun ConnectionStatusCluster(
                 color = if (isConnected) VagcanColors.TextPrimary else VagcanColors.TextSecondary,
                 maxLines = 1,
             )
-        }
-    }
-}
-
-@Composable
-private fun CarAlarmBannerStrip(
-    banner: ActiveAlarmBanner,
-    isCompact: Boolean,
-) {
-    val emphasisAlpha by animateFloatAsState(
-        targetValue = when {
-            banner.isHolding -> 0.85f
-            banner.isHighlighted -> 1.0f
-            else -> 0.45f
-        },
-        animationSpec = tween(durationMillis = 150),
-        label = "alarm_banner_alpha",
-    )
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-        color = VagcanColors.ErrorContainer.copy(alpha = 0.55f + 0.45f * emphasisAlpha),
-        border = BorderStroke(1.5.dp, VagcanColors.Error.copy(alpha = emphasisAlpha)),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = if (isCompact) 10.dp else 14.dp,
-                    vertical = if (isCompact) 5.dp else 7.dp,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 10.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(VagcanColors.Error.copy(alpha = emphasisAlpha)),
-                )
-                Text(
-                    text = banner.label,
-                    style = if (isCompact) {
-                        MaterialTheme.typography.labelLarge
-                    } else {
-                        MaterialTheme.typography.titleMedium
-                    },
-                    color = VagcanColors.TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val formattedValue = if (banner.unitText.isNotBlank()) {
-                    "${banner.valueText} ${banner.unitText}"
-                } else {
-                    banner.valueText
-                }
-                Text(
-                    text = formattedValue,
-                    style = if (isCompact) VagcanType.monoTitle else VagcanType.telemetryMedium,
-                    color = VagcanColors.Error,
-                    maxLines = 1,
-                )
-                Surface(
-                    shape = RoundedCornerShape(5.dp),
-                    color = VagcanColors.Error.copy(alpha = 0.18f),
-                ) {
-                    Text(
-                        text = if (banner.isHolding) "HOLD" else "ALARM",
-                        style = VagcanType.monoSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = VagcanColors.Error,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                    )
-                }
-            }
         }
     }
 }

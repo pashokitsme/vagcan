@@ -103,10 +103,14 @@ fun CarTelemetryGrid(
         )
         val rows = remember(page.slots, columns) { buildCarGridRows(page.slots, columns) }
         val hasMixedRows = rows.any { it is CarGridRow.FullChart } && rows.any { it is CarGridRow.TileRow }
+        val maxTileRowHeight = if (compactLayout) 138.dp else 178.dp
+        val maxChartRowHeight = if (compactLayout) 228.dp else 320.dp
+        val totalGaps = gap * (rows.size - 1).coerceAtLeast(0)
+        val idealEvenHeight = ((maxHeight - totalGaps) / rows.size.coerceAtLeast(1)).coerceAtLeast(72.dp)
 
         Column(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(gap),
+            verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),
         ) {
             rows.forEach { row ->
                 when (row) {
@@ -114,6 +118,11 @@ fun CarTelemetryGrid(
                         val key = row.slot.toReadingKey()
                         val reading = if (isConnected) readings[key] else null
                         val highlight = channelHighlights[key]
+                        val chartHeight = if (hasMixedRows) {
+                            (idealEvenHeight * 1.25f).coerceAtMost(maxChartRowHeight)
+                        } else {
+                            idealEvenHeight.coerceAtMost(maxChartRowHeight)
+                        }
                         CarChartTile(
                             slot = row.slot,
                             reading = reading,
@@ -122,15 +131,16 @@ fun CarTelemetryGrid(
                             compact = compactLayout,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .weight(if (hasMixedRows) 1.35f else 1f),
+                                .height(chartHeight),
                         )
                     }
 
                     is CarGridRow.TileRow -> {
+                        val rowHeight = idealEvenHeight.coerceAtMost(maxTileRowHeight)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .weight(1f),
+                                .height(rowHeight),
                             horizontalArrangement = Arrangement.spacedBy(gap),
                         ) {
                             row.slots.forEach { slot ->
@@ -268,7 +278,20 @@ private fun CarNumericTile(
                         .weight(1f)
                         .padding(end = 6.dp),
                 )
-                StatusDot(isAlarmed = isAlarmed, isLive = reading != null)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (isAlarmed) {
+                        Text(
+                            text = if (highlight is AlarmHighlight.Blinking) "ALARM" else "HOLD",
+                            style = VagcanType.monoSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = VagcanColors.Error,
+                            maxLines = 1,
+                        )
+                    }
+                    StatusDot(isAlarmed = isAlarmed, isLive = reading != null)
+                }
             }
 
             Row(
@@ -394,7 +417,20 @@ private fun CarGaugeTile(
                         .weight(1f)
                         .padding(end = 6.dp),
                 )
-                StatusDot(isAlarmed = isAlarmed, isLive = reading != null)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (isAlarmed) {
+                        Text(
+                            text = if (highlight is AlarmHighlight.Blinking) "ALARM" else "HOLD",
+                            style = VagcanType.monoSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = VagcanColors.Error,
+                            maxLines = 1,
+                        )
+                    }
+                    StatusDot(isAlarmed = isAlarmed, isLive = reading != null)
+                }
             }
 
             BoxWithConstraints(
@@ -605,7 +641,20 @@ private fun CarChartTile(
                         .weight(1f)
                         .padding(end = 10.dp),
                 ) {
+                    Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (isAlarmed) {
+                        Text(
+                            text = if (highlight is AlarmHighlight.Blinking) "ALARM" else "HOLD",
+                            style = VagcanType.monoSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = VagcanColors.Error,
+                            maxLines = 1,
+                        )
+                    }
                     StatusDot(isAlarmed = isAlarmed, isLive = reading != null)
+                }
                     Text(
                         text = slot.label,
                         style = if (compact) {

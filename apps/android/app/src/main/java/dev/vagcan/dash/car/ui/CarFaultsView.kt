@@ -4,11 +4,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,13 +38,27 @@ import dev.vagcan.dash.ui.theme.VagcanColors
 import dev.vagcan.dash.ui.theme.VagcanType
 import java.util.Locale
 
+private sealed interface FaultListEntry {
+    data class DtcRow(
+        val unitLabel: String,
+        val dtc: DecodedDtcData,
+    ) : FaultListEntry
+
+    data class UnitStatusRow(
+        val unitLabel: String,
+        val status: UnitFaultStatus,
+        val detail: String,
+    ) : FaultListEntry
+}
+
 /**
- * Strictly read-only Android Auto ECU DTC surface (`UDS 0x19 0x02 0x08`) styled identically
- * to the VAG Virtual Cockpit Operate telemetry grid.
+ * Strictly read-only Android Auto ECU DTC list (`UDS 0x19 0x02 0x08`) styled in the VAG Virtual
+ * Cockpit Operate design language.
  *
- * Groups faults per control unit (ECUs with active/confirmed faults first), displays user-friendly
- * ODX/VCDS descriptions prominently alongside SAE/VAG code, status, and optional freeze-frame
- * mileage/timestamp when present. Zero fault-clearing or write controls.
+ * Displays active and stored faults as clean full-width list rows grouped/sorted by ECU
+ * (Active first, then Stored, then scan errors), with user-friendly ODX/VCDS descriptions,
+ * SAE/VAG code, ECU label, and optional freeze-frame mileage/timestamp. Zero fault-clearing
+ * or UDS write controls.
  */
 @Composable
 fun CarFaultsView(
@@ -58,14 +70,17 @@ fun CarFaultsView(
     modifier: Modifier = Modifier,
 ) {
     val isConnected = connectionState == BleConnectionState.CONNECTED
-    val sortedResults = remember(faultScan.results) {
-        sortFaultResults(faultScan.results)
+    val flattened = remember(faultScan.results) {
+        buildFaultListEntries(faultScan.results)
+    }
+    val okUnitCount = remember(faultScan.results) {
+        faultScan.results.count { it.status == UnitFaultStatus.OK && it.faults.isEmpty() }
     }
 
     val perPage = CarDashboardController.DEFAULT_FAULTS_PER_PAGE
     val pageStart = (faultPageIndex * perPage).coerceAtLeast(0)
-    val pageItems = if (pageStart < sortedResults.size) {
-        sortedResults.subList(pageStart, minOf(pageStart + perPage, sortedResults.size))
+    val pageItems = if (pageStart < flattened.size) {
+        flattened.subList(pageStart, minOf(pageStart + perPage, flattened.size))
     } else {
         emptyList()
     }
@@ -85,7 +100,7 @@ fun CarFaultsView(
             )
         }
 
-        if (pageItems.isEmpty()) {
+        if (faultScan.results.isEmpty()) {
             val (title, body) = when {
                 faultScan.scanning -> {
                     "Scanning vehicle ECUs\u2026" to
@@ -118,203 +133,127 @@ fun CarFaultsView(
                     .weight(1f)
                     .fillMaxWidth(),
             )
-        } else {
-            BoxWithConstraints(
+        } else if (flattened.isEmpty()) {
+            CarAllCleanFaultsPanel(
+                unitCount = faultScan.results.size,
+                isCompact = isCompact,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
+            )
+        } else {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false),
+                shape = RoundedCornerShape(12.dp),
+                color = VagcanColors.Surface,
+                border = BorderStroke(1.dp, VagcanColors.Outline),
             ) {
-                val compactLayout = isCompact || maxWidth < 640.dp || maxHeight < 280.dp
-                val gap = if (compactLayout) 8.dp else 12.dp
-                val columns = if (pageItems.size == 1) 1 else 2
-                val chunkedRows = pageItems.chunked(columns)
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    pageItems.forEachIndexed { idx, entry ->
+                        if (idx > 0) {
+                            HorizontalDivider(color = VagcanColors.OutlineSubtle)
+                        }
+                        when (entry) {
+                            is FaultListEntry.DtcRow -> FaultListDtcRow(
+                                entry = entry,
+                                compact = isCompact,
+                            )
 
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(gap),
-                ) {
-                    chunkedRows.forEach { rowItems ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(gap),
-                        ) {
-                            rowItems.forEach { result ->
-                                CarUnitFaultCard(
-                                    result = result,
-                                    compact = compactLayout,
-                                    maxVisibleDtcs = if (compactLayout) 2 else 3,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight(),
-                                )
-                            }
-                            repeat((columns - rowItems.size).coerceAtLeast(0)) {
-                                Spacer(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight(),
-                                )
-                            }
+                            is FaultListEntry.UnitStatusRow -> FaultListUnitStatusRow(
+                                entry = entry,
+                                compact = isCompact,
+                            )
                         }
                     }
                 }
             }
-        }
-    }
-}
 
-@Composable
-private fun CarUnitFaultCard(
-    result: UnitFaultResult,
-    compact: Boolean,
-    maxVisibleDtcs: Int,
-    modifier: Modifier = Modifier,
-) {
-    val hasFaults = result.status == UnitFaultStatus.OK && result.faults.isNotEmpty()
-    val hasActiveFault = result.faults.any { it.isActive }
-    val statusColor = when (result.status) {
-        UnitFaultStatus.OK -> when {
-            result.faults.isEmpty() -> VagcanColors.Ok
-            hasActiveFault -> VagcanColors.Error
-            else -> VagcanColors.Warning
-        }
-
-        UnitFaultStatus.PENDING -> VagcanColors.Accent
-        UnitFaultStatus.NO_ANSWER -> VagcanColors.TextSecondary
-        UnitFaultStatus.REFUSED -> VagcanColors.Warning
-        UnitFaultStatus.BUS_ERROR,
-        UnitFaultStatus.ERROR,
-        -> VagcanColors.Error
-    }
-    val statusLabel = when (result.status) {
-        UnitFaultStatus.OK -> when (result.faults.size) {
-            0 -> "OK"
-            1 -> "1 fault"
-            else -> "${result.faults.size} faults"
-        }
-
-        UnitFaultStatus.PENDING -> "Scanning\u2026"
-        UnitFaultStatus.NO_ANSWER -> "No answer"
-        UnitFaultStatus.REFUSED -> "Refused"
-        UnitFaultStatus.BUS_ERROR -> "Bus error"
-        UnitFaultStatus.ERROR -> "Error"
-    }
-
-    val borderColor = when {
-        hasActiveFault -> VagcanColors.Error.copy(alpha = 0.7f)
-        hasFaults -> VagcanColors.Warning.copy(alpha = 0.55f)
-        else -> VagcanColors.Outline
-    }
-
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        color = VagcanColors.Surface,
-        border = BorderStroke(1.dp, borderColor),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = if (compact) 10.dp else 14.dp, vertical = if (compact) 8.dp else 10.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 7.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            if (okUnitCount > 0) {
                 Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 8.dp),
                 ) {
                     Box(
                         modifier = Modifier
                             .size(7.dp)
                             .clip(CircleShape)
-                            .background(statusColor),
+                            .background(VagcanColors.Ok),
                     )
                     Text(
-                        text = result.unitName,
-                        style = if (compact) {
-                            MaterialTheme.typography.titleSmall
-                        } else {
-                            MaterialTheme.typography.titleMedium
-                        },
-                        color = VagcanColors.TextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    Text(
-                        text = String.format(Locale.US, "0x%03X", result.requestId),
+                        text = "$okUnitCount other ${if (okUnitCount == 1) "ECU" else "ECUs"} clean (0 faults)",
                         style = VagcanType.monoSmall,
-                        color = VagcanColors.TextMuted,
+                        color = VagcanColors.TextSecondary,
                         maxLines = 1,
                     )
                 }
-
-                Text(
-                    text = statusLabel,
-                    style = VagcanType.monoSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = statusColor,
-                    maxLines = 1,
-                )
             }
+            Spacer(modifier = Modifier.weight(1f))
+        }
+    }
+}
 
-            if (hasFaults) {
-                HorizontalDivider(color = VagcanColors.OutlineSubtle)
-                val visible = result.faults.take(maxVisibleDtcs)
-                visible.forEachIndexed { idx, dtc ->
-                    if (idx > 0) {
-                        HorizontalDivider(color = VagcanColors.OutlineSubtle.copy(alpha = 0.5f))
-                    }
-                    CarFaultDtcRow(dtc = dtc, compact = compact)
-                }
-                val hiddenCount = result.faults.size - visible.size
-                if (hiddenCount > 0) {
+@Composable
+private fun CarAllCleanFaultsPanel(
+    unitCount: Int,
+    isCompact: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(if (isCompact) 0.92f else 0.72f),
+            shape = RoundedCornerShape(12.dp),
+            color = VagcanColors.Surface,
+            border = BorderStroke(1.dp, VagcanColors.Ok.copy(alpha = 0.55f)),
+        ) {
+            Row(
+                modifier = Modifier.padding(if (isCompact) 16.dp else 22.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(VagcanColors.Ok),
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = "+$hiddenCount more",
-                        style = VagcanType.monoSmall,
-                        color = VagcanColors.TextMuted,
-                        maxLines = 1,
+                        text = "No stored faults",
+                        style = if (isCompact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                        color = VagcanColors.TextPrimary,
+                    )
+                    Text(
+                        text = "All $unitCount scanned ECUs reported 0 faults.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = VagcanColors.TextSecondary,
                     )
                 }
-            } else if (result.status != UnitFaultStatus.OK && !result.error.isNullOrBlank()) {
-                HorizontalDivider(color = VagcanColors.OutlineSubtle)
-                Text(
-                    text = result.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = VagcanColors.TextSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            } else if (result.status == UnitFaultStatus.OK) {
-                Text(
-                    text = "No faults",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = VagcanColors.TextMuted,
-                    maxLines = 1,
-                )
             }
         }
     }
 }
 
 @Composable
-private fun CarFaultDtcRow(
-    dtc: DecodedDtcData,
+private fun FaultListDtcRow(
+    entry: FaultListEntry.DtcRow,
     compact: Boolean,
 ) {
+    val dtc = entry.dtc
     val rawHex = dtc.rawCodeHex.uppercase(Locale.US)
     val primaryCode = dtc.displayCode?.takeIf { it.isNotBlank() } ?: rawHex
     val titleText = dtc.text?.takeIf { it.isNotBlank() } ?: "Raw DTC $rawHex"
+    val dotColor = if (dtc.isActive) VagcanColors.Error else VagcanColors.Warning
 
     val metaParts = buildList {
+        add(entry.unitLabel)
         add(primaryCode)
         dtc.mileageKm?.let { km ->
             add(String.format(Locale.US, "%,d km", km).replace(',', ' '))
@@ -322,51 +261,103 @@ private fun CarFaultDtcRow(
         dtc.timestampText?.takeIf { it.isNotBlank() }?.let { add(it) }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            text = titleText,
-            style = if (compact) {
-                MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium)
-            } else {
-                MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
-            },
-            color = if (dtc.text.isNullOrBlank()) VagcanColors.TextSecondary else VagcanColors.TextPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                horizontal = if (compact) 12.dp else 16.dp,
+                vertical = if (compact) 8.dp else 10.dp,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(dotColor),
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
+            Text(
+                text = titleText,
+                style = if (compact) {
+                    MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
+                } else {
+                    MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium)
+                },
+                color = if (dtc.text.isNullOrBlank()) VagcanColors.TextSecondary else VagcanColors.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text(
                 text = metaParts.joinToString(" \u00b7 "),
                 style = VagcanType.monoSmall,
                 color = VagcanColors.TextSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 6.dp),
             )
-
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (dtc.isActive) {
-                    FaultStatusBadge(
-                        label = "Active",
-                        textColor = VagcanColors.Error,
-                        containerColor = VagcanColors.ErrorContainer,
-                    )
-                } else if (dtc.isConfirmed) {
-                    FaultStatusBadge(
-                        label = "Stored",
-                        textColor = VagcanColors.Warning,
-                        containerColor = VagcanColors.WarningContainer,
-                    )
-                }
-            }
         }
+
+        if (dtc.isActive) {
+            FaultStatusBadge(
+                label = "Active",
+                textColor = VagcanColors.Error,
+                containerColor = VagcanColors.ErrorContainer,
+            )
+        } else if (dtc.isConfirmed) {
+            FaultStatusBadge(
+                label = "Stored",
+                textColor = VagcanColors.Warning,
+                containerColor = VagcanColors.WarningContainer,
+            )
+        }
+    }
+}
+
+@Composable
+private fun FaultListUnitStatusRow(
+    entry: FaultListEntry.UnitStatusRow,
+    compact: Boolean,
+) {
+    val color = when (entry.status) {
+        UnitFaultStatus.REFUSED -> VagcanColors.Warning
+        UnitFaultStatus.NO_ANSWER -> VagcanColors.TextSecondary
+        else -> VagcanColors.Error
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                horizontal = if (compact) 12.dp else 16.dp,
+                vertical = if (compact) 8.dp else 10.dp,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(color),
+        )
+        Text(
+            text = entry.unitLabel,
+            style = MaterialTheme.typography.bodyMedium,
+            color = VagcanColors.TextPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = entry.detail,
+            style = VagcanType.monoSmall,
+            color = color,
+            maxLines = 1,
+        )
     }
 }
 
@@ -384,23 +375,63 @@ private fun FaultStatusBadge(
             text = label,
             style = VagcanType.monoSmall,
             color = textColor,
-            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
             maxLines = 1,
         )
     }
 }
 
-private fun sortFaultResults(results: List<UnitFaultResult>): List<UnitFaultResult> =
-    results.sortedWith(
+private fun formatUnitLabel(result: UnitFaultResult): String {
+    val hex = String.format(Locale.US, "0x%03X", result.requestId)
+    val name = result.unitName.trim()
+    return when {
+        name.isEmpty() -> "ECU $hex"
+        name.contains(hex, ignoreCase = true) -> name
+        else -> "$name ($hex)"
+    }
+}
+
+private fun buildFaultListEntries(results: List<UnitFaultResult>): List<FaultListEntry> {
+    val sorted = results.sortedWith(
         compareBy<UnitFaultResult> { result ->
             when {
                 result.status == UnitFaultStatus.OK && result.faults.any { it.isActive } -> 0
                 result.status == UnitFaultStatus.OK && result.faults.isNotEmpty() -> 1
                 result.status == UnitFaultStatus.ERROR || result.status == UnitFaultStatus.BUS_ERROR -> 2
                 result.status == UnitFaultStatus.REFUSED -> 3
-                result.status == UnitFaultStatus.PENDING -> 4
-                result.status == UnitFaultStatus.NO_ANSWER -> 5
-                else -> 6
+                result.status == UnitFaultStatus.NO_ANSWER -> 4
+                else -> 5
             }
         }.thenBy { it.requestId },
     )
+
+    val entries = ArrayList<FaultListEntry>()
+    for (unit in sorted) {
+        val label = formatUnitLabel(unit)
+        when (unit.status) {
+            UnitFaultStatus.OK -> {
+                for (dtc in unit.faults.sortedByDescending { it.isActive }) {
+                    entries.add(FaultListEntry.DtcRow(unitLabel = label, dtc = dtc))
+                }
+            }
+
+            UnitFaultStatus.PENDING -> Unit
+            UnitFaultStatus.NO_ANSWER -> entries.add(
+                FaultListEntry.UnitStatusRow(label, unit.status, "No answer"),
+            )
+
+            UnitFaultStatus.REFUSED -> entries.add(
+                FaultListEntry.UnitStatusRow(label, unit.status, unit.error ?: "Refused"),
+            )
+
+            UnitFaultStatus.BUS_ERROR -> entries.add(
+                FaultListEntry.UnitStatusRow(label, unit.status, unit.error ?: "Bus error"),
+            )
+
+            UnitFaultStatus.ERROR -> entries.add(
+                FaultListEntry.UnitStatusRow(label, unit.status, unit.error ?: "Error"),
+            )
+        }
+    }
+    return entries
+}

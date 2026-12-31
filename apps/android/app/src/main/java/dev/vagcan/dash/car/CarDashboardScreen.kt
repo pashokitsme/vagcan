@@ -1,5 +1,7 @@
 package dev.vagcan.dash.car
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.util.Log
 import androidx.annotation.DrawableRes
 import androidx.car.app.CarContext
@@ -9,6 +11,7 @@ import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarIcon
 import androidx.car.app.model.Template
 import androidx.car.app.navigation.model.NavigationTemplate
+import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.IconCompat
 import dev.vagcan.dash.R
 
@@ -76,21 +79,40 @@ class CarDashboardScreen(
         },
     )
 
+    private val iconCache = HashMap<Int, CarIcon>()
+
     override fun onGetTemplate(): Template {
         val sig = controller.state.value.templateSignature
         Log.i(TAG, "onGetTemplate mode=${sig.mode} pages=${sig.pageCount} faultPages=${sig.faultPageCount}")
         return buildDashboardTemplate(
             signature = sig,
             carAppApiLevel = carContext.carAppApiLevel,
-            iconProvider = { resId ->
-                CarIcon.Builder(IconCompat.createWithResource(carContext, resId)).build()
-            },
+            iconProvider = ::loadBitmapCarIcon,
             callbacks = callbacks,
         )
     }
 
+    /**
+     * Renders vector drawables to explicit ARGB bitmaps (`IconCompat.createWithBitmap`) instead of
+     * `IconCompat.createWithResource` so Android Auto's host icon cache can never serve stale
+     * shifted icons when `R.drawable.*` integer IDs change across APK updates.
+     */
+    private fun loadBitmapCarIcon(@DrawableRes resId: Int): CarIcon {
+        return iconCache.getOrPut(resId) {
+            val drawable = ContextCompat.getDrawable(carContext, resId)
+                ?: return@getOrPut CarIcon.Builder(IconCompat.createWithResource(carContext, resId)).build()
+            val sizePx = ICON_BITMAP_PX
+            val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            drawable.setBounds(0, 0, sizePx, sizePx)
+            drawable.draw(canvas)
+            CarIcon.Builder(IconCompat.createWithBitmap(bitmap)).build()
+        }
+    }
+
     companion object {
         private const val TAG = "VagcanCarScreen"
+        private const val ICON_BITMAP_PX = 64
         const val LABEL_PREV = "Prev"
         const val LABEL_NEXT = "Next"
         const val LABEL_BACK = "Back"
