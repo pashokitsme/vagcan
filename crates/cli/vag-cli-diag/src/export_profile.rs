@@ -81,15 +81,21 @@ pub async fn run(opts: Options) -> Result<()> {
 			opts.port.unwrap_or(0),
 		)
 		.await?;
-		vag_cli_core::out!("{}", render_card(&compiled, written.as_deref(), Some(&handle.url)));
 		let ansi = vag_cli_core::report::Colour::for_stderr() == vag_cli_core::report::Colour::Always;
-		let qr_text = qr::render_qr(&handle.url, ansi)?;
-		vag_cli_core::say!("\n{qr_text}\nScan on phone (same Wi-Fi); Ctrl-C ends it");
-		vag_cli_core::say!(
-			"listening on {}; pass --host <IP> if your phone cannot reach {}",
-			handle.bind_addr,
-			handle.advertised_host
-		);
+		if std::io::stdout().is_terminal() && std::io::stderr().is_terminal() {
+			let (side, footer) = qr_side_metadata(&compiled, written.as_deref());
+			let card = qr::render_qr_card(&handle.url, &side, &footer, ansi)?;
+			vag_cli_core::say!("{card}");
+		} else {
+			vag_cli_core::out!("{}", render_card(&compiled, written.as_deref(), Some(&handle.url)));
+			let qr_text = qr::render_qr(&handle.url, ansi)?;
+			vag_cli_core::say!("\n{qr_text}\nScan on phone (same Wi-Fi); Ctrl-C ends it");
+			vag_cli_core::say!(
+				"listening on {}; pass --host <IP> if your phone cannot reach {}",
+				handle.bind_addr,
+				handle.advertised_host
+			);
+		}
 		let _ = task.await;
 		return Ok(());
 	}
@@ -171,6 +177,46 @@ pub async fn compile(vin: Option<&str>) -> Result<Compiled> {
 /// Write `.vagprofile` bytes atomically via [`vag_cli_core::datadir::replace_file`].
 pub fn write_bundle(path: &Path, gzip_bytes: &[u8]) -> Result<()> {
 	vag_cli_core::datadir::replace_file(path, gzip_bytes)
+}
+
+fn qr_side_metadata(compiled: &Compiled, written: Option<&Path>) -> (Vec<qr::SideLine>, Vec<String>) {
+	let profile = &compiled.profile;
+	let count = |n: usize, what: &str| format!("{n} {}", crate::render::plural(n, what));
+	let source_label = match (&profile.source.kind, &profile.source.project) {
+		(SourceKind::Odis, Some(project)) => format!("ODIS {project}"),
+		(SourceKind::Odis, None) => "ODIS".to_string(),
+		(SourceKind::Vcds, _) => "VCDS".to_string(),
+	};
+	let total_channels: usize = profile.units.iter().map(|u| u.channels.len()).sum();
+	let total_dtcs: usize = profile.units.iter().map(|u| u.dtcs.len()).sum();
+	let dash_summary = match &profile.dash {
+		Some(d) => count(d.pages.len(), "dash page"),
+		None => "no dash.toml".to_string(),
+	};
+
+	let side = vec![
+		qr::SideLine::Bold(profile.vin.clone()),
+		qr::SideLine::Muted(facts([source_label, format!("schema v{}", profile.schema_version)])),
+		qr::SideLine::Blank,
+		qr::SideLine::Muted(facts([count(profile.units.len(), "unit"), count(total_channels, "channel")])),
+		qr::SideLine::Muted(facts([count(total_dtcs, "fault text"), dash_summary])),
+		qr::SideLine::Blank,
+		qr::SideLine::Muted("Scan on phone (same Wi-Fi)".to_string()),
+		qr::SideLine::Muted("Ctrl-C ends it".to_string()),
+		qr::SideLine::Muted("--host <IP> if unreachable".to_string()),
+	];
+
+	let mut footer = Vec::new();
+	if let Some(path) = written {
+		let size = compiled.gzip_bytes.len();
+		footer.push(format!(
+			"written {} ({} {})",
+			vag_cli_core::datadir::tilde(path),
+			size,
+			crate::render::plural(size, "byte")
+		));
+	}
+	(side, footer)
 }
 
 /// Render the `gh pr view`-style stdout summary card for an exported profile.

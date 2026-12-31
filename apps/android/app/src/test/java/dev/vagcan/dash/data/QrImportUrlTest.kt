@@ -28,7 +28,8 @@ class QrImportUrlTest {
     private val validToken = "a1b2c3"
     private val validSha256 = "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90"
     private val upperSha256 = validSha256.uppercase()
-    private val samplePath = "/profile/SIMVIN00000000001"
+    private val samplePath = "/p/SIMVIN00000000001"
+    private val legacySamplePath = "/profile/SIMVIN00000000001"
 
     @Test
     fun acceptsValidPrivateLinkLocalAndLoopbackIpv4Urls() {
@@ -55,8 +56,8 @@ class QrImportUrlTest {
             assertEquals("http://$host:8765$samplePath", compact.redactedUrl)
             assertFalse("toString must never leak token", compact.toString().contains(validToken))
 
-            // Optional explicit sha256 query parameter remains supported for backwards compatibility.
-            val raw = "  http://$host:8765$samplePath?t=$validToken&sha256=$upperSha256  "
+            // Legacy `/profile/<VIN>` path with optional explicit sha256 query parameter remains supported.
+            val raw = "  http://$host:8765$legacySamplePath?t=$validToken&sha256=$upperSha256  "
             val result = QrImportUrl.parse(raw)
             assertTrue("expected valid URL for $host, got: ${result.exceptionOrNull()}", result.isSuccess)
             val parsed = result.getOrThrow()
@@ -64,7 +65,7 @@ class QrImportUrlTest {
             assertEquals(8765, parsed.port)
             assertEquals(validToken, parsed.token)
             assertEquals(validSha256, parsed.sha256)
-            assertEquals("http://$host:8765$samplePath", parsed.redactedUrl)
+            assertEquals("http://$host:8765$legacySamplePath", parsed.redactedUrl)
             assertFalse("redactedUrl must omit query params", parsed.redactedUrl.contains("?"))
             assertFalse("toString must never leak token", parsed.toString().contains(validToken))
         }
@@ -93,9 +94,12 @@ class QrImportUrlTest {
             "ftp://192.168.1.42:8765$samplePath?t=$secretToken",
             // Wrong paths
             "http://192.168.1.42:8765/other?t=$secretToken",
+            "http://192.168.1.42:8765/p/?t=$secretToken",
+            "http://192.168.1.42:8765/p/..?t=$secretToken",
             "http://192.168.1.42:8765/profile/?t=$secretToken",
             "http://192.168.1.42:8765/profile/..?t=$secretToken",
             "http://192.168.1.42:8765$samplePath/extra?t=$secretToken",
+            "http://192.168.1.42:8765$legacySamplePath/extra?t=$secretToken",
             // Missing / bad ports
             "http://192.168.1.42$samplePath?t=$secretToken",
             "http://192.168.1.42:0$samplePath?t=$secretToken",

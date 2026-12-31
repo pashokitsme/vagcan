@@ -1,9 +1,10 @@
 //! Tokenized in-memory LAN HTTP/1.1 server for `vagcan export-profile --qr`.
 //!
-//! Serves strictly one in-memory `.vagprofile` bundle on `/profile/<VIN>?t=<6-hex>`,
-//! validating a per-run CSPRNG token in constant time, exposing the bundle's SHA-256
-//! digest via the `X-Vagcan-Sha256` response header, and staying open across multiple
-//! downloads until Ctrl-C (`SIGINT`) or explicit shutdown. Zero filesystem reads or writes.
+//! Serves strictly one in-memory `.vagprofile` bundle on `/p/<VIN>?t=<6-hex>` (also
+//! accepting the legacy `/profile/<VIN>?t=<6-hex>` path), validating a per-run CSPRNG
+//! token in constant time, exposing the bundle's SHA-256 digest via the `X-Vagcan-Sha256`
+//! response header, and staying open across multiple downloads until Ctrl-C (`SIGINT`) or
+//! explicit shutdown. Zero filesystem reads or writes.
 
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket};
 use std::sync::Arc;
@@ -16,8 +17,12 @@ use tokio::sync::oneshot;
 use tokio::task::JoinHandle;
 use vag_cli_core::report::Advice as _;
 
-/// HTTP path prefix served by the transfer server (`/profile/<VIN>`).
-const PROFILE_PATH_PREFIX: &str = "/profile/";
+/// Compact HTTP path prefix advertised by the transfer server (`/p/<VIN>`) so LAN URLs
+/// stay within QR Version 3 (29×29 modules at low error correction).
+const PROFILE_PATH_PREFIX: &str = "/p/";
+
+/// Legacy HTTP path prefix still accepted by the server (`/profile/<VIN>`).
+const LEGACY_PROFILE_PATH_PREFIX: &str = "/profile/";
 
 /// Maximum accepted HTTP request head size (16 KiB, matching `dash/edit.rs`).
 const MAX_HEAD: usize = 16 * 1024;
@@ -391,7 +396,8 @@ fn respond(state: &ServerState, head: &str) -> (String, String, Option<String>, 
 		);
 	}
 	let expected_path = format!("{PROFILE_PATH_PREFIX}{}", state.vin);
-	if req.path != expected_path {
+	let legacy_path = format!("{LEGACY_PROFILE_PATH_PREFIX}{}", state.vin);
+	if req.path != expected_path && req.path != legacy_path {
 		return (
 			method,
 			path,
@@ -540,7 +546,7 @@ mod tests {
 		assert!(
 			handle
 				.url
-				.starts_with(&format!("http://127.0.0.1:{}/profile/SIMVIN00000000001?t=", handle.bind_addr.port()))
+				.starts_with(&format!("http://127.0.0.1:{}/p/SIMVIN00000000001?t=", handle.bind_addr.port()))
 		);
 		assert!(!handle.url.contains("sha256="), "sha256 belongs in X-Vagcan-Sha256 header, not URL");
 
@@ -573,6 +579,12 @@ mod tests {
 		assert!(head.contains(&format!("X-Vagcan-Sha256: {sha256}\r\n")), "{head}");
 		assert!(body.is_empty(), "HEAD body must be empty");
 
+		// Legacy `/profile/<VIN>` alias also returns 200 OK with the same token.
+		let legacy_target = target.replacen("/p/", "/profile/", 1);
+		let legacy_req = format!("HEAD {legacy_target} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
+		let (head, _) = send_raw(handle.bind_addr, legacy_req.as_bytes()).await;
+		assert!(head.starts_with("HTTP/1.1 200 OK\r\n"), "legacy path: {head}");
+
 		// Clean shutdown terminates accept loop promptly.
 		let _ = shutdown.send(());
 		tokio::time::timeout(Duration::from_secs(2), task)
@@ -592,7 +604,7 @@ mod tests {
 		assert_eq!(token.len(), 6);
 		assert!(token.bytes().all(|b| b.is_ascii_hexdigit()));
 
-		let path = "/profile/SIMVIN00000000001";
+		let path = "/p/SIMVIN00000000001";
 
 		// Missing token -> 403 Forbidden (never bundle bytes)
 		let (head, body) = send_raw(handle.bind_addr, format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n").as_bytes()).await;
@@ -616,7 +628,16 @@ mod tests {
 		assert_ne!(body, bytes);
 
 		// Wrong paths -> 404 Not Found
-		for wrong_path in ["/", "/etc/passwd", "/profile/", "/profile/OTHERVIN", "/profile/SIMVIN00000000001/extra"] {
+		for wrong_path in [
+			"/",
+			"/etc/passwd",
+			"/p/",
+			"/p/OTHERVIN",
+			"/p/SIMVIN00000000001/extra",
+			"/profile/",
+			"/profile/OTHERVIN",
+			"/profile/SIMVIN00000000001/extra",
+		] {
 			let req = format!("GET {wrong_path}?t={token} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
 			let (head, body) = send_raw(handle.bind_addr, req.as_bytes()).await;
 			assert!(head.starts_with("HTTP/1.1 404 Not Found\r\n"), "{wrong_path}: {head}");

@@ -22,16 +22,18 @@ data class ParsedImportUrl(
 
 /**
  * Strict validator for local-network `.vagprofile` transfer URLs:
- * `http://<private-or-shared-or-linklocal-or-loopback-ipv4>:<port>/profile/<VIN>?t=<4..32-hex>`
- * (an optional `&sha256=<64-hex>` parameter is also accepted, while normal transfers carry the
- * SHA-256 digest in the `X-Vagcan-Sha256` HTTP response header).
+ * `http://<private-or-shared-or-linklocal-or-loopback-ipv4>:<port>/p/<VIN>?t=<4..32-hex>`
+ * (both `/p/<VIN>` and legacy `/profile/<VIN>` paths are accepted, and an optional
+ * `&sha256=<64-hex>` parameter is also accepted while normal transfers carry the SHA-256
+ * digest in the `X-Vagcan-Sha256` HTTP response header).
  *
  * Rejects public IPv4 addresses, RFC 2544 TUN ranges, DNS hostnames, non-HTTP schemes, unexpected
  * paths, userinfo, fragments, and missing/duplicate/non-hex query parameters without ever echoing
  * the secret `t=` token in error messages.
  */
 object QrImportUrl {
-    const val EXPECTED_PATH_PREFIX = "/profile/"
+    const val EXPECTED_PATH_PREFIX = "/p/"
+    private val ACCEPTED_PATH_PREFIXES = listOf("/p/", "/profile/")
     private const val MIN_TOKEN_HEX_LENGTH = 4
     private const val MAX_TOKEN_HEX_LENGTH = 32
     private const val SHA256_HEX_LENGTH = 64
@@ -96,7 +98,7 @@ object QrImportUrl {
             ?: return Result.failure(IllegalArgumentException("Import URL port must be in 1..65535"))
 
         val rawPath = uri.rawPath.orEmpty()
-        val profileName = parseProfilePath(rawPath)
+        val (matchedPrefix, profileName) = parseProfilePath(rawPath)
             ?: return Result.failure(
                 IllegalArgumentException("Import URL path must be $EXPECTED_PATH_PREFIX<VIN>"),
             )
@@ -132,7 +134,7 @@ object QrImportUrl {
             null
         }
 
-        val redactedUrl = "http://$host:$port$EXPECTED_PATH_PREFIX$profileName"
+        val redactedUrl = "http://$host:$port$matchedPrefix$profileName"
         val normalizedRaw = if (sha256 != null) {
             "$redactedUrl?t=$token&sha256=$sha256"
         } else {
@@ -204,14 +206,14 @@ object QrImportUrl {
         return result
     }
 
-    private fun parseProfilePath(rawPath: String): String? {
-        if (!rawPath.startsWith(EXPECTED_PATH_PREFIX)) return null
-        val name = rawPath.removePrefix(EXPECTED_PATH_PREFIX)
+    private fun parseProfilePath(rawPath: String): Pair<String, String>? {
+        val prefix = ACCEPTED_PATH_PREFIXES.firstOrNull { rawPath.startsWith(it) } ?: return null
+        val name = rawPath.removePrefix(prefix)
         if (name.isEmpty() || name.length > MAX_PROFILE_NAME_LENGTH) return null
         if (!name.all { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it == '-' || it == '_' }) {
             return null
         }
-        return name
+        return prefix to name
     }
 
     private fun isHexInRange(value: String, minLength: Int, maxLength: Int): Boolean =
