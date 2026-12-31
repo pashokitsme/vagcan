@@ -21,8 +21,8 @@ Requirements for Milestone v0.5 (*Android Auto Telemetry & ESP32 BLE Bridge*). E
 
 ### Per-Car Profile Export & LAN QR Transfer
 
-- [ ] **PROF-01**: `vagcan export-profile <VIN>` compiles a versioned, self-contained, single-source (ODIS or VCDS, never mixed) car profile bundle from `~/.vagcan/` containing vehicle metadata, identified ECU inventory (`units.json` with CAN IDs / `F187` / `F19E`), resolved measurement channels & scaling formulas, ODX-scoped DTC fault dictionary, and optional `dash.toml` pages/alarms.
-- [ ] **PROF-02**: `vagcan export-profile <VIN> -o <path>` writes the profile bundle atomically to disk with integrity digest and schema version (verified by unit and `trycmd` e2e tests on synthetic fixtures).
+- [x] **PROF-01**: `vagcan export-profile <VIN>` compiles a versioned, self-contained, single-source (ODIS or VCDS, never mixed) car profile bundle from `~/.vagcan/` containing vehicle metadata, identified ECU inventory (`units.json` with CAN IDs / `F187` / `F19E`), resolved measurement channels & scaling formulas, ODX-scoped DTC fault dictionary, and optional `dash.toml` pages/alarms.
+- [x] **PROF-02**: `vagcan export-profile <VIN> -o <path>` writes the profile bundle atomically to disk with integrity digest and schema version (verified by unit and `trycmd` e2e tests on synthetic fixtures).
 - [ ] **PROF-03**: `vagcan export-profile <VIN> --qr` serves the profile bundle over a one-shot LAN HTTP server bound to the local network with a per-run 128-bit CSPRNG token, renders the download URL as a UTF-8 QR code directly in the terminal, and shuts down automatically after successful transfer (or timeout/Ctrl-C).
 
 ### Android Companion & Rust-Backed BLE Telemetry Engine
@@ -75,8 +75,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | FWBLE-01 | Phase 7 | Complete |
 | FWBLE-02 | Phase 7 | Complete |
 | FWBLE-03 | Phase 7 | Complete |
-| PROF-01 | Phase 8 | Pending |
-| PROF-02 | Phase 8 | Pending |
+| PROF-01 | Phase 8 | Complete |
+| PROF-02 | Phase 8 | Complete |
 | PROF-03 | Phase 8 | Pending |
 | BLEAPP-01 | Phase 9 | Pending |
 | BLEAPP-02 | Phase 9 | Pending |

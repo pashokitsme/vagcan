@@ -4,16 +4,17 @@ milestone: v0.5
 milestone_name: Android Auto Telemetry & ESP32 BLE Bridge
 current_phase: 8
 current_phase_name: Per-Car Profile Export & LAN QR Transfer
-status: discussing
-stopped_at: Phase 7 complete; starting Phase 8 discuss
-last_updated: "2026-12-31T13:23:00.000Z"
+status: executing
+stopped_at: Completed 08-01-PLAN.md
+last_updated: "2026-12-31T13:50:43.799Z"
 last_activity: 2026-12-31
-last_activity_desc: Phase 7 complete (BLE batching + Quiet OLED, +184 B ble / +24 B no-ble); starting Phase 8
+last_activity_desc: Completed Plan 08-01 (vag-data-profile crate + single-source export_profile compiler)
+state_head: 131a97edd17acc8b9d465cb27196a1dc75207031
 progress:
   total_phases: 5
   completed_phases: 2
-  total_plans: 4
-  completed_plans: 4
+  total_plans: 6
+  completed_plans: 5
   percent: 40
 ---
 
@@ -29,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-31)
 ## Current Position
 
 Phase: 8 of 10 (Per-Car Profile Export & LAN QR Transfer — 3 of 5 in v0.5)
-Plan: Not started (discussing Phase 8)
-Status: Discussing Phase 8
-Last activity: 2026-12-31 — Phase 7 complete (BLE batching + Quiet OLED, +184 B ble / +24 B no-ble); starting Phase 8
+Plan: 2 of 2
+Status: Ready to execute Plan 08-02
+Last activity: 2026-12-31 — Completed Plan 08-01 (vag-data-profile crate + single-source export_profile compiler)
 
 Progress: [████░░░░░░] 40%
 
@@ -58,6 +59,7 @@ Progress: [████░░░░░░] 40%
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | Phase 06 P01 | 6min | 2 tasks | 23 files |
+| Phase 08 P01 | 10min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -72,6 +74,7 @@ Recent decisions affecting v0.5 work:
 - [v0.5 Roadmap]: Share `vag-uds-transport::link` and `vag-uds-client` decoding with Kotlin via a `cargo-ndk` (`arm64-v8a`) + UniFFI Rust core crate (Phase 9) before building the custom 60 fps `SurfaceCallback` dashboard UI (Phase 10).
 - [Phase 06]: Locked Android Auto PoC identity dev.vagcan.dash, label vagcan, minSdk 29, compileSdk 36, targetSdk 35, Gradle 8.13 + AGP 8.13.2 + Kotlin 2.1.21 + androidx.car.app 1.7.0.
 - [Phase 06]: Attached minimal single-item no-op ActionStrip (vagcan, never Action.APP_ICON) to NavigationTemplate to satisfy AOSP NavigationTemplate.Builder.build() invariant while keeping D-02 clutter-free.
+- [Phase 08]: Enable serde_json float_roundtrip in vag-data-profile for exact IEEE-754 f64 round-tripping
 
 ### Pending Todos
 
@@ -91,9 +94,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-31T12:42:35.512Z
-Stopped at: Phase 6 complete; starting Phase 7 discuss
-Resume file: .planning/phases/06-android-auto-poc-pixel-9-sideload-gate/06-VERIFICATION.md
+Last session: 2026-12-31T13:50:43.755Z
+Stopped at: Completed 08-01-PLAN.md
+Resume file: None
 
 ## Operator Next Steps
 
