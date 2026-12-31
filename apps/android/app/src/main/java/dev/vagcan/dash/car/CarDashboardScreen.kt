@@ -155,6 +155,17 @@ class CarDashboardScreen(
                                 onClick = callbacks.onDismissAlarm,
                             ),
                         )
+                        stripBuilder.addAction(
+                            buildAction(
+                                title = LABEL_FAULTS,
+                                iconRes = R.drawable.ic_car_faults,
+                                primary = false,
+                                enabled = true,
+                                carAppApiLevel = carAppApiLevel,
+                                iconProvider = iconProvider,
+                                onClick = callbacks.onToggleFaults,
+                            ),
+                        )
                     } else {
                         stripBuilder.addAction(
                             buildIconOnlyAction(
@@ -168,42 +179,41 @@ class CarDashboardScreen(
                                 },
                             ),
                         )
+                        stripBuilder.addAction(
+                            buildIconOnlyAction(
+                                fallbackTitle = LABEL_NEXT,
+                                iconRes = R.drawable.ic_car_next,
+                                enabled = canCyclePages,
+                                carAppApiLevel = carAppApiLevel,
+                                iconProvider = iconProvider,
+                                onClick = {
+                                    if (canCyclePages) callbacks.onNextPage()
+                                },
+                            ),
+                        )
+                        stripBuilder.addAction(
+                            buildAction(
+                                title = LABEL_STOPWATCH,
+                                iconRes = R.drawable.ic_car_stopwatch,
+                                primary = false,
+                                enabled = true,
+                                carAppApiLevel = carAppApiLevel,
+                                iconProvider = iconProvider,
+                                onClick = callbacks.onToggleStopwatch,
+                            ),
+                        )
+                        stripBuilder.addAction(
+                            buildAction(
+                                title = LABEL_FAULTS,
+                                iconRes = R.drawable.ic_car_faults,
+                                primary = false,
+                                enabled = true,
+                                carAppApiLevel = carAppApiLevel,
+                                iconProvider = iconProvider,
+                                onClick = callbacks.onToggleFaults,
+                            ),
+                        )
                     }
-
-                    stripBuilder.addAction(
-                        buildIconOnlyAction(
-                            fallbackTitle = LABEL_NEXT,
-                            iconRes = R.drawable.ic_car_next,
-                            enabled = canCyclePages,
-                            carAppApiLevel = carAppApiLevel,
-                            iconProvider = iconProvider,
-                            onClick = {
-                                if (canCyclePages) callbacks.onNextPage()
-                            },
-                        ),
-                    )
-                    stripBuilder.addAction(
-                        buildAction(
-                            title = LABEL_STOPWATCH,
-                            iconRes = R.drawable.ic_car_stopwatch,
-                            primary = false,
-                            enabled = true,
-                            carAppApiLevel = carAppApiLevel,
-                            iconProvider = iconProvider,
-                            onClick = callbacks.onToggleStopwatch,
-                        ),
-                    )
-                    stripBuilder.addAction(
-                        buildAction(
-                            title = LABEL_FAULTS,
-                            iconRes = R.drawable.ic_car_faults,
-                            primary = false,
-                            enabled = true,
-                            carAppApiLevel = carAppApiLevel,
-                            iconProvider = iconProvider,
-                            onClick = callbacks.onToggleFaults,
-                        ),
-                    )
                 }
 
                 CarDashboardMode.STOPWATCH -> {

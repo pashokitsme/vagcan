@@ -97,7 +97,7 @@ class CarDashboardTemplateTest {
     }
 
     @Test
-    fun telemetryAlarmActiveReplacesPrevWithPrimaryDismiss() {
+    fun telemetryAlarmActiveShowsOnlyPrimaryDismissAndFaults() {
         val signature = CarTemplateSignature(
             mode = CarDashboardMode.TELEMETRY,
             pageCount = 2,
@@ -106,23 +106,27 @@ class CarDashboardTemplateTest {
         )
 
         var dismissClicks = 0
+        var faultClicks = 0
         val template = CarDashboardScreen.buildDashboardTemplate(
             signature = signature,
             callbacks = CarDashboardCallbacks(
                 onDismissAlarm = { dismissClicks++ },
+                onToggleFaults = { faultClicks++ },
             ),
         )
 
         val actions = assertCommonNavigationConstraints(template)
-        assertEquals(4, actions.size)
+        assertEquals(2, actions.size)
         assertEquals(CarDashboardScreen.LABEL_DISMISS, actions[0].title?.toString())
         assertTrue((actions[0].flags and Action.FLAG_PRIMARY) != 0)
         assertEquals(1, primaryCount(actions))
-        assertEquals(CarDashboardScreen.LABEL_NEXT, actions[1].title?.toString())
+        assertEquals(CarDashboardScreen.LABEL_FAULTS, actions[1].title?.toString())
         assertTrue(actions[1].isEnabled)
 
         actions[0].onClickDelegate?.sendClick(NoOpCallback)
+        actions[1].onClickDelegate?.sendClick(NoOpCallback)
         assertEquals(1, dismissClicks)
+        assertEquals(1, faultClicks)
     }
 
     @Test
