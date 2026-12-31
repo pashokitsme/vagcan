@@ -198,6 +198,7 @@ struct ParsedRequest<'a> {
 	method: &'a str,
 	path: &'a str,
 	query: Option<&'a str>,
+	client_name: Option<String>,
 	malformed: bool,
 }
 
@@ -212,11 +213,20 @@ impl<'a> ParsedRequest<'a> {
 		let extra = parts.next();
 
 		let mut malformed = method.is_empty() || target.is_empty() || !version.starts_with("HTTP/") || extra.is_some();
+		let mut client_name = None;
 
 		for line in lines.filter(|l| !l.is_empty()) {
 			match line.split_once(':') {
 				// RFC 9110 §5.6.2 token field-name; RFC 9112 §5.1 forbids whitespace before ':'.
-				Some((k, _v)) if !k.is_empty() && k.bytes().all(|b| b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b)) => {}
+				Some((k, v)) if !k.is_empty() && k.bytes().all(|b| b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b)) => {
+					if k.eq_ignore_ascii_case("X-Vagcan-Client") {
+						let clean: String = v.trim().chars().filter(|c| c.is_ascii_graphic() || *c == ' ').take(64).collect();
+						let clean = clean.trim();
+						if !clean.is_empty() {
+							client_name = Some(clean.to_string());
+						}
+					}
+				}
 				_ => malformed = true,
 			}
 		}
@@ -231,6 +241,7 @@ impl<'a> ParsedRequest<'a> {
 			method,
 			path,
 			query,
+			client_name,
 			malformed,
 		}
 	}
@@ -350,15 +361,17 @@ async fn read_head(stream: &mut TcpStream) -> std::result::Result<Option<String>
 	Ok(Some(String::from_utf8_lossy(&got[..end + 4]).into_owned()))
 }
 
-fn respond(state: &ServerState, head: &str) -> (String, String, Reply) {
+fn respond(state: &ServerState, head: &str) -> (String, String, Option<String>, Reply) {
 	let req = ParsedRequest::parse(head);
 	let method = req.method.to_string();
 	let path = req.path.to_string();
+	let client_name = req.client_name;
 
 	if req.malformed {
 		return (
 			method,
 			path,
+			client_name,
 			Reply::Error {
 				status: 400,
 				reason: "Bad Request",
@@ -371,6 +384,7 @@ fn respond(state: &ServerState, head: &str) -> (String, String, Reply) {
 		return (
 			method,
 			path,
+			client_name,
 			Reply::Error {
 				status: 405,
 				reason: "Method Not Allowed",
@@ -383,6 +397,7 @@ fn respond(state: &ServerState, head: &str) -> (String, String, Reply) {
 		return (
 			method,
 			path,
+			client_name,
 			Reply::Error {
 				status: 404,
 				reason: "Not Found",
@@ -396,6 +411,7 @@ fn respond(state: &ServerState, head: &str) -> (String, String, Reply) {
 		return (
 			method,
 			path,
+			client_name,
 			Reply::Error {
 				status: 403,
 				reason: "Forbidden",
@@ -407,6 +423,7 @@ fn respond(state: &ServerState, head: &str) -> (String, String, Reply) {
 	(
 		method,
 		path,
+		client_name,
 		Reply::Bundle {
 			vin: state.vin.clone(),
 			sha256: state.sha256.clone(),
@@ -417,11 +434,12 @@ fn respond(state: &ServerState, head: &str) -> (String, String, Reply) {
 }
 
 async fn handle_connection(mut stream: TcpStream, peer: SocketAddr, state: Arc<ServerState>) {
-	let (method, path, reply) = match tokio::time::timeout(READ_FOR, read_head(&mut stream)).await {
+	let (method, path, client_name, reply) = match tokio::time::timeout(READ_FOR, read_head(&mut stream)).await {
 		Ok(Ok(Some(head))) => respond(&state, &head),
 		Ok(Ok(None)) => (
 			String::new(),
 			String::new(),
+			None,
 			Reply::Error {
 				status: 431,
 				reason: "Request Header Fields Too Large",
@@ -437,7 +455,11 @@ async fn handle_connection(mut stream: TcpStream, peer: SocketAddr, state: Arc<S
 	vag_cli_core::wire!("{method} {path} -> {status} {reason} ({})", peer.ip());
 
 	if let Ok(Ok(Some(sent_bytes))) = tokio::time::timeout(WRITE_FOR, reply.write_to(&mut stream)).await {
-		vag_cli_core::say!("sent      {} {} to {}", sent_bytes, crate::render::plural(sent_bytes, "byte"), peer.ip());
+		vag_cli_core::wire!("transferred {sent_bytes} bytes to {}", peer.ip());
+		match client_name {
+			Some(client) => vag_cli_core::say!("sent {} to {client} ({})", state.vin, peer.ip()),
+			None => vag_cli_core::say!("sent {} to {}", state.vin, peer.ip()),
+		}
 	}
 }
 

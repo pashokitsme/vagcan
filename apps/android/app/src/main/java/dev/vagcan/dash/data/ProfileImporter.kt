@@ -1,5 +1,6 @@
 package dev.vagcan.dash.data
 
+import android.os.Build
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -55,6 +56,7 @@ class ProfileImporter(
                 readTimeout = readTimeoutMs
                 useCaches = false
                 setRequestProperty("Accept", "application/gzip, application/octet-stream")
+                clientDeviceName()?.let { setRequestProperty(HEADER_VAGCAN_CLIENT, it) }
             }
             connection = conn
 
@@ -162,6 +164,13 @@ class ProfileImporter(
         const val CONNECT_TIMEOUT_MS = 8_000
         const val READ_TIMEOUT_MS = 15_000
         private const val HEADER_VAGCAN_SHA256 = "X-Vagcan-Sha256"
+        private const val HEADER_VAGCAN_CLIENT = "X-Vagcan-Client"
+
+        private fun clientDeviceName(): String? {
+            val raw = runCatching { Build.MODEL }.getOrNull()?.trim().orEmpty()
+            val clean = raw.filter { it.code in 0x20..0x7e }.trim().take(64)
+            return clean.ifEmpty { null }
+        }
 
         private fun isExactSha256Hex(value: String): Boolean =
             value.length == 64 && value.all { ch ->
