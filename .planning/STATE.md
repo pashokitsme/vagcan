@@ -2,20 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v0.5
 milestone_name: Android Auto Telemetry & ESP32 BLE Bridge
-current_phase: 7
-current_phase_name: ESP32-C3 BLE Telemetry Transport & Quiet OLED
+current_phase: 8
+current_phase_name: Per-Car Profile Export & LAN QR Transfer
 status: discussing
-stopped_at: Phase 6 complete; starting Phase 7 discuss
-last_updated: "2026-12-31T12:43:00.000Z"
+stopped_at: Phase 7 complete; starting Phase 8 discuss
+last_updated: "2026-12-31T13:23:00.000Z"
 last_activity: 2026-12-31
-last_activity_desc: Phase 6 complete (Pixel 9 Pro + DHU 59.1 FPS HW verified); starting Phase 7
-state_head: 1a9d9cc4ce55c9871c39114af7393048b0addabe
+last_activity_desc: Phase 7 complete (BLE batching + Quiet OLED, +184 B ble / +24 B no-ble); starting Phase 8
 progress:
   total_phases: 5
-  completed_phases: 1
-  total_plans: 2
-  completed_plans: 2
-  percent: 20
+  completed_phases: 2
+  total_plans: 4
+  completed_plans: 4
+  percent: 40
 ---
 
 # Project State
@@ -25,16 +24,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-31)
 
 **Core value:** Safe, read-only, data-driven VAG diagnostics and live telemetry that works on any VAG vehicle from user-supplied diagnostic data — never hardcoding car-specific data and never exposing write services.
-**Current focus:** Phase 7 — ESP32-C3 BLE Telemetry Transport & Quiet OLED
+**Current focus:** Phase 8 — Per-Car Profile Export & LAN QR Transfer
 
 ## Current Position
 
-Phase: 7 of 10 (ESP32-C3 BLE Telemetry Transport & Quiet OLED — 2 of 5 in v0.5)
-Plan: Not started (discussing Phase 7)
-Status: Discussing Phase 7
-Last activity: 2026-12-31 — Phase 6 complete (Pixel 9 Pro + DHU 59.1 FPS HW verified); starting Phase 7
+Phase: 8 of 10 (Per-Car Profile Export & LAN QR Transfer — 3 of 5 in v0.5)
+Plan: Not started (discussing Phase 8)
+Status: Discussing Phase 8
+Last activity: 2026-12-31 — Phase 7 complete (BLE batching + Quiet OLED, +184 B ble / +24 B no-ble); starting Phase 8
 
-Progress: [██░░░░░░░░] 20%
+Progress: [████░░░░░░] 40%
 
 ## Performance Metrics
 

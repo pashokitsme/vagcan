@@ -15,9 +15,9 @@ Requirements for Milestone v0.5 (*Android Auto Telemetry & ESP32 BLE Bridge*). E
 
 ### ESP32-C3 BLE Transport & Quiet OLED
 
-- [ ] **FWBLE-01**: `vag-dash-fw` `notifier` implements rate-aware ride-along batching for `Reading` frames: readings at the fastest active subscription cadence (plus `Priority::Timing`, one-shot `Answer`, and `dashcfg` text) flush immediately with zero added delay, while slower readings buffer and piggyback in the same notification up to `UART_MTU` (244 B) with a bounded fallback deadline if the fastest ECU goes silent — zero wire-format breaking changes to `vag_uds_transport::link`.
-- [ ] **FWBLE-02**: `vag-dash-fw` supports a host-owned bus ("quiet OLED") session mode triggered over BLE where OLED page polling pauses and the OLED displays an AA/host status screen (yielding 100% CAN budget to the connected host), automatically restoring normal OLED pages on disconnect or session end.
-- [ ] **FWBLE-03**: All radio `Guard` safety invariants remain enforced (`0x10`/`0x19`/`0x22`/`0x3E` read-only allowlist, road-speed check for session changes, subscription/sweep/walk limits, no raw `slcan` over BLE) and `just fw-ram` stays within budget with static-RAM delta documented.
+- [x] **FWBLE-01**: `vag-dash-fw` `notifier` implements rate-aware ride-along batching for `Reading` frames: readings at the fastest active subscription cadence (plus `Priority::Timing`, one-shot `Answer`, and `dashcfg` text) flush immediately with zero added delay, while slower readings buffer and piggyback in the same notification up to `UART_MTU` (244 B) with a bounded fallback deadline if the fastest ECU goes silent — zero wire-format breaking changes to `vag_uds_transport::link`.
+- [x] **FWBLE-02**: `vag-dash-fw` supports a host-owned bus ("quiet OLED") session mode triggered over BLE where OLED page polling pauses and the OLED displays an AA/host status screen (yielding 100% CAN budget to the connected host), automatically restoring normal OLED pages on disconnect or session end.
+- [x] **FWBLE-03**: All radio `Guard` safety invariants remain enforced (`0x10`/`0x19`/`0x22`/`0x3E` read-only allowlist, road-speed check for session changes, subscription/sweep/walk limits, no raw `slcan` over BLE) and `just fw-ram` stays within budget with static-RAM delta documented.
 
 ### Per-Car Profile Export & LAN QR Transfer
 
@@ -72,9 +72,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | AAPOC-01 | Phase 6 | Complete |
 | AAPOC-02 | Phase 6 | Complete |
 | AAPOC-03 | Phase 6 | Complete |
-| FWBLE-01 | Phase 7 | Pending |
-| FWBLE-02 | Phase 7 | Pending |
-| FWBLE-03 | Phase 7 | Pending |
+| FWBLE-01 | Phase 7 | Complete |
+| FWBLE-02 | Phase 7 | Complete |
+| FWBLE-03 | Phase 7 | Complete |
 | PROF-01 | Phase 8 | Pending |
 | PROF-02 | Phase 8 | Pending |
 | PROF-03 | Phase 8 | Pending |
