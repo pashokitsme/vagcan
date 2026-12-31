@@ -84,7 +84,7 @@ pub async fn run(opts: Options) -> Result<()> {
 		vag_cli_core::out!("{}", render_card(&compiled, written.as_deref(), Some(&handle.url)));
 		let ansi = vag_cli_core::report::Colour::for_stderr() == vag_cli_core::report::Colour::Always;
 		let qr_text = qr::render_qr(&handle.url, ansi)?;
-		vag_cli_core::say!("\n{qr_text}Scan on phone (same Wi-Fi); Ctrl-C ends it");
+		vag_cli_core::say!("\n{qr_text}\nScan on phone (same Wi-Fi); Ctrl-C ends it");
 		vag_cli_core::say!(
 			"listening on {}; pass --host <IP> if your phone cannot reach {}",
 			handle.bind_addr,
