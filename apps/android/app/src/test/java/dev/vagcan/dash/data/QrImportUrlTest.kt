@@ -25,9 +25,10 @@ import java.nio.file.Files
 import kotlin.concurrent.thread
 
 class QrImportUrlTest {
-    private val validToken = "0123456789abcdef0123456789abcdef"
+    private val validToken = "a1b2c3"
     private val validSha256 = "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90"
     private val upperSha256 = validSha256.uppercase()
+    private val samplePath = "/profile/SIMVIN00000000001"
 
     @Test
     fun acceptsValidPrivateLinkLocalAndLoopbackIpv4Urls() {
@@ -43,7 +44,7 @@ class QrImportUrlTest {
 
         for (host in validHosts) {
             // Compact QR URL without sha256 query parameter (SHA-256 delivered via X-Vagcan-Sha256 header).
-            val compactRaw = "  http://$host:8765/profile.vagprofile?t=$validToken  "
+            val compactRaw = "  http://$host:8765$samplePath?t=$validToken  "
             val compactResult = QrImportUrl.parse(compactRaw)
             assertTrue("expected valid compact URL for $host, got: ${compactResult.exceptionOrNull()}", compactResult.isSuccess)
             val compact = compactResult.getOrThrow()
@@ -51,11 +52,11 @@ class QrImportUrlTest {
             assertEquals(8765, compact.port)
             assertEquals(validToken, compact.token)
             assertNull(compact.sha256)
-            assertEquals("http://$host:8765/profile.vagprofile", compact.redactedUrl)
+            assertEquals("http://$host:8765$samplePath", compact.redactedUrl)
             assertFalse("toString must never leak token", compact.toString().contains(validToken))
 
             // Optional explicit sha256 query parameter remains supported for backwards compatibility.
-            val raw = "  http://$host:8765/profile.vagprofile?t=$validToken&sha256=$upperSha256  "
+            val raw = "  http://$host:8765$samplePath?t=$validToken&sha256=$upperSha256  "
             val result = QrImportUrl.parse(raw)
             assertTrue("expected valid URL for $host, got: ${result.exceptionOrNull()}", result.isSuccess)
             val parsed = result.getOrThrow()
@@ -63,7 +64,7 @@ class QrImportUrlTest {
             assertEquals(8765, parsed.port)
             assertEquals(validToken, parsed.token)
             assertEquals(validSha256, parsed.sha256)
-            assertEquals("http://$host:8765/profile.vagprofile", parsed.redactedUrl)
+            assertEquals("http://$host:8765$samplePath", parsed.redactedUrl)
             assertFalse("redactedUrl must omit query params", parsed.redactedUrl.contains("?"))
             assertFalse("toString must never leak token", parsed.toString().contains(validToken))
         }
@@ -71,45 +72,46 @@ class QrImportUrlTest {
 
     @Test
     fun rejectsPublicIpsDnsSchemesWrongPathsPortsAndMalformedQueryWithoutLeakingToken() {
-        val secretToken = "deadbeefcafebabe1122334455667788"
+        val secretToken = "deadbeef"
         val invalidUrls = listOf(
             // Public IPv4 & RFC 2544 FakeIP TUN
-            "http://8.8.8.8:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256",
-            "http://198.18.0.1:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256",
-            "http://100.63.255.254:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256",
-            "http://100.128.0.1:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256",
-            "http://172.32.0.1:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256",
-            "http://172.15.255.254:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256",
-            "http://192.169.1.1:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256",
-            "http://0.0.0.0:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256",
+            "http://8.8.8.8:8765$samplePath?t=$secretToken",
+            "http://198.18.0.1:8765$samplePath?t=$secretToken",
+            "http://100.63.255.254:8765$samplePath?t=$secretToken",
+            "http://100.128.0.1:8765$samplePath?t=$secretToken",
+            "http://172.32.0.1:8765$samplePath?t=$secretToken",
+            "http://172.15.255.254:8765$samplePath?t=$secretToken",
+            "http://192.169.1.1:8765$samplePath?t=$secretToken",
+            "http://0.0.0.0:8765$samplePath?t=$secretToken",
             // Leading-zero octal ambiguity
-            "http://010.0.0.1:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256",
+            "http://010.0.0.1:8765$samplePath?t=$secretToken",
             // DNS hostnames
-            "http://example.com:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256",
-            "http://laptop.local:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256",
+            "http://example.com:8765$samplePath?t=$secretToken",
+            "http://laptop.local:8765$samplePath?t=$secretToken",
             // Wrong schemes
-            "https://192.168.1.42:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256",
-            "ftp://192.168.1.42:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256",
+            "https://192.168.1.42:8765$samplePath?t=$secretToken",
+            "ftp://192.168.1.42:8765$samplePath?t=$secretToken",
             // Wrong paths
-            "http://192.168.1.42:8765/other?t=$secretToken&sha256=$validSha256",
-            "http://192.168.1.42:8765/profile.vagprofile/extra?t=$secretToken&sha256=$validSha256",
+            "http://192.168.1.42:8765/other?t=$secretToken",
+            "http://192.168.1.42:8765/profile/?t=$secretToken",
+            "http://192.168.1.42:8765/profile/..?t=$secretToken",
+            "http://192.168.1.42:8765$samplePath/extra?t=$secretToken",
             // Missing / bad ports
-            "http://192.168.1.42/profile.vagprofile?t=$secretToken&sha256=$validSha256",
-            "http://192.168.1.42:0/profile.vagprofile?t=$secretToken&sha256=$validSha256",
-            "http://192.168.1.42:70000/profile.vagprofile?t=$secretToken&sha256=$validSha256",
+            "http://192.168.1.42$samplePath?t=$secretToken",
+            "http://192.168.1.42:0$samplePath?t=$secretToken",
+            "http://192.168.1.42:70000$samplePath?t=$secretToken",
             // Userinfo & fragments
-            "http://user:pass@192.168.1.42:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256",
-            "http://192.168.1.42:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256#frag",
+            "http://user:pass@192.168.1.42:8765$samplePath?t=$secretToken",
+            "http://192.168.1.42:8765$samplePath?t=$secretToken#frag",
             // Missing / short / non-hex / duplicate query params
-            "http://192.168.1.42:8765/profile.vagprofile?sha256=$validSha256",
-            "http://192.168.1.42:8765/profile.vagprofile?t=1234",
-            "http://192.168.1.42:8765/profile.vagprofile?t=1234&sha256=$validSha256",
-            "http://192.168.1.42:8765/profile.vagprofile?t=${"g".repeat(32)}&sha256=$validSha256",
-            "http://192.168.1.42:8765/profile.vagprofile?t=$secretToken&sha256=abcd",
-            "http://192.168.1.42:8765/profile.vagprofile?t=$secretToken&sha256=${"z".repeat(64)}",
-            "http://192.168.1.42:8765/profile.vagprofile?t=$secretToken&t=$secretToken&sha256=$validSha256",
-            "http://192.168.1.42:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256&sha256=$validSha256",
-            "http://192.168.1.42:8765/profile.vagprofile?t=$secretToken&sha256=$validSha256&extra=1",
+            "http://192.168.1.42:8765$samplePath?sha256=$validSha256",
+            "http://192.168.1.42:8765$samplePath?t=abc",
+            "http://192.168.1.42:8765$samplePath?t=gggggg",
+            "http://192.168.1.42:8765$samplePath?t=$secretToken&sha256=abcd",
+            "http://192.168.1.42:8765$samplePath?t=$secretToken&sha256=${"z".repeat(64)}",
+            "http://192.168.1.42:8765$samplePath?t=$secretToken&t=$secretToken",
+            "http://192.168.1.42:8765$samplePath?t=$secretToken&sha256=$validSha256&sha256=$validSha256",
+            "http://192.168.1.42:8765$samplePath?t=$secretToken&extra=1",
             "",
         )
 
@@ -132,7 +134,7 @@ class QrImportUrlTest {
         assertTrue(importer.readFromInputStream(ByteArrayInputStream(ByteArray(17))).isFailure)
 
         // Loopback HTTP redirect must be refused without following and without leaking token
-        val secretToken = "abcdef0123456789abcdef0123456789"
+        val secretToken = "abcdef"
         ServerSocket(0).use { server ->
             val port = server.localPort
             val worker = thread {
@@ -143,12 +145,12 @@ class QrImportUrlTest {
                     socket.getOutputStream().flush()
                 }
             }
-            val url = "http://127.0.0.1:$port/profile.vagprofile?t=$secretToken&sha256=$validSha256"
+            val url = "http://127.0.0.1:$port$samplePath?t=$secretToken"
             val result = importer.downloadFromLanUrl(url)
             worker.join(2_000)
             assertTrue(result.isFailure)
             val err = result.exceptionOrNull()?.message.orEmpty()
-            assertTrue("expected redacted URL in error, got: $err", err.contains("http://127.0.0.1:$port/profile.vagprofile"))
+            assertTrue("expected redacted URL in error, got: $err", err.contains("http://127.0.0.1:$port$samplePath"))
             assertFalse("error must never echo token, got: $err", err.contains(secretToken))
         }
 
@@ -169,7 +171,7 @@ class QrImportUrlTest {
                     socket.getOutputStream().flush()
                 }
             }
-            val url = "http://127.0.0.1:$port/profile.vagprofile?t=$secretToken"
+            val url = "http://127.0.0.1:$port$samplePath?t=$secretToken"
             val downloaded = importer.downloadFromLanUrl(url).getOrThrow()
             worker.join(2_000)
             assertArrayEquals(payload, downloaded.bytes)

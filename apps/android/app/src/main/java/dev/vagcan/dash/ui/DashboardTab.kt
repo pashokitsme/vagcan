@@ -991,7 +991,7 @@ private fun ManualUrlImportDialog(
                     singleLine = true,
                     placeholder = {
                         Text(
-                            "http://192.168.x.x:port/profile.vagprofile?...",
+                            "http://192.168.x.x:port/profile/VIN?t=...",
                             style = VagcanType.monoSmall,
                             color = VagcanColors.TextSecondary,
                         )

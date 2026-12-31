@@ -1,7 +1,7 @@
 //! Tokenized in-memory LAN HTTP/1.1 server for `vagcan export-profile --qr`.
 //!
-//! Serves strictly one in-memory `.vagprofile` bundle on `/profile.vagprofile?t=<token>`,
-//! validating a per-run 128-bit CSPRNG token in constant time, exposing the bundle's SHA-256
+//! Serves strictly one in-memory `.vagprofile` bundle on `/profile/<VIN>?t=<6-hex>`,
+//! validating a per-run CSPRNG token in constant time, exposing the bundle's SHA-256
 //! digest via the `X-Vagcan-Sha256` response header, and staying open across multiple
 //! downloads until Ctrl-C (`SIGINT`) or explicit shutdown. Zero filesystem reads or writes.
 
@@ -16,8 +16,8 @@ use tokio::sync::oneshot;
 use tokio::task::JoinHandle;
 use vag_cli_core::report::Advice as _;
 
-/// Exact HTTP path served by the transfer server.
-const PROFILE_PATH: &str = "/profile.vagprofile";
+/// HTTP path prefix served by the transfer server (`/profile/<VIN>`).
+const PROFILE_PATH_PREFIX: &str = "/profile/";
 
 /// Maximum accepted HTTP request head size (16 KiB, matching `dash/edit.rs`).
 const MAX_HEAD: usize = 16 * 1024;
@@ -118,9 +118,9 @@ pub fn resolve_host(explicit: Option<&str>) -> Result<Ipv4Addr> {
 	}
 }
 
-/// Generate a fresh per-run 128-bit CSPRNG token encoded as 32 lowercase hex characters.
+/// Generate a fresh per-run 24-bit CSPRNG token encoded as 6 lowercase hex characters.
 fn generate_token() -> Result<String> {
-	let mut bytes = [0u8; 16];
+	let mut bytes = [0u8; 3];
 	getrandom::fill(&mut bytes).map_err(|e| anyhow::anyhow!("no random bytes from the system for the transfer token: {e}"))?;
 	Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
 }
@@ -161,7 +161,7 @@ pub async fn start(
 		.with_context(|| format!("could not listen on {bind_ip}:{port}"))?;
 	let bind_addr = listener.local_addr()?;
 	let actual_port = bind_addr.port();
-	let url = format!("http://{host}:{actual_port}{PROFILE_PATH}?t={token}");
+	let url = format!("http://{host}:{actual_port}{PROFILE_PATH_PREFIX}{vin}?t={token}");
 
 	let state = Arc::new(ServerState { vin, bundle, sha256, token });
 	let (shutdown_tx, mut shutdown_rx) = oneshot::channel::<()>();
@@ -393,7 +393,8 @@ fn respond(state: &ServerState, head: &str) -> (String, String, Option<String>, 
 			},
 		);
 	}
-	if req.path != PROFILE_PATH {
+	let expected_path = format!("{PROFILE_PATH_PREFIX}{}", state.vin);
+	if req.path != expected_path {
 		return (
 			method,
 			path,
@@ -542,7 +543,7 @@ mod tests {
 		assert!(
 			handle
 				.url
-				.starts_with(&format!("http://127.0.0.1:{}/profile.vagprofile?t=", handle.bind_addr.port()))
+				.starts_with(&format!("http://127.0.0.1:{}/profile/SIMVIN00000000001?t=", handle.bind_addr.port()))
 		);
 		assert!(!handle.url.contains("sha256="), "sha256 belongs in X-Vagcan-Sha256 header, not URL");
 
@@ -591,31 +592,34 @@ mod tests {
 			.expect("server starts");
 
 		let token = handle.url.split("?t=").nth(1).unwrap().split('&').next().unwrap().to_string();
-		assert_eq!(token.len(), 32);
+		assert_eq!(token.len(), 6);
 		assert!(token.bytes().all(|b| b.is_ascii_hexdigit()));
 
+		let path = "/profile/SIMVIN00000000001";
+
 		// Missing token -> 403 Forbidden (never bundle bytes)
-		let (head, body) = send_raw(handle.bind_addr, b"GET /profile.vagprofile HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n").await;
+		let (head, body) = send_raw(handle.bind_addr, format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n").as_bytes()).await;
 		assert!(head.starts_with("HTTP/1.1 403 Forbidden\r\n"), "{head}");
 		assert_ne!(body, bytes);
 
 		// Wrong token -> 403 Forbidden
+		let wrong_token = if token == "000000" { "ffffff" } else { "000000" };
 		let (head, body) = send_raw(
 			handle.bind_addr,
-			b"GET /profile.vagprofile?t=00000000000000000000000000000000 HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n",
+			format!("GET {path}?t={wrong_token} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n").as_bytes(),
 		)
 		.await;
 		assert!(head.starts_with("HTTP/1.1 403 Forbidden\r\n"), "{head}");
 		assert_ne!(body, bytes);
 
 		// Duplicate `t=` param -> 403 Forbidden even if one matches
-		let dup_req = format!("GET /profile.vagprofile?t={token}&t={token} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
+		let dup_req = format!("GET {path}?t={token}&t={token} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
 		let (head, body) = send_raw(handle.bind_addr, dup_req.as_bytes()).await;
 		assert!(head.starts_with("HTTP/1.1 403 Forbidden\r\n"), "{head}");
 		assert_ne!(body, bytes);
 
 		// Wrong paths -> 404 Not Found
-		for wrong_path in ["/", "/etc/passwd", "/profile.vagprofile/extra"] {
+		for wrong_path in ["/", "/etc/passwd", "/profile/", "/profile/OTHERVIN", "/profile/SIMVIN00000000001/extra"] {
 			let req = format!("GET {wrong_path}?t={token} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
 			let (head, body) = send_raw(handle.bind_addr, req.as_bytes()).await;
 			assert!(head.starts_with("HTTP/1.1 404 Not Found\r\n"), "{wrong_path}: {head}");
@@ -624,20 +628,20 @@ mod tests {
 
 		// Non-GET/HEAD methods -> 405 Method Not Allowed with Allow: GET, HEAD
 		for method in ["POST", "PUT", "DELETE"] {
-			let req = format!("{method} /profile.vagprofile?t={token} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
+			let req = format!("{method} {path}?t={token} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
 			let (head, _) = send_raw(handle.bind_addr, req.as_bytes()).await;
 			assert!(head.starts_with("HTTP/1.1 405 Method Not Allowed\r\n"), "{method}: {head}");
 			assert!(head.contains("Allow: GET, HEAD\r\n"), "{method}: {head}");
 		}
 
 		// Malformed header (space before colon) -> 400 Bad Request
-		let bad_hdr = format!("GET /profile.vagprofile?t={token} HTTP/1.1\r\nHost : 127.0.0.1\r\n\r\n");
+		let bad_hdr = format!("GET {path}?t={token} HTTP/1.1\r\nHost : 127.0.0.1\r\n\r\n");
 		let (head, _) = send_raw(handle.bind_addr, bad_hdr.as_bytes()).await;
 		assert!(head.starts_with("HTTP/1.1 400 Bad Request\r\n"), "{head}");
 
 		// Header > 16 KiB -> 431 Request Header Fields Too Large
 		let huge_val = "a".repeat(MAX_HEAD + 512);
-		let huge_req = format!("GET /profile.vagprofile?t={token} HTTP/1.1\r\nX-Pad: {huge_val}\r\n\r\n");
+		let huge_req = format!("GET {path}?t={token} HTTP/1.1\r\nX-Pad: {huge_val}\r\n\r\n");
 		let (head, _) = send_raw(handle.bind_addr, huge_req.as_bytes()).await;
 		assert!(head.starts_with("HTTP/1.1 431 Request Header Fields Too Large\r\n"), "{head}");
 

@@ -63,7 +63,7 @@ pub fn render_qr(payload: &str, ansi_black_on_white: bool) -> Result<String> {
 mod tests {
 	use super::*;
 
-	const SAMPLE_URL: &str = "http://192.168.100.200:54321/profile.vagprofile?t=0123456789abcdef0123456789abcdef&sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+	const SAMPLE_URL: &str = "http://192.168.100.200:54321/profile/SIMVIN00000000001?t=a1b2c3";
 
 	#[test]
 	fn ansi_qr_fits_80_columns_and_wraps_every_line_black_on_white() {
