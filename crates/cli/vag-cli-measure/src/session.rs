@@ -420,7 +420,7 @@ impl Session {
 	pub fn hz(&self) -> Option<f64> {
 		let recent = self.cycles.len().checked_sub(CADENCE_CYCLES)?;
 		let median = median(&self.cycles[recent..])?;
-		(median > 0.0).then(|| 1.0 / median)
+		(median > 0.0).then_some(1.0 / median)
 	}
 
 	/// The median cycle over the whole session, for the file's `config` block.

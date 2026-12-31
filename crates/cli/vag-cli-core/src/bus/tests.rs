@@ -33,6 +33,10 @@ struct Script {
 	asked: Vec<(u16, Vec<u8>, Duration)>,
 	/// Answers left over from earlier requests, handed out before the real one.
 	stale: std::collections::VecDeque<Vec<u8>>,
+	/// One-shot barrier so a test can enqueue multiple subscriptions while the bus
+	/// task is mid-exchange and guaranteed to drain them all together before its
+	/// next planner tick.
+	gate: Option<(Arc<tokio::sync::Notify>, Arc<tokio::sync::Notify>)>,
 }
 
 /// A link that carries whole PDUs, with its script shared so a test can read it.
@@ -77,6 +81,11 @@ impl AsyncIsoTpTransport for CarChannel {
 	}
 
 	async fn recv(&mut self, timeout: Duration) -> Result<Vec<u8>, TransportError> {
+		let gate = self.car.script.lock().unwrap().gate.take();
+		if let Some((entered, release)) = gate {
+			entered.notify_one();
+			release.notified().await;
+		}
 		let mut script = self.car.script.lock().unwrap();
 		let Some(pdu) = self.pdu.clone() else {
 			return Err(TransportError::Timeout);
@@ -415,13 +424,34 @@ async fn two_subscribers_share_one_read() {
 	);
 }
 
+/// Subscribe to `dids` atomically from the bus task's point of view: park the task
+/// mid-exchange on a dummy read to `ABSENT`, queue every subscription, then release
+/// it so the task drains all of them before its next planner tick.
+async fn subscribe_together(bus: &Bus, script: &Arc<Mutex<Script>>, dids: &[u16]) -> Vec<Subscription> {
+	let entered = Arc::new(tokio::sync::Notify::new());
+	let release = Arc::new(tokio::sync::Notify::new());
+	script.lock().unwrap().gate = Some((Arc::clone(&entered), Arc::clone(&release)));
+	let blocker = {
+		let bus = bus.clone();
+		tokio::spawn(async move {
+			let _ = bus.read_once(Class::Foreground, ABSENT, 0xFFFF).await;
+		})
+	};
+	entered.notified().await;
+	let subs: Vec<Subscription> = dids
+		.iter()
+		.map(|&did| bus.subscribe(Class::Foreground, ENGINE, did, Duration::from_millis(40), Some(1)))
+		.collect();
+	release.notify_one();
+	let _ = blocker.await;
+	subs
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn identifiers_of_one_unit_go_out_together() {
 	let (link, script, _) = car(&[(0x7E0, 0x1000, &[1]), (0x7E0, 0x1001, &[2]), (0x7E0, 0x1002, &[3])]);
 	let bus = Bus::start(link, Budget::default());
-	let mut subs: Vec<Subscription> = (0x1000..=0x1002)
-		.map(|did| bus.subscribe(Class::Foreground, ENGINE, did, Duration::from_millis(40), Some(1)))
-		.collect();
+	let mut subs = subscribe_together(&bus, &script, &[0x1000, 0x1001, 0x1002]).await;
 	let mut got = BTreeMap::new();
 	while got.len() < 3 {
 		let (_, s) = tokio::time::timeout(Duration::from_secs(2), next_of(&mut subs, &mut 0))
@@ -431,7 +461,15 @@ async fn identifiers_of_one_unit_go_out_together() {
 		got.insert(s.did, s.value.unwrap());
 	}
 	assert_eq!(got, BTreeMap::from([(0x1000, vec![1]), (0x1001, vec![2]), (0x1002, vec![3])]));
-	let first = script.lock().unwrap().asked[0].1.clone();
+	let first = script
+		.lock()
+		.unwrap()
+		.asked
+		.iter()
+		.find(|(req, _, _)| *req == ENGINE.request)
+		.expect("an engine request")
+		.1
+		.clone();
 	assert_eq!(first, [0x22, 0x10, 0x00, 0x10, 0x01, 0x10, 0x02], "one `22 d1 d2 d3`");
 }
 
@@ -442,10 +480,7 @@ async fn identifiers_of_one_unit_go_out_together() {
 async fn a_batch_whose_first_identifier_the_unit_leaves_out_still_reads_the_rest() {
 	let (link, script, _) = car(&[(0x7E0, 0x2000, &[7])]);
 	let bus = Bus::start(link, Budget::default());
-	let mut subs: Vec<Subscription> = [0x1000u16, 0x2000]
-		.iter()
-		.map(|did| bus.subscribe(Class::Foreground, ENGINE, *did, Duration::from_millis(40), Some(1)))
-		.collect();
+	let mut subs = subscribe_together(&bus, &script, &[0x1000, 0x2000]).await;
 	let value = loop {
 		let (_, s) = tokio::time::timeout(Duration::from_secs(2), next_of(&mut subs, &mut 0))
 			.await
@@ -456,7 +491,15 @@ async fn a_batch_whose_first_identifier_the_unit_leaves_out_still_reads_the_rest
 		}
 	};
 	assert_eq!(value, Ok(vec![7]));
-	let first = script.lock().unwrap().asked[0].1.clone();
+	let first = script
+		.lock()
+		.unwrap()
+		.asked
+		.iter()
+		.find(|(req, _, _)| *req == ENGINE.request)
+		.expect("an engine request")
+		.1
+		.clone();
 	assert_eq!(first, [0x22, 0x10, 0x00, 0x20, 0x00], "one `22 d1 d2`");
 }
 

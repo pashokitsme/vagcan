@@ -517,7 +517,7 @@ pub fn shifts(gear: &States, accel: &[Slope], accel_at_mark_top: f64, window: Se
 		};
 		let against_baseline: Vec<f64> = a.iter().map(|value| a_post - value).collect();
 		let speed_deficit_ms = trapezoid(&t, &against_baseline, opens, closes);
-		let cost_on_mark_s = (accel_at_mark_top > 0.0).then(|| speed_deficit_ms / accel_at_mark_top);
+		let cost_on_mark_s = (accel_at_mark_top > 0.0).then_some(speed_deficit_ms / accel_at_mark_top);
 		out.push(Shift {
 			t: when,
 			from,

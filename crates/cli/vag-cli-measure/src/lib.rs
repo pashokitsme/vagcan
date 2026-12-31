@@ -3566,7 +3566,7 @@ mod tests {
 		(1..v.len()).find_map(|i| {
 			let (a, b) = (v[i - 1].as_f64()?, v[i].as_f64()?);
 			let (ta, tb) = (t[i - 1].as_f64()?, t[i].as_f64()?);
-			(a < kmh && b >= kmh).then(|| ta + (kmh - a) / (b - a) * (tb - ta))
+			(a < kmh && b >= kmh).then_some(ta + (kmh - a) / (b - a) * (tb - ta))
 		})
 	}
 

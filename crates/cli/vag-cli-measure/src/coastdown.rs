@@ -482,7 +482,7 @@ fn fallback_seed(times: &[f64], v: &[f64]) -> Option<(f64, f64)> {
 	let elapsed = times.last()? - times.first()?;
 	let vc = v.iter().sum::<f64>() / v.len() as f64;
 	let swept = (first / vc).atan() - (last / vc).atan();
-	(swept > 0.0 && elapsed > 0.0).then(|| (vc, elapsed / swept))
+	(swept > 0.0 && elapsed > 0.0).then_some((vc, elapsed / swept))
 }
 
 /// Gauss-Newton on the three parameters, with a Levenberg damping term and step
