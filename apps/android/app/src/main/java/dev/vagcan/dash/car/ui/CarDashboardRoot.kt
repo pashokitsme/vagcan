@@ -226,7 +226,7 @@ private fun CarTopHeaderBar(
             }
         }
 
-        // Right: Optional battery volts strip + VIN tail (wide) + BLE / Quiet OLED status
+        // Right: Optional battery volts strip + connection warning ONLY when not connected
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(if (isCompact) 8.dp else 10.dp),
@@ -238,21 +238,9 @@ private fun CarTopHeaderBar(
                 VoltsPill(reading = state.voltsReading)
             }
 
-            if (!isCompact && !state.profileVin.isNullOrBlank()) {
-                val vinTail = "\u2026${state.profileVin.takeLast(6)}"
-                Text(
-                    text = vinTail,
-                    style = VagcanType.monoSmall,
-                    color = VagcanColors.TextMuted,
-                    maxLines = 1,
-                )
+            if (state.connectionState != BleConnectionState.CONNECTED) {
+                DisconnectedStatusPill(connectionState = state.connectionState)
             }
-
-            ConnectionStatusCluster(
-                connectionState = state.connectionState,
-                quietOledActive = state.quietOledActive,
-                isCompact = isCompact,
-            )
         }
     }
 }
@@ -309,52 +297,28 @@ private fun VoltsPill(reading: LiveReading?) {
 }
 
 @Composable
-private fun ConnectionStatusCluster(
+private fun DisconnectedStatusPill(
     connectionState: BleConnectionState,
-    quietOledActive: Boolean,
-    isCompact: Boolean,
 ) {
-    val isConnected = connectionState == BleConnectionState.CONNECTED
     val dotColor = carConnectionColor(connectionState)
     val label = carConnectionLabel(connectionState)
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        if (isConnected && quietOledActive) {
-            Surface(
-                shape = RoundedCornerShape(6.dp),
-                color = VagcanColors.AccentContainer,
-                border = BorderStroke(1.dp, VagcanColors.Accent.copy(alpha = 0.45f)),
-            ) {
-                Text(
-                    text = if (isCompact) "OLED Quiet" else "Quiet OLED",
-                    style = VagcanType.monoSmall,
-                    color = VagcanColors.Accent,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                    maxLines = 1,
-                )
-            }
-        }
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(dotColor),
-            )
-            Text(
-                text = label,
-                style = VagcanType.monoSmall,
-                color = if (isConnected) VagcanColors.TextPrimary else VagcanColors.TextSecondary,
-                maxLines = 1,
-            )
-        }
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(dotColor),
+        )
+        Text(
+            text = label,
+            style = VagcanType.monoSmall,
+            color = VagcanColors.TextSecondary,
+            maxLines = 1,
+        )
     }
 }
 
