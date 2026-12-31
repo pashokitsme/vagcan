@@ -113,6 +113,139 @@ dashsim *args:
 demos *names:
     docs/demos/run-demos.sh {{names}}
 
+# ---- Android Auto (apps/android) ------------------------------------------------------------
+
+aa_dir := "apps/android"
+aa_apk := "apps/android/app/build/outputs/apk/debug/app-debug.apk"
+aa_pkg := "dev.vagcan.dash"
+
+# resolve JDK 21 (default system JDK on macOS may be 26+, which Gradle 8.13 does not support)
+_aa-java:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ -n "${VAGCAN_AA_JAVA_HOME:-}" ]; then echo "$VAGCAN_AA_JAVA_HOME"; exit 0; fi
+    if [ -x /usr/libexec/java_home ]; then
+        /usr/libexec/java_home -v 21 && exit 0
+        echo "error: OpenJDK 21 not found. Install Temurin 21 or set VAGCAN_AA_JAVA_HOME." >&2
+        exit 1
+    elif [ -n "${JAVA_HOME:-}" ]; then
+        echo "$JAVA_HOME"
+    else
+        echo "error: OpenJDK 21 not found. Install Temurin 21 or set VAGCAN_AA_JAVA_HOME." >&2
+        exit 1
+    fi
+
+# resolve Android SDK root
+_aa-sdk:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    for candidate in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /opt/homebrew/share/android-commandlinetools "$HOME/Library/Android/sdk"; do
+        if [ -n "$candidate" ] && [ -d "$candidate/platforms" ]; then
+            echo "$candidate"
+            exit 0
+        fi
+    done
+    echo "error: Android SDK not found. Set ANDROID_HOME or install android-commandlinetools." >&2
+    exit 1
+
+# build the Android Auto debug APK (selects OpenJDK 21 automatically)
+aa-build:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    java_home="$(just _aa-java)"
+    sdk_root="$(just _aa-sdk)"
+    (cd "{{aa_dir}}" && JAVA_HOME="$java_home" ANDROID_HOME="$sdk_root" ANDROID_SDK_ROOT="$sdk_root" ./gradlew assembleDebug)
+    echo "Built: {{aa_apk}}"
+
+# run Android JVM unit tests
+aa-test:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    java_home="$(just _aa-java)"
+    sdk_root="$(just _aa-sdk)"
+    (cd "{{aa_dir}}" && JAVA_HOME="$java_home" ANDROID_HOME="$sdk_root" ANDROID_SDK_ROOT="$sdk_root" ./gradlew testDebugUnitTest)
+
+# install the debug APK on a connected phone (`just aa-install` uses -i com.android.vending; `just aa-install plain` uses plain adb install -r)
+aa-install mode="vending": aa-build
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "{{mode}}" in
+        vending|plain) ;;
+        *)
+            echo "error: unknown install mode '{{mode}}' (expected 'vending' or 'plain')" >&2
+            exit 1
+            ;;
+    esac
+    sdk_root="$(just _aa-sdk)"
+    adb_bin="${sdk_root}/platform-tools/adb"
+    if [ ! -x "$adb_bin" ]; then
+        adb_bin="$(command -v adb || true)"
+    fi
+    if [ -z "$adb_bin" ] || [ ! -x "$adb_bin" ]; then
+        echo "error: adb not found in ${sdk_root}/platform-tools or PATH." >&2
+        exit 1
+    fi
+    case "{{mode}}" in
+        vending)
+            if ! "$adb_bin" install -r -i com.android.vending "{{aa_apk}}"; then
+                echo "direct adb install -i failed; falling back to pm install via /data/local/tmp" >&2
+                "$adb_bin" push "{{aa_apk}}" /data/local/tmp/vagcan-debug.apk
+                rc=0
+                "$adb_bin" shell pm install -r -i com.android.vending /data/local/tmp/vagcan-debug.apk || rc=$?
+                "$adb_bin" shell rm -f /data/local/tmp/vagcan-debug.apk || true
+                [ "$rc" -eq 0 ] || exit "$rc"
+            fi
+            ;;
+        plain)
+            "$adb_bin" install -r "{{aa_apk}}"
+            ;;
+    esac
+    "$adb_bin" shell pm list packages -i "{{aa_pkg}}"
+
+# ensure DHU 2.0 (extras;google;auto) is installed, forward tcp:5277, and launch Desktop Head Unit
+aa-dhu *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    java_home="$(just _aa-java)"
+    sdk_root="$(just _aa-sdk)"
+    adb_bin="${sdk_root}/platform-tools/adb"
+    if [ ! -x "$adb_bin" ]; then
+        adb_bin="$(command -v adb || true)"
+    fi
+    if [ -z "$adb_bin" ] || [ ! -x "$adb_bin" ]; then
+        echo "error: adb not found in ${sdk_root}/platform-tools or PATH." >&2
+        exit 1
+    fi
+    sdkmanager_bin="${sdk_root}/cmdline-tools/latest/bin/sdkmanager"
+    if [ ! -x "$sdkmanager_bin" ]; then
+        sdkmanager_bin="$(command -v sdkmanager || true)"
+    fi
+    dhu_dir="${sdk_root}/extras/google/auto"
+    dhu_bin="${dhu_dir}/desktop-head-unit"
+    if [ ! -e "$dhu_bin" ]; then
+        if [ -z "$sdkmanager_bin" ] || [ ! -x "$sdkmanager_bin" ]; then
+            echo "error: sdkmanager not found in ${sdk_root}/cmdline-tools/latest/bin or PATH." >&2
+            exit 1
+        fi
+        echo "Installing Android Auto Desktop Head Unit (extras;google;auto)..." >&2
+        { yes || true; } | JAVA_HOME="$java_home" "$sdkmanager_bin" --sdk_root="$sdk_root" "extras;google;auto"
+        if [ ! -e "$dhu_bin" ]; then
+            echo "error: desktop-head-unit not found at ${dhu_bin} after sdkmanager install." >&2
+            exit 1
+        fi
+    fi
+    chmod +x "$dhu_bin"
+    if [ "$(uname -s)" = "Darwin" ]; then
+        xattr -dr com.apple.quarantine "$dhu_dir" 2>/dev/null || true
+    fi
+    if ! "$adb_bin" get-state >/dev/null 2>&1; then
+        echo "error: no Android device connected via adb. Connect Pixel 9 via USB or 'adb connect <ip>:<port>' and check 'adb devices'." >&2
+        exit 1
+    fi
+    "$adb_bin" forward tcp:5277 tcp:5277
+    echo "DHU forwarding tcp:5277 -> phone. Ensure Android Auto Developer Settings -> 'Start head unit server' is active." >&2
+    exec "$dhu_bin" {{args}}
+
 # ---- checks: each recipe is one CI job, so a green `just check` is a green CI ------------------
 
 # rustfmt everywhere: the workspace, the firmware, and host research crates
