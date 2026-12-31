@@ -465,6 +465,10 @@ static OUTBOX: Channel<CriticalSectionRawMutex, Outgoing, 8> = Channel::new();
 #[cfg(feature = "ble")]
 static OUTBOX_BYTES: QueuedBytes = QueuedBytes::new();
 
+/// Active BLE subscriptions held by the connected host (`0` outside quiet-OLED mode).
+#[cfg(feature = "ble")]
+static BLE_SUBS: AtomicU8 = AtomicU8::new(0);
+
 /// BLE `Reading` frames sent to the central (for the quiet-OLED rate display).
 #[cfg(feature = "ble")]
 static BLE_READINGS: AtomicU32 = AtomicU32::new(0);
@@ -473,10 +477,49 @@ static BLE_READINGS: AtomicU32 = AtomicU32::new(0);
 #[cfg(feature = "ble")]
 static BLE_NOTIFIES: AtomicU32 = AtomicU32::new(0);
 
+/// CAN UDS exchanges completed in panel mode (for the quiet-OLED rate display).
+#[cfg(feature = "ble")]
+static CAN_EXCHANGES: AtomicU32 = AtomicU32::new(0);
+
 /// Single-writer atomic increment: `riscv32imc` has no atomic compare-and-swap / `fetch_add`.
 #[cfg(feature = "ble")]
 fn bump(counter: &AtomicU32, delta: u32) {
 	counter.store(counter.load(Ordering::Relaxed).wrapping_add(delta), Ordering::Relaxed);
+}
+
+#[cfg(feature = "ble")]
+fn ble_subs() -> u8 {
+	BLE_SUBS.load(Ordering::Relaxed)
+}
+
+#[cfg(feature = "ble")]
+fn ble_host_active() -> bool {
+	ble_subs() > 0
+}
+
+#[cfg(not(feature = "ble"))]
+fn ble_host_active() -> bool {
+	false
+}
+
+/// Publish what `session` owns and its active subscription count, toggling automatic quiet-OLED
+/// mode whenever active BLE subscriptions cross `0 <-> >=1`.
+#[cfg(feature = "ble")]
+fn publish_ble(session: &Session) {
+	BLE_CLIENT.publish(session);
+	let count = session.subscription_count().min(usize::from(u8::MAX)) as u8;
+	let was = BLE_SUBS.load(Ordering::Relaxed) > 0;
+	BLE_SUBS.store(count, Ordering::Relaxed);
+	let now = count > 0;
+	if was != now {
+		if now {
+			note!("ble: host subscribed ({count}) — quiet OLED mode (panel polling paused)");
+		} else {
+			note!("ble: host subscriptions ended — panel polling resumed");
+		}
+		PAGES_CHANGED.signal(());
+		STATE_CHANGED.signal(());
+	}
 }
 
 /// Bytes one queue for a host may hold — sent and not yet written out — before the task
@@ -1000,7 +1043,13 @@ async fn control_task(settings: &'static Shared, screen: &'static ScreenCell) ->
 		let (source, command) = COMMANDS.next().await;
 		let mut s = settings.lock().await;
 		let before = s.config.active_page;
-		let outcome = screen.lock(|cell| cell.borrow_mut().command(command, &mut s.config.active_page, PAGE_COUNT));
+		let outcome = screen.lock(|cell| {
+			let mut screen = cell.borrow_mut();
+			if ble_host_active() && !adapter_mode() {
+				screen.ble_host();
+			}
+			screen.command(command, &mut s.config.active_page, PAGE_COUNT)
+		});
 		if s.config.active_page != before {
 			s.saving.changed();
 		}
@@ -1025,7 +1074,11 @@ async fn control_task(settings: &'static Shared, screen: &'static ScreenCell) ->
 			}
 			Outcome::NoStopwatch => note!("{source}: stopwatch — the plan has no [stopwatch]"),
 			Outcome::StopwatchHeld => note!("{source}: {} does nothing while the stopwatch is up", command.name()),
-			Outcome::Ignored => note!("{source}: {} does nothing on the adapter screen", command.name()),
+			Outcome::Ignored => note!(
+				"{source}: {} does nothing on the {} screen",
+				command.name(),
+				if adapter_mode() { "adapter" } else { "BLE host" }
+			),
 		}
 	}
 }
@@ -1188,7 +1241,7 @@ async fn serve<P: PacketPool>(
 	OUTBOX.clear();
 	OUTBOX_BYTES.clear();
 	bus.lock(|planner| session.close(ms(), &mut planner.borrow_mut()));
-	BLE_CLIENT.publish(session);
+	publish_ble(session);
 	BUS_WAKE.signal(());
 	// A timing channel it held is free again: a run's speed takes it back.
 	PAGES_CHANGED.signal(());
@@ -1516,7 +1569,7 @@ async fn uds_server(session: &mut Session, settings: &'static Shared, bus: &'sta
 		// Whatever the session did may have given the planner work, and changed which
 		// subscriptions are its. The radio never takes the timing channel from a run (it is
 		// refused while one holds it), so a count that moved is all the panel needs to hear.
-		client.publish(session);
+		publish_ble(session);
 		BUS_WAKE.signal(());
 		host_timing_moved(bus, timing);
 		let min_period = session.min_period_ms();
@@ -1604,13 +1657,13 @@ fn kind_of(page: &Page) -> &'static str {
 }
 
 /// The longest line [`state_line`] writes: every key at its widest — a `u8` page and count,
-/// a `u32` generation, the plan's id, the adapter's mode, the fault count's two `u32`s and its
+/// a `u32` generation, the plan's id, the longest mode (`ble-host`), the fault count's two `u32`s and its
 /// units, the bus's rate at its cap, a values page of
-/// [`MAX_VALUE_CELLS`](vag_dash_render::plan::MAX_VALUE_CELLS) five-digit cells: 234 bytes.
+/// [`MAX_VALUE_CELLS`](vag_dash_render::plan::MAX_VALUE_CELLS) five-digit cells: 235 bytes.
 #[cfg(feature = "ble")]
 const STATE_LINE_LONGEST: usize = "state page=255/255 brightness=255 unsaved=1 run_pending=1 gen=4294967295".len()
 	+ " plan=0123456789abcdef".len()
-	+ " mode=adapter".len()
+	+ " mode=ble-host".len()
 	+ faults::STATE_LONGEST
 	+ bus_rate::STATE_LONGEST
 	+ " kind=values cells=[".len()
@@ -1644,8 +1697,16 @@ async fn state_line(settings: &Shared) -> heapless::String<UART_MTU> {
 	// Which plan the image was built with: what `vagcan dev dash build` printed for it.
 	let _ = write!(out, " plan={PLAN_ID:016x}");
 	// Which job the board is doing: `dashcfg` ignores keys it does not know, and over
-	// BLE this is how a person sees that the cable made the board an adapter.
-	let _ = write!(out, " mode={}", if adapter_mode() { "adapter" } else { "panel" });
+	// BLE this is how a person sees that the cable made the board an adapter or that a
+	// BLE host owns the bus in quiet-OLED mode.
+	let mode = if adapter_mode() {
+		"adapter"
+	} else if ble_host_active() {
+		"ble-host"
+	} else {
+		"panel"
+	};
+	let _ = write!(out, " mode={mode}");
 	// The fault count: `faults=9 failing=1 units=17/18`, `faults=?`, or `faults=-` until it ends
 	// (`ARCHITECTURE.md`, "The dash").
 	let _ = write!(out, "{}", faults::State(FAULTS.lock(|faults| faults.get())));
@@ -2041,11 +2102,13 @@ async fn panel_bus(mut backend: TwaiBackend<'static>, panel: &mut PanelReads, bu
 			PAGES_CHANGED.reset();
 			panel.follow_pages(bus, settings).await;
 		}
-		panel.ask_again_when_due(bus);
-		// A lever unit gone silent answers nothing, and its stopwatch still has to close.
-		panel.lever_tick();
-		// Last before `due`, with no await between: whether the stopwatch is up is what it is
-		// when the planner picks the next exchange, and nothing is on the bus.
+		if !panel.paused {
+			panel.ask_again_when_due(bus);
+			// A lever unit gone silent answers nothing, and its stopwatch still has to close.
+			panel.lever_tick();
+		}
+		// Last before `due`, with no await between: whether the stopwatch is up (or quiet-OLED
+		// is active) is what it is when the planner picks the next exchange, and nothing is on the bus.
 		panel.count_step(bus);
 
 		let next = bus.lock(|p| p.borrow_mut().due(ms()));
@@ -2083,6 +2146,8 @@ async fn panel_bus(mut backend: TwaiBackend<'static>, panel: &mut PanelReads, bu
 				let Exchanged { result, swept, waits } = done;
 				// Answered is any answer PDU, a refusal too: the unit took the time to say it.
 				rate.ended(out.unit.request, sent, at, result.is_ok());
+				#[cfg(feature = "ble")]
+				bump(&CAN_EXCHANGES, 1);
 				if swept > 0 && !swept_said {
 					swept_said = true;
 					note!(
@@ -2109,8 +2174,8 @@ async fn panel_bus(mut backend: TwaiBackend<'static>, panel: &mut PanelReads, bu
 			Next::Idle { until_ms } => {
 				// The earliest of what has a time of its own; with none, a signal wakes it.
 				let until = [
-					panel.next_retry(),
-					panel.next_close(),
+					(!panel.paused).then(|| panel.next_retry()).flatten(),
+					(!panel.paused).then(|| panel.next_close()).flatten(),
 					panel.count.wake_ms(ms()).map(Instant::from_millis),
 					until_ms.map(Instant::from_millis),
 					// An idle bus still closes its window: `exch=` says the bus went quiet.
@@ -2297,6 +2362,9 @@ struct PanelReads {
 	/// The car's stored codes, counted once after boot (`ARCHITECTURE.md`, "The dash"): its requests go through
 	/// the planner as the part checks do, and its answers come back through [`PanelReads::take`].
 	count: &'static mut Count,
+	/// True while a BLE host holds active subscriptions ("quiet OLED" mode): panel/stalk
+	/// subscriptions, `F187` retries, and the boot fault count are paused to yield 100% of CAN bus budget.
+	paused: bool,
 }
 
 impl PanelReads {
@@ -2327,6 +2395,7 @@ impl PanelReads {
 			mode: ReadMode::default(),
 			host_clock: false,
 			count,
+			paused: false,
 		}
 	}
 
@@ -2343,9 +2412,11 @@ impl PanelReads {
 		let (count, subs) = (&mut *self.count, &self.subs);
 		bus.lock(|p| {
 			let mut planner = p.borrow_mut();
-			// A host's `measure` through the board times a run too: a 2 s exchange of the count's
-			// would be a gap in it (review, 2026-09-27).
-			let hold = if stopwatch {
+			// A BLE host holding subscriptions (quiet-OLED mode) or a host's `measure` through the
+			// board owns the bus: a 2 s exchange of the count's would steal its slots.
+			let hold = if self.paused {
+				Some(Hold::BleHost)
+			} else if stopwatch {
 				Some(Hold::Stopwatch)
 			} else if host_clock(&planner, subs) {
 				Some(Hold::HostTiming)
@@ -2407,6 +2478,12 @@ impl PanelReads {
 
 	/// Do what a unit's check said ([`Action`]).
 	async fn act(&mut self, u: usize, action: Action, bus: &Bus) {
+		if self.paused {
+			if action == Action::DropAndAsk {
+				self.unsubscribe_unit(u, bus).await;
+			}
+			return;
+		}
 		match action {
 			Action::None => {}
 			Action::Subscribe => self.subscribe_unit(u, bus),
@@ -2432,6 +2509,33 @@ impl PanelReads {
 
 	/// Re-read the pages and move every subscription that no longer matches them.
 	async fn follow_pages(&mut self, bus: &Bus, settings: &Shared) {
+		if ble_host_active() {
+			if !self.paused {
+				self.paused = true;
+				for (index, slot) in self.subs.iter_mut().enumerate() {
+					if let Some(sub) = slot.take() {
+						bus.lock(|p| p.borrow_mut().unsubscribe(sub.id));
+					}
+					store(index, None, STALE).await;
+				}
+				bus.lock(|p| {
+					let mut planner = p.borrow_mut();
+					for req in &mut self.part_reads {
+						if let Some(id) = *req {
+							if planner.cancel(id) {
+								*req = None;
+							}
+						}
+					}
+				});
+				self.stalk.lost();
+				self.closer.lost();
+			}
+			return;
+		}
+		let was_paused = self.paused;
+		self.paused = false;
+
 		let (shown, listed) = {
 			let s = settings.lock().await;
 			// The page on the glass, which during a takeover is the alarm's and not the
@@ -2461,7 +2565,7 @@ impl PanelReads {
 				host_clock(&planner, &self.subs),
 			)
 		});
-		if shown == self.shown && listed == self.listed && mode == self.mode && !lost && host_clock == self.host_clock {
+		if !was_paused && shown == self.shown && listed == self.listed && mode == self.mode && !lost && host_clock == self.host_clock {
 			return;
 		}
 		if host_clock != self.host_clock && PLAN.stopwatch.is_some() {
@@ -2474,6 +2578,15 @@ impl PanelReads {
 		self.listed = listed;
 		self.mode = mode;
 		self.host_clock = host_clock;
+		if was_paused {
+			let now = ms();
+			for u in 0..PLAN.units.len() {
+				if matches!(self.units[u].check(), Check::Pending | Check::Absent) && self.part_reads[u].is_none() && self.units[u].retry_in_ms(now).is_none()
+				{
+					self.ask_part_number(u, bus);
+				}
+			}
+		}
 		for u in 0..PLAN.units.len() {
 			if self.units[u].check() == Check::Matched {
 				self.subscribe_unit(u, bus);
@@ -3021,9 +3134,19 @@ async fn panel_task(
 	static HISTORIES: StaticCell<[History<{ vag_dash_core::panel::WIDTH }>; CHART_COUNT]> = StaticCell::new();
 	let mut frames = Frames::new(&PLAN, HISTORIES.init(core::array::from_fn(|_| History::new())));
 	let mut last_compromised = false;
-	// The adapter screen's kb/s, `(tx, rx)`: fresh on every entry into adapter mode, so its
-	// first window starts there and nothing from an earlier session is in it.
-	let mut meters: Option<(BitRate, BitRate)> = None;
+	enum PanelMeters {
+		Adapter(BitRate, BitRate),
+		#[cfg(feature = "ble")]
+		BleHost {
+			readings: BitRate,
+			notifies: BitRate,
+			exch: BitRate,
+		},
+	}
+
+	// Rate meters for non-panel status screens (`Adapter` or `BleHost`): fresh on every mode
+	// entry so the first window starts there and nothing from an earlier session leaks in.
+	let mut meters: Option<PanelMeters> = None;
 	// How often the stopwatch's speed is read, for how old its last zero may be at a write.
 	let speed_period_ms = PLAN
 		.stopwatch
@@ -3064,7 +3187,9 @@ async fn panel_task(
 		// so a flash write that stalls the executor costs a frame of the glass and nothing on
 		// the road. Not as the board turns adapter: the write would stall the adapter's first
 		// frames, and the host's.
-		if still && !adapter_wanted() {
+		// Not as the board turns adapter or while a BLE host streams telemetry: a flash write
+		// would stall the executor and drop frames.
+		if still && !adapter_wanted() && !ble_host_active() {
 			store_run(settings).await;
 		}
 		// Whether a kept run still waits for its write — kept, tried, dropped by `load` or
@@ -3077,7 +3202,12 @@ async fn panel_task(
 
 		if adapter_mode() {
 			screen.lock(|cell| cell.borrow_mut().adapter());
-			let (tx_meter, rx_meter) = meters.get_or_insert((BitRate::new(RATE_WINDOW_MS), BitRate::new(RATE_WINDOW_MS)));
+			if !matches!(meters, Some(PanelMeters::Adapter(_, _))) {
+				meters = Some(PanelMeters::Adapter(BitRate::new(RATE_WINDOW_MS), BitRate::new(RATE_WINDOW_MS)));
+			}
+			let Some(PanelMeters::Adapter(tx_meter, rx_meter)) = &mut meters else {
+				unreachable!()
+			};
 			let (tx_bits, rx_bits) = SLCAN_PORT.bits();
 			let now = ms();
 			let rates = match (tx_meter.update(now, tx_bits), rx_meter.update(now, rx_bits)) {
@@ -3099,6 +3229,49 @@ async fn panel_task(
 			if let Some(oled) = oled.as_deref_mut() {
 				oled.show(framebuffer, brightness).await;
 			}
+			continue;
+		}
+		#[cfg(feature = "ble")]
+		if ble_host_active() {
+			screen.lock(|cell| cell.borrow_mut().ble_host());
+			if !matches!(meters, Some(PanelMeters::BleHost { .. })) {
+				meters = Some(PanelMeters::BleHost {
+					readings: BitRate::new(RATE_WINDOW_MS),
+					notifies: BitRate::new(RATE_WINDOW_MS),
+					exch: BitRate::new(RATE_WINDOW_MS),
+				});
+			}
+			let Some(PanelMeters::BleHost { readings, notifies, exch }) = &mut meters else {
+				unreachable!()
+			};
+			let now = ms();
+			let readings_per_s = readings.update(now, BLE_READINGS.load(Ordering::Relaxed));
+			let notifies_per_s = notifies.update(now, BLE_NOTIFIES.load(Ordering::Relaxed));
+			let can_exch_per_s = exch.update(now, CAN_EXCHANGES.load(Ordering::Relaxed));
+			framebuffer.clear_all();
+			let board = Board {
+				links: links(),
+				rates: None,
+				faults: None,
+			};
+			let state = vag_dash_render::frame::BleHost {
+				subs: ble_subs(),
+				readings_per_s,
+				notifies_per_s,
+				can_exch_per_s,
+			};
+			let report = draw_with(&Frame::BleHost(state), &board, &theme, framebuffer);
+			let compromised = report != vag_dash_render::render::Report::default();
+			if compromised != last_compromised {
+				last_compromised = compromised;
+				note!("panel: {report:?}");
+			}
+			if let Some(oled) = oled.as_deref_mut() {
+				oled.show(framebuffer, brightness).await;
+			}
+			// Mirror the live BLE HOST status screen over USB so `dashsim` shows it on the bench.
+			PANEL_PICTURE.lock().await.copy_from(framebuffer);
+			PANEL_READY.signal(());
 			continue;
 		}
 		meters = None;
