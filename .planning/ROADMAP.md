@@ -31,7 +31,7 @@ Full details archived in [`.planning/milestones/v0.4-ROADMAP.md`](milestones/v0.
 - [x] **Phase 6: Android Auto PoC & Pixel 9 Sideload Gate** - Prove `CarAppService` (`NAVIGATION` + `SurfaceCallback`) custom rendering via DHU and sideloaded on Pixel 9 + real vehicle without Play Console (2/2 plans, completed 2026-12-31)
 - [x] **Phase 7: ESP32-C3 BLE Telemetry Transport & Quiet OLED** - Add rate-aware ride-along BLE batching and host-owned "quiet OLED" mode in `vag-dash-fw` while preserving `Guard` invariants and `just fw-ram` budgets (2/2 plans, completed 2026-12-31)
 - [x] **Phase 8: Per-Car Profile Export & LAN QR Transfer** - Implement `vagcan export-profile <VIN>` for single-source offline bundles and one-shot CSPRNG-tokenized LAN HTTP + terminal QR delivery (2/2 plans, completed 2026-12-31)
-- [ ] **Phase 9: Android Companion & Rust-Backed BLE Telemetry Engine** - Build the `cargo-ndk`/UniFFI Rust core, `ForegroundService` BLE NUS engine, QR/file profile import, and companion phone UI on Pixel 9
+- [x] **Phase 9: Android Companion & Rust-Backed BLE Telemetry Engine** - Build the `cargo-ndk`/UniFFI Rust core, `ForegroundService` BLE NUS engine, QR/file profile import, and companion phone UI on Pixel 9 (4/4 plans, completed 2026-12-31)
 - [ ] **Phase 10: Custom Android Auto Dashboard UI** - Render bespoke 60 fps gauges, charts, multi-page controls, profile alarms, `Priority::Timing` stopwatch, and read-only faults on Android Auto
 
 ## Phase Details
@@ -44,11 +44,11 @@ Full details archived in [`.planning/milestones/v0.4-ROADMAP.md`](milestones/v0.
   1. Minimal Gradle/Kotlin project under `apps/android/` implements `androidx.car.app.CarAppService` (`NAVIGATION` category) with `NavigationTemplate` and `SurfaceCallback` (`ACCESS_SURFACE`), rendering a live animated test canvas with an FPS counter.
   2. Developer can build the APK and verify live `SurfaceCallback` rendering locally on macOS against Android Auto Desktop Head Unit (DHU) using a documented `just` recipe.
   3. **Hardware Checkpoint (Pixel 9 + Real Vehicle):** Installing the PoC onto Pixel 9 (Android 15/16) via local `adb install` / `adb install -i com.android.vending` (no Google Play Console) makes the app launchable in Android Auto and visibly rendering smooth animated test graphics on the real vehicle head unit.
-**Plans**: 1/2 plans executed
+**Plans**: 2/2 plans executed
 
 Plans:
 - [x] 06-01-PLAN.md — Scaffold `apps/android/` Gradle/Kotlin PoC (`CarAppService` + `NavigationTemplate` + `PocSurfaceRenderer`), JVM unit tests, and `.gitignore`
-- [ ] 06-02-PLAN.md — Add `justfile` `aa-*` recipes, provision/verify macOS DHU 2.0, and run Pixel 9 + real vehicle sideload hardware gate
+- [x] 06-02-PLAN.md — Add `justfile` `aa-*` recipes, provision/verify macOS DHU 2.0, and run Pixel 9 + real vehicle sideload hardware gate
 **UI hint**: yes
 
 ### Phase 7: ESP32-C3 BLE Telemetry Transport & Quiet OLED
@@ -60,11 +60,11 @@ Plans:
   2. Triggering the host-owned bus ("quiet OLED") session mode over BLE pauses local OLED page polling, displays an AA/host status screen on the SSD1322 OLED (yielding 100% CAN budget to the connected host), and automatically restores normal OLED pages on BLE disconnect or session end.
   3. Board-side radio `Guard` remains strictly enforced (`0x10`/`0x19`/`0x22`/`0x3E` read-only allowlist, road-speed check for session changes, subscription/sweep/walk limits, no raw `slcan` over BLE); full `just check` and `just fw-ram` pass with the ESP32-C3 static-RAM delta documented (any >1 KB growth justified).
   4. **Hardware Checkpoint (ESP32-C3 Bench / Car):** Flashed firmware on ESP32-C3 confirms coalesced BLE NUS notifications, quiet-OLED status transition, and automatic OLED recovery on host disconnect.
-**Plans**: 2 plans
+**Plans**: 2/2 plans executed
 
 Plans:
-- [ ] 07-01-PLAN.md — Pure `#![no_std]` core crates: `Session` subscription metadata, allocation-free `ble_batch` ride-along batcher + `Reassembler` tests, `faults::Hold::BleHost`, `Screen::ble_host()`, `Frame::BleHost` renderer, `dashsim` shots, and `dashcfg` parse test
-- [ ] 07-02-PLAN.md — `vag-dash-fw` ride-along `notifier`/`uds_server` batching, automatic quiet-OLED (`BLE HOST`) mode, full `just check` + `just fw-ram` delta report, and ESP32-C3 hardware checkpoint
+- [x] 07-01-PLAN.md — Pure `#![no_std]` core crates: `Session` subscription metadata, allocation-free `ble_batch` ride-along batcher + `Reassembler` tests, `faults::Hold::BleHost`, `Screen::ble_host()`, `Frame::BleHost` renderer, `dashsim` shots, and `dashcfg` parse test
+- [x] 07-02-PLAN.md — `vag-dash-fw` ride-along `notifier`/`uds_server` batching, automatic quiet-OLED (`BLE HOST`) mode, full `just check` + `just fw-ram` delta report, and ESP32-C3 hardware checkpoint
 
 ### Phase 8: Per-Car Profile Export & LAN QR Transfer
 **Goal**: Users can export any vehicle's self-contained, single-source diagnostic profile from `~/.vagcan/` atomically to disk or transfer it directly to a phone over the local network using a one-shot terminal QR code.
@@ -90,13 +90,13 @@ Plans:
   3. Shared Rust core crate compiled for Android (`arm64-v8a`) via `cargo-ndk` + UniFFI wraps `vag-uds-transport::link` framing/reassembly (handling multi-frame coalesced BLE notifications), `vag-uds-client` UDS/DTC helpers, and profile-driven scaling/DTC decoding — exposed to Kotlin with dynamic per-screen subscriptions (20/5/1 Hz) and clean unsubscribe on screen switch, while workspace `just check` stays green.
   4. Companion phone UI displays BLE and profile status, allows importing/switching profiles and configuring pages/channels, and renders live decoded telemetry readings and read-only fault codes on the phone when not projected.
   5. **Hardware Checkpoint (Pixel 9 + ESP32-C3):** End-to-end QR profile import from laptop to Pixel 9, live BLE connection to ESP32-C3 at MTU 247, quiet-OLED mode activation, live decoded values on phone, and clean disconnect/reconnect verified on hardware.
-**Plans**: 3/4 plans executed
+**Plans**: 4/4 plans executed
 
 Plans:
 - [x] 09-01-PLAN.md — Rust `vag-mobile-core` UniFFI crate, `vag-uds-client` pure PDU helpers (0 B `fw-ram` delta), and `just aa-rust` Android NDK r28 / JNA / Compose Gradle wiring
 - [x] 09-02-PLAN.md — UniFFI bridge, LAN QR/URL/SAF profile repository, shared `DashboardConfig`, and `SubscriptionDiffEngine` with JVM tests
 - [x] 09-03-PLAN.md — BLE NUS `ForegroundService (connectedDevice)`, `GattOperationQueue`, `IdleLeaseController`, `TelemetryStore`, `VagcanApp`, and `VagcanCarSession` lease hook
-- [ ] 09-04-PLAN.md — 4-tab Jetpack Compose Dark Operate-Mode Phone Companion UI + Pixel 9 Pro / ESP32-C3 hardware checkpoint
+- [x] 09-04-PLAN.md — 4-tab Jetpack Compose Dark Operate-Mode Phone Companion UI + Pixel 9 Pro / ESP32-C3 hardware checkpoint
 **UI hint**: yes
 
 ### Phase 10: Custom Android Auto Dashboard UI
@@ -127,5 +127,5 @@ v0.5 phases execute in numeric order: 6 → 7 → 8 → 9 → 10 (Phases 7 and 8
 | 6. Android Auto PoC & Pixel 9 Sideload Gate | v0.5 | 2/2 | Complete | 2026-12-31 |
 | 7. ESP32-C3 BLE Telemetry Transport & Quiet OLED | v0.5 | 2/2 | Complete | 2026-12-31 |
 | 8. Per-Car Profile Export & LAN QR Transfer | v0.5 | 2/2 | Complete | 2026-12-31 |
-| 9. Android Companion & Rust-Backed BLE Telemetry Engine | v0.5 | 3/4 | In Progress | - |
+| 9. Android Companion & Rust-Backed BLE Telemetry Engine | v0.5 | 4/4 | Complete | 2026-12-31 |
 | 10. Custom Android Auto Dashboard UI | v0.5 | 0/TBD | Not started | - |

@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v0.5
 milestone_name: Android Auto Telemetry & ESP32 BLE Bridge
-current_phase: 9
-current_phase_name: Android Companion & Rust-Backed BLE Telemetry Engine
-status: executing
-stopped_at: Completed 09-03-PLAN.md
-last_updated: "2026-12-31T15:09:59Z"
+current_phase: 10
+current_phase_name: Custom Android Auto Dashboard UI
+status: discussing
+stopped_at: Completed Phase 9 (09-04-PLAN.md verified on Pixel 9 Pro)
+last_updated: "2026-12-31T16:10:00Z"
 last_activity: 2026-12-31
-last_activity_desc: Completed Plan 09-03 (BleConstants, GattOperationQueue, IdleLeaseController, TelemetryStore, connectedDevice BleTelemetryService, VagcanApp, AndroidManifest.xml, and VagcanCarSession lease hook)
-state_head: a47aff5c3cee6fcd32fb3aade372dd2a6be5eeda
+last_activity_desc: Closed Phase 9 (09-04 Compose phone companion + live Pixel 9 Pro QR import verified) and advanced to Phase 10
+state_head: 4a73faa
 progress:
   total_phases: 5
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 10
-  completed_plans: 9
-  percent: 90
+  completed_plans: 10
+  percent: 80
 ---
 
 # Project State
@@ -25,16 +25,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-31)
 
 **Core value:** Safe, read-only, data-driven VAG diagnostics and live telemetry that works on any VAG vehicle from user-supplied diagnostic data — never hardcoding car-specific data and never exposing write services.
-**Current focus:** Phase 9 — Android Companion & Rust-Backed BLE Telemetry Engine
+**Current focus:** Phase 10 — Custom Android Auto Dashboard UI
 
 ## Current Position
 
-Phase: 9 of 10 (Android Companion & Rust-Backed BLE Telemetry Engine — 4 of 5 in v0.5)
-Plan: 3 of 4 (09-03 complete)
-Status: Executing Phase 9
-Last activity: 2026-12-31 — Completed Plan 09-03 (BleConstants, GattOperationQueue, IdleLeaseController, TelemetryStore, connectedDevice BleTelemetryService, VagcanApp, AndroidManifest.xml, and VagcanCarSession lease hook)
+Phase: 10 of 10 (Custom Android Auto Dashboard UI — 5 of 5 in v0.5)
+Plan: 0 of TBD (discussing Phase 10)
+Status: Discussing Phase 10
+Last activity: 2026-12-31 — Closed Phase 9 (09-04 Compose phone companion + live Pixel 9 Pro QR import verified)
 
-Progress: [█████████░] 90%
+Progress: [████████░░] 80%
 
 ## Performance Metrics
 
@@ -103,10 +103,10 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-31T15:09:59Z
-Stopped at: Completed 09-03-PLAN.md
+Last session: 2026-12-31T16:10:00Z
+Stopped at: Completed Phase 9; discussing Phase 10
 Resume file: None
 
 ## Operator Next Steps
 
-- Proceed to Plan `09-04` (4-tab Jetpack Compose Dark Operate-Mode Phone Companion UI + Pixel 9 Pro / ESP32-C3 hardware checkpoint)
+- Lock Phase 10 decisions (`10-CONTEXT.md`) and build the custom Jetpack Compose `VirtualDisplay` + `Presentation` Android Auto dashboard UI (`AAUI-01..05`), verified live on macOS DHU 2.0 + Pixel 9 Pro.
