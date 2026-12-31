@@ -10,8 +10,8 @@ Requirements for Milestone v0.5 (*Android Auto Telemetry & ESP32 BLE Bridge*). E
 ### Android Auto PoC & Sideload Verification
 
 - [x] **AAPOC-01**: Minimal Gradle/Kotlin project under `apps/android/` implements `androidx.car.app.CarAppService` (`NAVIGATION` category) with `NavigationTemplate` + `SurfaceCallback` (`ACCESS_SURFACE`) rendering live test graphics (animated canvas / FPS counter).
-- [ ] **AAPOC-02**: Developer can build and verify the PoC locally on macOS against Android Auto Desktop Head Unit (DHU) via a documented `just` recipe.
-- [ ] **AAPOC-03**: PoC installs onto Pixel 9 (Android 15/16) via local `adb install` / `adb install -i com.android.vending` without Google Play Console and is verified visible and rendering in Android Auto on the real vehicle (mandatory hardware gate before full UI work).
+- [x] **AAPOC-02**: Developer can build and verify the PoC locally on macOS against Android Auto Desktop Head Unit (DHU) via a documented `just` recipe.
+- [x] **AAPOC-03**: PoC installs onto Pixel 9 (Android 15/16) via local `adb install` / `adb install -i com.android.vending` without Google Play Console and is verified visible and rendering in Android Auto on the real vehicle (mandatory hardware gate before full UI work).
 
 ### ESP32-C3 BLE Transport & Quiet OLED
 
@@ -70,8 +70,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | AAPOC-01 | Phase 6 | Complete |
-| AAPOC-02 | Phase 6 | Pending |
-| AAPOC-03 | Phase 6 | Pending |
+| AAPOC-02 | Phase 6 | Complete |
+| AAPOC-03 | Phase 6 | Complete |
 | FWBLE-01 | Phase 7 | Pending |
 | FWBLE-02 | Phase 7 | Pending |
 | FWBLE-03 | Phase 7 | Pending |
