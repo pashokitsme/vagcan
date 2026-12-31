@@ -10,6 +10,9 @@ use qrcodegen::{QrCode, QrCodeEcc};
 /// Quiet zone width in QR modules around all four edges of the symbol.
 const QUIET_ZONE: i32 = 2;
 
+/// Two-space left indent matching the `URL` section above the QR block.
+const LEFT_INDENT: &str = "  ";
+
 /// Render `payload` as a UTF-8 half-block QR code.
 ///
 /// - When `ansi_black_on_white` is `true` (TTY with colour enabled), every line is wrapped in
@@ -31,6 +34,7 @@ pub fn render_qr(payload: &str, ansi_black_on_white: bool) -> Result<String> {
 	let mut out = String::new();
 	let mut y = 0;
 	while y < total {
+		out.push_str(LEFT_INDENT);
 		if ansi_black_on_white {
 			out.push_str("\x1b[30;47m");
 		}
@@ -72,17 +76,19 @@ mod tests {
 		assert!(!lines.is_empty());
 		let mut widths = Vec::new();
 		for line in &lines {
-			assert!(line.starts_with("\x1b[30;47m"), "missing black-on-white prefix: {line:?}");
-			assert!(line.ends_with("\x1b[0m"), "missing reset suffix: {line:?}");
-			let inner = &line["\x1b[30;47m".len()..line.len() - "\x1b[0m".len()];
+			let body = line.strip_prefix(LEFT_INDENT).expect("missing 2-space left indent");
+			assert!(body.starts_with("\x1b[30;47m"), "missing black-on-white prefix: {line:?}");
+			assert!(body.ends_with("\x1b[0m"), "missing reset suffix: {line:?}");
+			let inner = &body["\x1b[30;47m".len()..body.len() - "\x1b[0m".len()];
 			assert!(!inner.contains('\x1b'), "unexpected inner escape");
-			let width = inner.chars().count();
+			let width = LEFT_INDENT.len() + inner.chars().count();
 			assert!(width <= 80, "QR line width {width} exceeds 80 columns");
 			widths.push(width);
 		}
 		assert!(widths.iter().all(|&w| w == widths[0]), "non-uniform line widths: {widths:?}");
 		// Top quiet zone row (rows 0 and 1 are both light) -> all spaces in black-on-white mode.
-		let top_inner = &lines[0]["\x1b[30;47m".len()..lines[0].len() - "\x1b[0m".len()];
+		let top_body = lines[0].strip_prefix(LEFT_INDENT).unwrap();
+		let top_inner = &top_body["\x1b[30;47m".len()..top_body.len() - "\x1b[0m".len()];
 		assert!(top_inner.chars().all(|c| c == ' '), "top quiet zone should be light: {top_inner:?}");
 	}
 
@@ -95,26 +101,27 @@ mod tests {
 		for line in &lines {
 			let width = line.chars().count();
 			assert!(width <= 80, "QR line width {width} exceeds 80 columns");
-			for ch in line.chars() {
+			let body = line.strip_prefix(LEFT_INDENT).expect("missing 2-space left indent");
+			for ch in body.chars() {
 				assert!(
 					matches!(ch, ' ' | '\u{2580}' | '\u{2584}' | '\u{2588}'),
 					"unexpected character {ch:?} in QR output"
 				);
 			}
 			// Left and right 2-module quiet zones are solid inverted blocks.
-			let chars: Vec<char> = line.chars().collect();
+			let chars: Vec<char> = body.chars().collect();
 			assert_eq!(&chars[0..2], &['\u{2588}', '\u{2588}'], "left 2-module quiet zone missing");
 			assert_eq!(&chars[chars.len() - 2..], &['\u{2588}', '\u{2588}'], "right 2-module quiet zone missing");
 		}
 		// Top and bottom quiet zone rows are all solid inverted blocks.
 		assert!(
-			lines[0].chars().all(|c| c == '\u{2588}'),
+			lines[0].strip_prefix(LEFT_INDENT).unwrap().chars().all(|c| c == '\u{2588}'),
 			"top 2-module quiet zone missing: {:?}",
 			lines[0]
 		);
 		assert!(
-			lines[lines.len() - 1].chars().all(|c| c == '\u{2588}'),
-			"bottom quiet zone missing: {:?}",
+			lines[lines.len() - 1].strip_prefix(LEFT_INDENT).unwrap().chars().all(|c| c == '\u{2588}'),
+			"bottom 2-module quiet zone missing: {:?}",
 			lines[lines.len() - 1]
 		);
 	}
