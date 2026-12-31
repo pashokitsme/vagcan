@@ -199,7 +199,7 @@ fn mtu_overflow_carries_and_reassembles_every_frame_losslessly() {
 	// Each reading with a 40-byte payload encodes to 40 + 11 = 51 bytes.
 	// 4 frames = 204 bytes <= 244; the 5th triggers NeedFlushFirst, flushes the 4, and carries the 5th.
 	for i in 0..10u16 {
-		let msg = reading(i, u32::from(i) * 10, &vec![0x62; 40]);
+		let msg = reading(i, u32::from(i) * 10, &[0x62; 40]);
 		let wire = encode(&msg).unwrap();
 		assert_eq!(wire.len(), 51);
 		h.push(&wire, Urgency::RideAlong { fallback_ms: 100 }, true, u64::from(i) * 10);
