@@ -74,16 +74,17 @@ data class ChannelSlot(
         get() = setpointRequestId != null && setpointDid != null && setpointBitOffset != null
     companion object {
         const val DEFAULT_CADENCE_HZ = 5
-        val ALLOWED_CADENCES_HZ = listOf(1, 5, 20)
+        val ALLOWED_CADENCES_HZ = listOf(1, 5, 10, 20)
 
         /**
          * Snap an arbitrary polling rate (e.g., `DashSeedChannel.hz`) to the nearest
-         * supported UI cadence (`20`, `5`, or `1` Hz).
+         * supported UI cadence (`20`, `10`, `5`, or `1` Hz).
          */
         fun snapCadenceHz(hz: Double): Int {
             if (!hz.isFinite() || hz <= 0.0) return DEFAULT_CADENCE_HZ
             return when {
-                hz >= 12.5 -> 20
+                hz >= 15.0 -> 20
+                hz >= 7.5 -> 10
                 hz >= 3.0 -> 5
                 else -> 1
             }

@@ -633,4 +633,41 @@ class CarDashboardStateTest {
 
         controller.close()
     }
+
+    @Test
+    fun unitDisplayLabelPrefersSourceNameThenComponentThenHexId() {
+        val named = UnitSummaryData(
+            requestId = 0x7E0,
+            responseId = 0x7E8,
+            number = 0x01,
+            name = "Engine Electronics",
+            partNumber = null,
+            odxName = null,
+            odxVersion = null,
+            component = "1.8l R4 TFSI",
+            channelCount = 10,
+            dtcCount = 20,
+        )
+        assertEquals("01 Engine Electronics", named.displayLabel())
+
+        val componentOnly = named.copy(requestId = 0x70A, number = null, name = null, component = "PDC 4 Kanal")
+        assertEquals("PDC 4 Kanal", componentOnly.displayLabel())
+
+        val hexOnly = named.copy(requestId = 0x70E, number = null, name = null, component = null)
+        assertEquals("ECU 0x70E", hexOnly.displayLabel())
+    }
+
+    @Test
+    fun signedDriftAndCadenceSnappingMatchDashConventions() {
+        assertEquals("+0.13", dev.vagcan.dash.car.ui.formatSignedDrift(0.13, 2))
+        assertEquals("-0.22", dev.vagcan.dash.car.ui.formatSignedDrift(-0.22, 2))
+        assertEquals("+0.00", dev.vagcan.dash.car.ui.formatSignedDrift(-0.001, 2))
+        assertEquals("--", dev.vagcan.dash.car.ui.formatSignedDrift(null, 2))
+        assertEquals("--", dev.vagcan.dash.car.ui.formatSignedDrift(Double.NaN, 2))
+
+        assertEquals(1, ChannelSlot.snapCadenceHz(1.0))
+        assertEquals(5, ChannelSlot.snapCadenceHz(5.0))
+        assertEquals(10, ChannelSlot.snapCadenceHz(10.0))
+        assertEquals(20, ChannelSlot.snapCadenceHz(20.0))
+    }
 }

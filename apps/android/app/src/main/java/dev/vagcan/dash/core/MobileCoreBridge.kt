@@ -98,7 +98,24 @@ data class UnitSummaryData(
     val component: String?,
     val channelCount: Int,
     val dtcCount: Int,
-)
+) {
+    /**
+     * Human-readable ECU label resolved strictly from profile metadata:
+     * source unit name (`ODIS`/`VCDS`) -> ECU self-reported `F197` component -> hex request ID.
+     */
+    fun displayLabel(): String {
+        val label = name?.trim()?.takeIf { it.isNotEmpty() }
+            ?: component?.trim()?.takeIf { it.isNotEmpty() }
+        val addr = number?.let { String.format(java.util.Locale.US, "%02X", it) }
+        val reqHex = String.format(java.util.Locale.US, "0x%03X", requestId)
+        return when {
+            addr != null && label != null -> "$addr $label"
+            label != null -> label
+            addr != null -> "ECU $addr ($reqHex)"
+            else -> "ECU $reqHex"
+        }
+    }
+}
 
 /**
  * Catalog entry for one measurement channel on an ECU.

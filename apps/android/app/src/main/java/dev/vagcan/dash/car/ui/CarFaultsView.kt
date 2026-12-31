@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -72,9 +71,6 @@ fun CarFaultsView(
     val isConnected = connectionState == BleConnectionState.CONNECTED
     val flattened = remember(faultScan.results) {
         buildFaultListEntries(faultScan.results)
-    }
-    val okUnitCount = remember(faultScan.results) {
-        faultScan.results.count { it.status == UnitFaultStatus.OK && it.faults.isEmpty() }
     }
 
     val perPage = CarDashboardController.DEFAULT_FAULTS_PER_PAGE
@@ -142,57 +138,28 @@ fun CarFaultsView(
                     .fillMaxWidth(),
             )
         } else {
-            Surface(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f, fill = false),
-                shape = RoundedCornerShape(12.dp),
-                color = VagcanColors.Surface,
-                border = BorderStroke(1.dp, VagcanColors.Outline),
+                    .weight(1f),
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    pageItems.forEachIndexed { idx, entry ->
-                        if (idx > 0) {
-                            HorizontalDivider(color = VagcanColors.OutlineSubtle)
-                        }
-                        when (entry) {
-                            is FaultListEntry.DtcRow -> FaultListDtcRow(
-                                entry = entry,
-                                compact = isCompact,
-                            )
+                pageItems.forEachIndexed { idx, entry ->
+                    if (idx > 0) {
+                        HorizontalDivider(color = VagcanColors.OutlineSubtle)
+                    }
+                    when (entry) {
+                        is FaultListEntry.DtcRow -> FaultListDtcRow(
+                            entry = entry,
+                            compact = isCompact,
+                        )
 
-                            is FaultListEntry.UnitStatusRow -> FaultListUnitStatusRow(
-                                entry = entry,
-                                compact = isCompact,
-                            )
-                        }
+                        is FaultListEntry.UnitStatusRow -> FaultListUnitStatusRow(
+                            entry = entry,
+                            compact = isCompact,
+                        )
                     }
                 }
             }
-
-            if (okUnitCount > 0) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(VagcanColors.Ok),
-                    )
-                    Text(
-                        text = "$okUnitCount other ${if (okUnitCount == 1) "ECU" else "ECUs"} clean (0 faults)",
-                        style = VagcanType.monoSmall,
-                        color = VagcanColors.TextSecondary,
-                        maxLines = 1,
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.weight(1f))
         }
     }
 }
@@ -258,7 +225,14 @@ private fun FaultListDtcRow(
         dtc.mileageKm?.let { km ->
             add(String.format(Locale.US, "%,d km", km).replace(',', ' '))
         }
-        dtc.timestampText?.takeIf { it.isNotBlank() }?.let { add(it) }
+        dtc.timestampText?.takeIf { it.isNotBlank() }?.let { ts ->
+            val compactTs = if (compact && ts.length >= 16 && ts[4] == '-' && ts[7] == '-') {
+                ts.substring(5)
+            } else {
+                ts
+            }
+            add(compactTs)
+        }
     }
 
     Row(
@@ -382,13 +356,8 @@ private fun FaultStatusBadge(
 }
 
 private fun formatUnitLabel(result: UnitFaultResult): String {
-    val hex = String.format(Locale.US, "0x%03X", result.requestId)
     val name = result.unitName.trim()
-    return when {
-        name.isEmpty() -> "ECU $hex"
-        name.contains(hex, ignoreCase = true) -> name
-        else -> "$name ($hex)"
-    }
+    return name.ifEmpty { String.format(Locale.US, "ECU 0x%03X", result.requestId) }
 }
 
 private fun buildFaultListEntries(results: List<UnitFaultResult>): List<FaultListEntry> {

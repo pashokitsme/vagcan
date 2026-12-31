@@ -58,7 +58,9 @@ import dev.vagcan.dash.data.WidgetStyle
 import dev.vagcan.dash.ui.theme.VagcanColors
 import dev.vagcan.dash.ui.theme.VagcanType
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.sin
 
 private sealed interface CarGridRow {
@@ -93,7 +95,8 @@ fun CarTelemetryGrid(
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val compactLayout = isCompact || maxWidth < 640.dp || maxHeight < 300.dp
+        val availableWidth = maxWidth
+        val compactLayout = isCompact || availableWidth < 640.dp || maxHeight < 300.dp
         val gap = if (compactLayout) 8.dp else 12.dp
         val columns = resolveColumns(
             slots = page.slots,
@@ -102,8 +105,8 @@ fun CarTelemetryGrid(
         )
         val rows = remember(page.slots, columns) { buildCarGridRows(page.slots, columns) }
         val hasMixedRows = rows.any { it is CarGridRow.FullChart } && rows.any { it is CarGridRow.TileRow }
-        val maxTileRowHeight = if (compactLayout) 138.dp else 178.dp
-        val maxChartRowHeight = if (compactLayout) 228.dp else 320.dp
+        val maxTileRowHeight = if (compactLayout) 168.dp else 216.dp
+        val maxChartRowHeight = if (compactLayout) 360.dp else 520.dp
         val totalGaps = gap * (rows.size - 1).coerceAtLeast(0)
         val idealEvenHeight = ((maxHeight - totalGaps) / rows.size.coerceAtLeast(1)).coerceAtLeast(72.dp)
 
@@ -138,6 +141,8 @@ fun CarTelemetryGrid(
 
                     is CarGridRow.TileRow -> {
                         val rowHeight = idealEvenHeight.coerceAtMost(maxTileRowHeight)
+                        val isSingleWideTile = row.slots.size == 1 && rows.size > 1
+                        val useWideSetpointRow = isSingleWideTile && availableWidth >= 500.dp
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -169,18 +174,21 @@ fun CarTelemetryGrid(
                                         setpointReading = setpointReading,
                                         highlight = highlight,
                                         compact = compactLayout,
+                                        wideSpan = useWideSetpointRow,
                                         modifier = Modifier
                                             .weight(1f)
                                             .fillMaxHeight(),
                                     )
                                 }
                             }
-                            repeat((row.columns - row.slots.size).coerceAtLeast(0)) {
-                                Spacer(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight(),
-                                )
+                            if (!isSingleWideTile) {
+                                repeat((row.columns - row.slots.size).coerceAtLeast(0)) {
+                                    Spacer(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight(),
+                                    )
+                                }
                             }
                         }
                     }
@@ -245,12 +253,14 @@ private fun CarNumericTile(
     setpointReading: LiveReading?,
     highlight: AlarmHighlight?,
     compact: Boolean,
+    wideSpan: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val (cardColor, borderColor, isAlarmed) = rememberAlarmVisualColors(highlight)
     val valueText = formatCarSlotValue(slot, reading)
     val unitLabel = reading?.unitText?.takeIf { it.isNotBlank() } ?: slot.unitText
     val isLongState = reading?.stateLabel != null && valueText.length > 8
+    val boundHint = buildBoundHint(slot)
 
     Surface(
         modifier = modifier,
@@ -261,7 +271,10 @@ private fun CarNumericTile(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = if (compact) 10.dp else 14.dp, vertical = if (compact) 8.dp else 12.dp),
+                .padding(
+                    horizontal = if (compact) 14.dp else 18.dp,
+                    vertical = if (compact) 11.dp else 14.dp,
+                ),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(
@@ -272,7 +285,7 @@ private fun CarNumericTile(
                 Text(
                     text = slot.label,
                     style = if (compact) {
-                        MaterialTheme.typography.labelMedium
+                        MaterialTheme.typography.labelLarge
                     } else {
                         MaterialTheme.typography.titleSmall
                     },
@@ -281,7 +294,7 @@ private fun CarNumericTile(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .weight(1f)
-                        .padding(end = 6.dp),
+                        .padding(end = 8.dp),
                 )
                 if (isAlarmed) {
                     Text(
@@ -290,79 +303,69 @@ private fun CarNumericTile(
                         color = VagcanColors.Error,
                         maxLines = 1,
                     )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                val numberStyle = when {
-                    isLongState -> VagcanType.monoTitle
-                    compact -> VagcanType.telemetryHero.copy(fontSize = 34.sp, lineHeight = 38.sp)
-                    else -> VagcanType.telemetryHero.copy(fontSize = 44.sp, lineHeight = 48.sp)
-                }
-                Text(
-                    text = valueText,
-                    style = numberStyle,
-                    color = when {
-                        isAlarmed -> VagcanColors.Error
-                        reading != null -> VagcanColors.TextPrimary
-                        else -> VagcanColors.TextSecondary
-                    },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (unitLabel.isNotBlank() && reading?.stateLabel == null) {
+                } else if (boundHint != null) {
                     Text(
-                        text = unitLabel,
-                        style = if (compact) {
-                            MaterialTheme.typography.labelSmall
-                        } else {
-                            MaterialTheme.typography.bodyMedium
-                        },
-                        color = VagcanColors.TextSecondary,
-                        modifier = Modifier.padding(bottom = if (compact) 3.dp else 5.dp),
-                        maxLines = 1,
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (slot.hasSetpoint) {
-                    val targetText = formatCarSlotValue(slot, setpointReading)
-                    val targetDisplay = if (unitLabel.isNotBlank()) {
-                        "\u2192 $targetText $unitLabel"
-                    } else {
-                        "\u2192 $targetText"
-                    }
-                    Text(
-                        text = targetDisplay,
-                        style = VagcanType.monoSmall,
-                        color = if (setpointReading != null) VagcanColors.Warning else VagcanColors.TextMuted,
-                        maxLines = 1,
-                    )
-                } else {
-                    Text(
-                        text = "${slot.cadenceHz} Hz",
+                        text = boundHint,
                         style = VagcanType.monoSmall,
                         color = VagcanColors.TextMuted,
                         maxLines = 1,
                     )
                 }
-                val boundHint = buildBoundHint(slot)
-                if (boundHint != null) {
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f, fill = false),
+                ) {
+                    val numberStyle = when {
+                        isLongState -> VagcanType.monoTitle
+                        compact -> VagcanType.telemetryHero.copy(fontSize = 42.sp, lineHeight = 46.sp)
+                        else -> VagcanType.telemetryHero.copy(fontSize = 52.sp, lineHeight = 56.sp)
+                    }
                     Text(
-                        text = boundHint,
-                        style = VagcanType.monoSmall,
-                        color = if (isAlarmed) VagcanColors.Error else VagcanColors.TextMuted,
+                        text = valueText,
+                        style = numberStyle,
+                        color = when {
+                            isAlarmed -> VagcanColors.Error
+                            reading != null -> VagcanColors.TextPrimary
+                            else -> VagcanColors.TextSecondary
+                        },
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (unitLabel.isNotBlank() && reading?.stateLabel == null) {
+                        Text(
+                            text = unitLabel,
+                            style = if (compact) {
+                                MaterialTheme.typography.bodySmall
+                            } else {
+                                MaterialTheme.typography.bodyLarge
+                            },
+                            color = VagcanColors.TextSecondary,
+                            modifier = Modifier.padding(bottom = if (compact) 5.dp else 7.dp),
+                            maxLines = 1,
+                        )
+                    }
+                }
+
+                if (slot.hasSetpoint) {
+                    SetpointDriftBlock(
+                        slot = slot,
+                        reading = reading,
+                        setpointReading = setpointReading,
+                        unitLabel = unitLabel,
+                        isAlarmed = isAlarmed,
+                        compact = compact,
+                        wideSpan = wideSpan,
+                        modifier = Modifier.padding(start = if (compact) 12.dp else 18.dp),
                     )
                 }
             }
@@ -576,10 +579,17 @@ private fun CarGaugeTile(
                     (slot.alarmMinAt != null && slot.alarmMaxAt != null)
                 if (slot.hasSetpoint) {
                     val targetText = formatCarSlotValue(slot, setpointReading)
+                    val drift = computeDriftDelta(reading, setpointReading)
                     Text(
-                        text = "\u2192 $targetText",
+                        text = "SPEC $targetText",
                         style = VagcanType.monoSmall,
-                        color = if (setpointReading != null) VagcanColors.Warning else VagcanColors.TextMuted,
+                        color = if (setpointReading != null) VagcanColors.TextSecondary else VagcanColors.TextMuted,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = formatSignedDrift(drift, slot.decimals),
+                        style = VagcanType.monoSmall,
+                        color = driftToneColor(drift, setpointReading?.numericValue, isAlarmed),
                         maxLines = 1,
                     )
                 } else if (hasExplicitRange) {
@@ -591,13 +601,6 @@ private fun CarGaugeTile(
                     )
                     Text(
                         text = formatCarBound(maxBound),
-                        style = VagcanType.monoSmall,
-                        color = VagcanColors.TextMuted,
-                        maxLines = 1,
-                    )
-                } else {
-                    Text(
-                        text = "${slot.cadenceHz} Hz",
                         style = VagcanType.monoSmall,
                         color = VagcanColors.TextMuted,
                         maxLines = 1,
@@ -710,11 +713,20 @@ private fun CarChartTile(
                     }
                     if (slot.hasSetpoint) {
                         val spText = formatCarSlotValue(slot, setpointReading)
+                        val drift = computeDriftDelta(reading, setpointReading)
+                        val driftText = formatSignedDrift(drift, slot.decimals)
                         Text(
-                            text = "/ \u2192 $spText",
+                            text = "SPEC $spText",
                             style = VagcanType.monoBody,
-                            color = if (setpointReading != null) VagcanColors.Warning else VagcanColors.TextMuted,
-                            modifier = Modifier.padding(bottom = if (compact) 2.dp else 4.dp),
+                            color = if (setpointReading != null) VagcanColors.TextSecondary else VagcanColors.TextMuted,
+                            modifier = Modifier.padding(start = 8.dp, bottom = if (compact) 2.dp else 4.dp),
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = driftText,
+                            style = VagcanType.monoBody,
+                            color = driftToneColor(drift, setpointReading?.numericValue, isAlarmed),
+                            modifier = Modifier.padding(start = 4.dp, bottom = if (compact) 2.dp else 4.dp),
                             maxLines = 1,
                         )
                     }
@@ -1000,9 +1012,177 @@ private fun resolveCarChartRange(slot: ChannelSlot, history: List<Double>): Pair
 private fun formatCarBound(value: Double): String {
     if (!value.isFinite()) return "--"
     val rounded = kotlin.math.round(value)
-    return if (kotlin.math.abs(value - rounded) < 1e-6) {
+    return if (abs(value - rounded) < 1e-6) {
         rounded.toLong().toString()
     } else {
         String.format(Locale.US, "%.1f", value)
     }
+}
+
+@Composable
+private fun SetpointDriftBlock(
+    slot: ChannelSlot,
+    reading: LiveReading?,
+    setpointReading: LiveReading?,
+    unitLabel: String,
+    isAlarmed: Boolean,
+    compact: Boolean,
+    wideSpan: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val targetText = formatCarSlotValue(slot, setpointReading)
+    val drift = computeDriftDelta(reading, setpointReading)
+    val driftText = formatSignedDrift(drift, slot.decimals)
+    val driftColor = driftToneColor(drift, setpointReading?.numericValue, isAlarmed)
+    val labelStyle = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium
+    val numStyle = VagcanType.monoTitle.copy(
+        fontSize = when {
+            wideSpan && !compact -> 28.sp
+            wideSpan -> 24.sp
+            !compact -> 22.sp
+            else -> 18.sp
+        },
+        lineHeight = when {
+            wideSpan && !compact -> 32.sp
+            wideSpan -> 28.sp
+            !compact -> 26.sp
+            else -> 22.sp
+        },
+        fontWeight = FontWeight.SemiBold,
+    )
+
+    if (wideSpan) {
+        Row(
+            modifier = modifier,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 28.dp else 40.dp),
+        ) {
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = "SPECIFIED",
+                    style = labelStyle,
+                    color = VagcanColors.TextMuted,
+                    maxLines = 1,
+                )
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = targetText,
+                        style = numStyle,
+                        color = if (setpointReading != null) VagcanColors.TextSecondary else VagcanColors.TextMuted,
+                        maxLines = 1,
+                    )
+                    if (unitLabel.isNotBlank()) {
+                        Text(
+                            text = unitLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = VagcanColors.TextMuted,
+                            modifier = Modifier.padding(bottom = 3.dp),
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = "DRIFT",
+                    style = labelStyle,
+                    color = VagcanColors.TextMuted,
+                    maxLines = 1,
+                )
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = driftText,
+                        style = numStyle,
+                        color = driftColor,
+                        maxLines = 1,
+                    )
+                    if (unitLabel.isNotBlank()) {
+                        Text(
+                            text = unitLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = VagcanColors.TextMuted,
+                            modifier = Modifier.padding(bottom = 3.dp),
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    } else {
+        Column(
+            modifier = modifier,
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = "SPEC",
+                    style = labelStyle,
+                    color = VagcanColors.TextMuted,
+                    maxLines = 1,
+                )
+                Text(
+                    text = targetText,
+                    style = numStyle,
+                    color = if (setpointReading != null) VagcanColors.TextSecondary else VagcanColors.TextMuted,
+                    maxLines = 1,
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = "DRIFT",
+                    style = labelStyle,
+                    color = VagcanColors.TextMuted,
+                    maxLines = 1,
+                )
+                Text(
+                    text = driftText,
+                    style = numStyle,
+                    color = driftColor,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+private fun computeDriftDelta(reading: LiveReading?, setpointReading: LiveReading?): Double? {
+    val actual = reading?.numericValue ?: return null
+    val target = setpointReading?.numericValue ?: return null
+    if (!actual.isFinite() || !target.isFinite()) return null
+    return actual - target
+}
+
+internal fun formatSignedDrift(delta: Double?, decimals: Int): String {
+    if (delta == null || !delta.isFinite()) return "--"
+    val d = decimals.coerceIn(0, 4)
+    val zeroThreshold = 0.5 * 10.0.pow(-d.toDouble())
+    val safeDelta = if (abs(delta) < zeroThreshold) 0.0 else delta
+    val sign = if (safeDelta < 0.0) "-" else "+"
+    return "$sign%.${d}f".format(Locale.US, abs(safeDelta))
+}
+
+private fun driftToneColor(delta: Double?, target: Double?, isAlarmed: Boolean): Color = when {
+    isAlarmed -> VagcanColors.Error
+    delta == null -> VagcanColors.TextMuted
+    abs(delta) >= maxOf(abs(target ?: 0.0) * 0.10, 0.05) -> VagcanColors.Warning
+    else -> VagcanColors.TextPrimary
 }

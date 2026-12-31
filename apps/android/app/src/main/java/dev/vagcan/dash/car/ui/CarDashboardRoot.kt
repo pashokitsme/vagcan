@@ -66,18 +66,17 @@ fun CarDashboardRoot(
         animationSpec = tween(durationMillis = 200),
         label = "inset_left",
     )
-    val topPad by animateDpAsState(
-        targetValue = with(density) { insets.top.toDp() } + (if (isCompact) 6.dp else 10.dp),
-        animationSpec = tween(durationMillis = 200),
-        label = "inset_top",
-    )
+    // NavigationTemplate's ActionStrip floats over the top-right and auto-hides while driving.
+    // Anchoring the header near the true top edge eliminates the ~85 dp dead black void while
+    // keeping the top-left page title unobstructed whenever the floating strip is summoned.
+    val topPad = if (isCompact) 12.dp else 16.dp
     val rightPad by animateDpAsState(
         targetValue = with(density) { insets.right.toDp() } + outerMargin,
         animationSpec = tween(durationMillis = 200),
         label = "inset_right",
     )
     val bottomPad by animateDpAsState(
-        targetValue = with(density) { insets.bottom.toDp() } + (if (isCompact) 8.dp else 12.dp),
+        targetValue = with(density) { insets.bottom.toDp() } + (if (isCompact) 10.dp else 14.dp),
         animationSpec = tween(durationMillis = 200),
         label = "inset_bottom",
     )

@@ -314,12 +314,7 @@ class CarPreviewFeed(
         var metaCursor = 0
 
         return units.map { unit ->
-            val unitLabel = buildString {
-                if (unit.number != null) {
-                    append(String.format(Locale.US, "%02X ", unit.number))
-                }
-                append(unit.name?.takeIf { it.isNotBlank() } ?: String.format(Locale.US, "ECU 0x%03X", unit.requestId))
-            }
+            val unitLabel = unit.displayLabel()
             val sampled = if (faultyUnitsAssigned < 3 && unit.dtcCount > 0) {
                 val raw = profile.handle.sampleDtcs(unit.requestId, if (faultyUnitsAssigned == 0) 2 else 1)
                 if (raw.isNotEmpty()) {

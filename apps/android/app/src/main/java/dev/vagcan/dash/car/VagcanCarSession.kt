@@ -157,6 +157,28 @@ class VagcanCarSession : Session() {
             isPreviewMode = app.previewMode,
         )
         controller = sessionController
+        app.debugCarNavHandler = { mode, pageIndex ->
+            mainHandler.post {
+                if (pageIndex != null) {
+                    sessionController.dismissAlarm()
+                    app.selectPageByIndex(pageIndex)
+                }
+                when (mode?.lowercase()) {
+                    "telemetry", "dash" -> sessionController.returnToTelemetry()
+                    "stopwatch", "0-100" -> {
+                        if (sessionController.state.value.mode != CarDashboardMode.STOPWATCH) {
+                            sessionController.toggleStopwatch()
+                        }
+                    }
+
+                    "faults" -> {
+                        if (sessionController.state.value.mode != CarDashboardMode.FAULTS) {
+                            sessionController.toggleFaults()
+                        }
+                    }
+                }
+            }
+        }
 
         // Pressing hardware / system Back inside Stopwatch or Faults always returns to Telemetry.
         carContext.onBackPressedDispatcher.addCallback(
@@ -207,6 +229,7 @@ class VagcanCarSession : Session() {
             }
 
             override fun onDestroy(owner: LifecycleOwner) {
+                app.debugCarNavHandler = null
                 sessionController.onSessionStopped()
                 sessionController.close()
                 controller = null

@@ -76,6 +76,9 @@ class VagcanApp : Application() {
     private val _previewMode = MutableStateFlow(false)
     val previewMode: StateFlow<Boolean> = _previewMode.asStateFlow()
 
+    @Volatile
+    internal var debugCarNavHandler: ((mode: String?, pageIndex: Int?) -> Unit)? = null
+
     override fun onCreate() {
         super.onCreate()
         profileRepository = ProfileRepository(
@@ -104,21 +107,37 @@ class VagcanApp : Application() {
             }
         }
 
-        // In debuggable builds only, allow toggling profile-driven DHU preview via adb broadcast.
+        // In debuggable builds only, allow toggling profile-driven DHU preview and screen inspection via adb broadcast.
         val isDebuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         if (isDebuggable) {
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context?, intent: Intent?) {
-                    if (intent?.action == ACTION_SET_PREVIEW) {
-                        val enabled = intent.getBooleanExtra(EXTRA_PREVIEW_ENABLED, false)
-                        setPreviewMode(enabled)
+                    when (intent?.action) {
+                        ACTION_SET_PREVIEW -> {
+                            val enabled = intent.getBooleanExtra(EXTRA_PREVIEW_ENABLED, false)
+                            setPreviewMode(enabled)
+                        }
+
+                        ACTION_CAR_NAV -> {
+                            val mode = intent.getStringExtra(EXTRA_NAV_MODE)
+                            val page = if (intent.hasExtra(EXTRA_NAV_PAGE)) {
+                                intent.getIntExtra(EXTRA_NAV_PAGE, 0)
+                            } else {
+                                null
+                            }
+                            debugCarNavHandler?.invoke(mode, page)
+                        }
                     }
                 }
+            }
+            val filter = IntentFilter().apply {
+                addAction(ACTION_SET_PREVIEW)
+                addAction(ACTION_CAR_NAV)
             }
             ContextCompat.registerReceiver(
                 this,
                 receiver,
-                IntentFilter(ACTION_SET_PREVIEW),
+                filter,
                 ContextCompat.RECEIVER_EXPORTED,
             )
         }
@@ -336,6 +355,9 @@ class VagcanApp : Application() {
         internal const val BACKGROUND_ALARM_PERIOD_MS = 1_000
         const val ACTION_SET_PREVIEW = "dev.vagcan.dash.ACTION_SET_PREVIEW"
         const val EXTRA_PREVIEW_ENABLED = "enabled"
+        const val ACTION_CAR_NAV = "dev.vagcan.dash.ACTION_CAR_NAV"
+        const val EXTRA_NAV_MODE = "mode"
+        const val EXTRA_NAV_PAGE = "page"
 
         fun from(context: Context): VagcanApp = context.applicationContext as VagcanApp
 

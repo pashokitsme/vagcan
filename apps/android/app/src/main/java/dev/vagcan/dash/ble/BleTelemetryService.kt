@@ -970,7 +970,7 @@ class BleTelemetryService : Service() {
                     UnitFaultResult(
                         requestId = unit.requestId,
                         responseId = unit.responseId,
-                        unitName = unitDisplayName(unit.number, unit.name, unit.requestId),
+                        unitName = unit.displayLabel(),
                         status = UnitFaultStatus.ERROR,
                         error = "BLE disconnected during scan",
                     ),
@@ -978,7 +978,7 @@ class BleTelemetryService : Service() {
                 break
             }
 
-            val label = unitDisplayName(unit.number, unit.name, unit.requestId)
+            val label = unit.displayLabel()
             telemetryStore.updateFaultScan {
                 it.copy(
                     scanning = true,
@@ -1490,12 +1490,6 @@ class BleTelemetryService : Service() {
         val raw = nextRequestSeq.getAndIncrement()
         val seq = ((raw - 1) and 0xFFFF)
         return if (seq == 0) 1 else seq
-    }
-
-    private fun unitDisplayName(number: Int?, name: String?, requestId: Int): String {
-        val hexAddr = number?.let { String.format(Locale.US, "%02X", it) }
-            ?: String.format(Locale.US, "0x%03X", requestId)
-        return if (!name.isNullOrBlank()) "$hexAddr $name" else "ECU $hexAddr"
     }
 
     companion object {

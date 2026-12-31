@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -169,13 +168,6 @@ private fun StopwatchHeroCard(
                         maxLines = 1,
                     )
                 }
-
-                Text(
-                    text = "Timing \u00b7 20 Hz",
-                    style = VagcanType.monoSmall,
-                    color = if (isConnected) VagcanColors.Accent else VagcanColors.TextMuted,
-                    maxLines = 1,
-                )
             }
 
             Row(
@@ -232,17 +224,6 @@ private fun StopwatchHeroCard(
                             style = MaterialTheme.typography.bodySmall,
                             color = VagcanColors.TextSecondary,
                             modifier = Modifier.padding(bottom = 3.dp),
-                        )
-                    }
-
-                    snapshot.speedLabel?.takeIf { it.isNotBlank() }?.let { label ->
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = VagcanColors.TextMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(start = 8.dp, bottom = 3.dp),
                         )
                     }
                 }
@@ -342,7 +323,7 @@ private fun StopwatchSplitsColumn(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Session best (0\u2013${snapshot.primaryTargetKmh})",
+                        text = "Best 0\u2013${snapshot.primaryTargetKmh}",
                         style = if (compact) {
                             MaterialTheme.typography.labelMedium
                         } else {
@@ -351,8 +332,10 @@ private fun StopwatchSplitsColumn(
                         color = if (hasBest) VagcanColors.Accent else VagcanColors.TextSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp),
                     )
-                    Spacer(modifier = Modifier.height(1.dp))
                     Text(
                         text = bestText,
                         style = if (compact) VagcanType.monoTitle else VagcanType.telemetryMedium,

@@ -543,7 +543,7 @@ private fun SlotEditorCard(
                     modifier = Modifier.weight(1f),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    listOf(20, 5, 1).forEach { hz ->
+                    ChannelSlot.ALLOWED_CADENCES_HZ.asReversed().forEach { hz ->
                         SegmentedOption(
                             label = "$hz Hz",
                             selected = slot.cadenceHz == hz,
@@ -952,14 +952,5 @@ private fun TextPromptDialog(
 }
 
 internal fun formatUnitLabel(unit: UnitSummaryData?, requestId: Int): String {
-    val reqHex = String.format(Locale.US, "0x%03X", requestId)
-    if (unit == null) return reqHex
-    val addr = unit.number?.let { String.format(Locale.US, "%02X", it) }
-    val name = unit.name?.takeIf { it.isNotBlank() }
-    return when {
-        addr != null && name != null -> "$addr $name"
-        name != null -> "$name ($reqHex)"
-        addr != null -> "ECU $addr ($reqHex)"
-        else -> reqHex
-    }
+    return unit?.displayLabel() ?: String.format(Locale.US, "0x%03X", requestId)
 }
