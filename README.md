@@ -130,9 +130,10 @@ Full parts list, wiring pinouts, SSD1322 SPI mod, and safety notes live in **[`d
 
 ## Roadmap
 
-Updated 2026-12-05.
+Updated 2026-12-31.
 
 **Open**
+- [ ] Android Auto custom telemetry dashboard over ESP32-C3 BLE with exported per-car profiles (`export-profile` + LAN QR transfer) and ride-along batching
 - [ ] Page the dash with physical buttons on its pins
 - [ ] Electrical consumption in watts in the dash strip beside voltage
 

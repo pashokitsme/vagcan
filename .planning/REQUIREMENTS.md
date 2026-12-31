@@ -69,30 +69,30 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| AAPOC-01 | Pending | Pending |
-| AAPOC-02 | Pending | Pending |
-| AAPOC-03 | Pending | Pending |
-| FWBLE-01 | Pending | Pending |
-| FWBLE-02 | Pending | Pending |
-| FWBLE-03 | Pending | Pending |
-| PROF-01 | Pending | Pending |
-| PROF-02 | Pending | Pending |
-| PROF-03 | Pending | Pending |
-| BLEAPP-01 | Pending | Pending |
-| BLEAPP-02 | Pending | Pending |
-| BLEAPP-03 | Pending | Pending |
-| BLEAPP-04 | Pending | Pending |
-| AAUI-01 | Pending | Pending |
-| AAUI-02 | Pending | Pending |
-| AAUI-03 | Pending | Pending |
-| AAUI-04 | Pending | Pending |
-| AAUI-05 | Pending | Pending |
+| AAPOC-01 | Phase 6 | Pending |
+| AAPOC-02 | Phase 6 | Pending |
+| AAPOC-03 | Phase 6 | Pending |
+| FWBLE-01 | Phase 7 | Pending |
+| FWBLE-02 | Phase 7 | Pending |
+| FWBLE-03 | Phase 7 | Pending |
+| PROF-01 | Phase 8 | Pending |
+| PROF-02 | Phase 8 | Pending |
+| PROF-03 | Phase 8 | Pending |
+| BLEAPP-01 | Phase 9 | Pending |
+| BLEAPP-02 | Phase 9 | Pending |
+| BLEAPP-03 | Phase 9 | Pending |
+| BLEAPP-04 | Phase 9 | Pending |
+| AAUI-01 | Phase 10 | Pending |
+| AAUI-02 | Phase 10 | Pending |
+| AAUI-03 | Phase 10 | Pending |
+| AAUI-04 | Phase 10 | Pending |
+| AAUI-05 | Phase 10 | Pending |
 
 **Coverage:**
 - v0.5 requirements: 18 total
-- Mapped to phases: 0
-- Unmapped: 18 (pending roadmap generation)
+- Mapped to phases: 18
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-12-31*
-*Last updated: 2026-12-31 after initial v0.5 definition*
+*Last updated: 2026-12-31 after v0.5 roadmap creation (Phases 6–10)*
