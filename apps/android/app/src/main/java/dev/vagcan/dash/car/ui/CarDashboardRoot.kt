@@ -75,10 +75,11 @@ fun CarDashboardRoot(
     val topPad = if (isCompact) 10.dp else 14.dp
     val stableTopPx = viewport.stableArea?.top ?: viewport.visibleArea?.top ?: 0
     val stableTopDp = with(density) { stableTopPx.toDp() }
+    val hasActionStrip = stableTopDp > 48.dp
     val headerHeight = if (isCompact) {
-        (stableTopDp - topPad).coerceIn(38.dp, 68.dp)
+        (stableTopDp - topPad + 8.dp).coerceIn(38.dp, 76.dp)
     } else {
-        (stableTopDp - topPad).coerceIn(46.dp, 76.dp)
+        (stableTopDp - topPad + 10.dp).coerceIn(46.dp, 86.dp)
     }
     val rightPad by animateDpAsState(
         targetValue = with(density) { insets.right.toDp() } + outerMargin,
@@ -112,9 +113,9 @@ fun CarDashboardRoot(
                 state = state,
                 isCompact = isCompact,
                 barHeight = headerHeight,
+                centerWithActionStrip = hasActionStrip,
             )
 
-            Spacer(modifier = Modifier.height(if (isCompact) 8.dp else 10.dp))
             HorizontalDivider(color = VagcanColors.OutlineSubtle)
             Spacer(modifier = Modifier.height(if (isCompact) 8.dp else 12.dp))
 
@@ -164,6 +165,7 @@ private fun CarTopHeaderBar(
     state: CarDashboardState,
     isCompact: Boolean,
     barHeight: androidx.compose.ui.unit.Dp,
+    centerWithActionStrip: Boolean,
 ) {
     val titleText = when (state.mode) {
         CarDashboardMode.TELEMETRY -> state.displayedPage?.title ?: "Dashboard"
@@ -174,7 +176,8 @@ private fun CarTopHeaderBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(barHeight),
+            .height(barHeight)
+            .padding(top = if (centerWithActionStrip) 4.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Start,
     ) {
@@ -217,20 +220,6 @@ private fun CarTopHeaderBar(
                 state.displayedPage?.showVoltsStrip == true
             ) {
                 VoltsPill(reading = state.voltsReading, isCompact = isCompact)
-            }
-
-            if (state.mode == CarDashboardMode.TELEMETRY && state.faultScan.results.isNotEmpty()) {
-                val totalFaults = state.faultScan.results.sumOf { it.faults.size }
-                if (totalFaults > 0) {
-                    val hasActiveFault = state.faultScan.results.any { unit ->
-                        unit.faults.any { it.isActive }
-                    }
-                    FaultCountPill(
-                        count = totalFaults,
-                        hasActive = hasActiveFault,
-                        isCompact = isCompact,
-                    )
-                }
             }
 
             if (state.mode == CarDashboardMode.FAULTS) {
@@ -329,46 +318,6 @@ private fun VoltsPill(
             ),
             maxLines = 1,
         )
-    }
-}
-
-@Composable
-private fun FaultCountPill(
-    count: Int,
-    hasActive: Boolean,
-    isCompact: Boolean,
-) {
-    val accent = if (hasActive) VagcanColors.Error else VagcanColors.Warning
-    val container = if (hasActive) VagcanColors.ErrorContainer else VagcanColors.WarningContainer
-    Surface(
-        shape = RoundedCornerShape(7.dp),
-        color = container,
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.65f)),
-    ) {
-        Row(
-            modifier = Modifier.padding(
-                horizontal = if (isCompact) 8.dp else 10.dp,
-                vertical = if (isCompact) 4.dp else 5.dp,
-            ),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(if (isCompact) 7.dp else 8.dp)
-                    .clip(CircleShape)
-                    .background(accent),
-            )
-            Text(
-                text = "$count",
-                style = VagcanType.monoBody.copy(
-                    fontSize = if (isCompact) 15.sp else 18.sp,
-                    fontWeight = FontWeight.SemiBold,
-                ),
-                color = accent,
-                maxLines = 1,
-            )
-        }
     }
 }
 
