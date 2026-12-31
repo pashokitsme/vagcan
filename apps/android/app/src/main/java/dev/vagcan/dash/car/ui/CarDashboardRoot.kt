@@ -77,9 +77,9 @@ fun CarDashboardRoot(
     val stableTopDp = with(density) { stableTopPx.toDp() }
     val hasActionStrip = stableTopDp > 48.dp
     val headerHeight = if (isCompact) {
-        (stableTopDp - topPad + 8.dp).coerceIn(38.dp, 76.dp)
+        (stableTopDp - topPad + 8.dp).coerceIn(48.dp, 76.dp)
     } else {
-        (stableTopDp - topPad + 10.dp).coerceIn(46.dp, 86.dp)
+        (stableTopDp - topPad + 10.dp).coerceIn(56.dp, 86.dp)
     }
     val rightPad by animateDpAsState(
         targetValue = with(density) { insets.right.toDp() } + outerMargin,
@@ -172,87 +172,114 @@ private fun CarTopHeaderBar(
         CarDashboardMode.STOPWATCH -> "0\u2013100 Stopwatch"
         CarDashboardMode.FAULTS -> "ECU Faults"
     }
+    val sublineFontSize = if (isCompact) 14.sp else 17.sp
 
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(barHeight)
             .padding(top = if (centerWithActionStrip) 4.dp else 0.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Start,
+        contentAlignment = Alignment.CenterStart,
     ) {
-        // Left-aligned header cluster: stays completely clear of Android Auto's floating
-        // top-right ActionStrip so nothing is ever obscured or shifts on auto-hide.
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(if (isCompact) 10.dp else 14.dp),
+        // Two-line left-aligned header stack: keeps even long page titles (e.g.
+        // "IGNITION TIMING ANGLE") and battery voltage completely clear of Android Auto's
+        // floating top-right ActionStrip (`x >= 280 dp`).
+        Column(
             modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(if (isCompact) 2.dp else 4.dp),
         ) {
             Text(
                 text = titleText,
                 style = if (isCompact) {
                     MaterialTheme.typography.titleLarge.copy(
-                        fontSize = 21.sp,
+                        fontSize = 20.sp,
+                        lineHeight = 24.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
                 } else {
                     MaterialTheme.typography.headlineSmall.copy(
-                        fontSize = 26.sp,
+                        fontSize = 25.sp,
+                        lineHeight = 29.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
                 },
                 color = VagcanColors.TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
             )
 
-            if (state.mode == CarDashboardMode.TELEMETRY && state.pages.size > 1) {
-                PageIndicatorCluster(
-                    activeIndex = state.activePageIndex,
-                    pageCount = state.pages.size,
-                    isCompact = isCompact,
-                )
-            }
-
-            if (state.mode == CarDashboardMode.TELEMETRY &&
-                state.hasProfile &&
-                state.displayedPage?.showVoltsStrip == true
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (isCompact) 8.dp else 10.dp),
             ) {
-                VoltsPill(reading = state.voltsReading, isCompact = isCompact)
-            }
+                var hasLeadingMeta = false
 
-            if (state.mode == CarDashboardMode.FAULTS) {
-                val faultSummary = buildFaultHeaderSummary(state)
-                if (faultSummary != null) {
-                    Text(
-                        text = faultSummary,
-                        style = VagcanType.monoSmall,
-                        color = VagcanColors.TextSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                if (state.mode == CarDashboardMode.TELEMETRY && state.pages.size > 1) {
+                    PageIndicatorCluster(
+                        activeIndex = state.activePageIndex,
+                        pageCount = state.pages.size,
+                        isCompact = isCompact,
                     )
+                    hasLeadingMeta = true
                 }
-            }
 
-            if (state.isPreviewMode) {
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = VagcanColors.WarningContainer,
-                    border = BorderStroke(1.dp, VagcanColors.Warning.copy(alpha = 0.7f)),
+                if (state.mode == CarDashboardMode.TELEMETRY &&
+                    state.hasProfile &&
+                    state.displayedPage?.showVoltsStrip == true
                 ) {
+                    if (hasLeadingMeta) {
+                        Text(
+                            text = "\u00b7",
+                            style = VagcanType.monoBody.copy(fontSize = sublineFontSize),
+                            color = VagcanColors.Outline,
+                            maxLines = 1,
+                        )
+                    }
                     Text(
-                        text = "PREVIEW",
-                        style = VagcanType.monoSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = VagcanColors.Warning,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        text = formatVoltsText(state.voltsReading),
+                        style = VagcanType.monoBody.copy(
+                            fontSize = sublineFontSize,
+                            fontWeight = FontWeight.Medium,
+                        ),
+                        color = if (state.voltsReading != null) VagcanColors.TextPrimary else VagcanColors.TextSecondary,
                         maxLines = 1,
                     )
+                    hasLeadingMeta = true
                 }
-            }
 
-            if (state.connectionState != BleConnectionState.CONNECTED) {
-                DisconnectedStatusPill(connectionState = state.connectionState)
+                if (state.mode == CarDashboardMode.FAULTS) {
+                    val faultSummary = buildFaultHeaderSummary(state)
+                    if (faultSummary != null) {
+                        Text(
+                            text = faultSummary,
+                            style = VagcanType.monoBody.copy(fontSize = sublineFontSize),
+                            color = VagcanColors.TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        hasLeadingMeta = true
+                    }
+                }
+
+                if (state.isPreviewMode) {
+                    Surface(
+                        shape = RoundedCornerShape(5.dp),
+                        color = VagcanColors.WarningContainer,
+                        border = BorderStroke(1.dp, VagcanColors.Warning.copy(alpha = 0.7f)),
+                    ) {
+                        Text(
+                            text = "PREVIEW",
+                            style = VagcanType.monoSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = VagcanColors.Warning,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                            maxLines = 1,
+                        )
+                    }
+                }
+
+                if (state.connectionState != BleConnectionState.CONNECTED) {
+                    DisconnectedStatusPill(connectionState = state.connectionState)
+                }
             }
         }
     }
@@ -284,38 +311,10 @@ private fun PageIndicatorCluster(
         Text(
             text = "${activeIndex + 1}/$pageCount",
             style = VagcanType.monoBody.copy(
-                fontSize = if (isCompact) 15.sp else 18.sp,
+                fontSize = if (isCompact) 14.sp else 17.sp,
                 fontWeight = FontWeight.Medium,
             ),
             color = VagcanColors.TextSecondary,
-            maxLines = 1,
-        )
-    }
-}
-
-@Composable
-private fun VoltsPill(
-    reading: LiveReading?,
-    isCompact: Boolean,
-) {
-    val text = formatVoltsText(reading)
-    val isLive = reading != null
-    Surface(
-        shape = RoundedCornerShape(7.dp),
-        color = VagcanColors.Surface,
-        border = BorderStroke(1.dp, VagcanColors.Outline),
-    ) {
-        Text(
-            text = text,
-            style = VagcanType.monoBody.copy(
-                fontSize = if (isCompact) 15.sp else 18.sp,
-                fontWeight = FontWeight.Medium,
-            ),
-            color = if (isLive) VagcanColors.TextPrimary else VagcanColors.TextSecondary,
-            modifier = Modifier.padding(
-                horizontal = if (isCompact) 8.dp else 11.dp,
-                vertical = if (isCompact) 4.dp else 5.dp,
-            ),
             maxLines = 1,
         )
     }
