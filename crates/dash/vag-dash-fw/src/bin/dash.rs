@@ -104,6 +104,8 @@ use log::{info, warn};
 use static_cell::StaticCell;
 #[cfg(feature = "ble")]
 use trouble_host::prelude::*;
+#[cfg(feature = "ble")]
+use vag_dash_core::ble_batch::{self, Batcher, PushOutcome, Urgency};
 use vag_dash_core::bus_rate::{self, BusRate, ConsoleLine};
 use vag_dash_core::exchange::{Ended, Heard, Timeouts, Waits};
 use vag_dash_core::faults::{self, Count, Found, Hold, Line as FaultLine, Now};
@@ -463,6 +465,20 @@ static OUTBOX: Channel<CriticalSectionRawMutex, Outgoing, 8> = Channel::new();
 #[cfg(feature = "ble")]
 static OUTBOX_BYTES: QueuedBytes = QueuedBytes::new();
 
+/// BLE `Reading` frames sent to the central (for the quiet-OLED rate display).
+#[cfg(feature = "ble")]
+static BLE_READINGS: AtomicU32 = AtomicU32::new(0);
+
+/// BLE GATT notifications sent to the central (for the quiet-OLED rate display).
+#[cfg(feature = "ble")]
+static BLE_NOTIFIES: AtomicU32 = AtomicU32::new(0);
+
+/// Single-writer atomic increment: `riscv32imc` has no atomic compare-and-swap / `fetch_add`.
+#[cfg(feature = "ble")]
+fn bump(counter: &AtomicU32, delta: u32) {
+	counter.store(counter.load(Ordering::Relaxed).wrapping_add(delta), Ordering::Relaxed);
+}
+
 /// Bytes one queue for a host may hold — sent and not yet written out — before the task
 /// that fills it waits: back-pressure, nothing dropped. Per queue: `OUTBOX` (BLE) and
 /// `USB_OUT` (the cable).
@@ -556,10 +572,33 @@ impl Drop for Refund<'_> {
 
 #[cfg(feature = "ble")]
 enum Outgoing {
-	/// One text line, one notification.
+	/// One text line (`dashcfg` reply or `state` push): always immediate.
 	Text(Vec<u8>),
-	/// One encoded link frame, cut at the notification size.
-	Frame(Vec<u8>),
+	/// One encoded link frame with its ride-along urgency and whether it is a `Reading`.
+	Frame { bytes: Vec<u8>, urgency: Urgency, is_reading: bool },
+}
+
+#[cfg(feature = "ble")]
+impl Outgoing {
+	fn bytes(&self) -> &[u8] {
+		match self {
+			Self::Text(bytes) | Self::Frame { bytes, .. } => bytes,
+		}
+	}
+
+	fn urgency(&self) -> Urgency {
+		match self {
+			Self::Text(_) => Urgency::Immediate,
+			Self::Frame { urgency, .. } => *urgency,
+		}
+	}
+
+	fn is_reading(&self) -> bool {
+		match self {
+			Self::Text(_) => false,
+			Self::Frame { is_reading, .. } => *is_reading,
+		}
+	}
 }
 
 /// `Visibility as u8`. An atomic rather than the mutex because the panel's link icons
@@ -1146,6 +1185,8 @@ async fn serve<P: PacketPool>(
 	// The host is gone: what it wrote and nobody read yet is not sent to the car, the
 	// exchange it has queued is cancelled, and its subscriptions leave the planner.
 	INBOX.clear();
+	OUTBOX.clear();
+	OUTBOX_BYTES.clear();
 	bus.lock(|planner| session.close(ms(), &mut planner.borrow_mut()));
 	BLE_CLIENT.publish(session);
 	BUS_WAKE.signal(());
@@ -1241,59 +1282,116 @@ fn text_line(text: &str) -> Vec<u8> {
 	line
 }
 
-/// The one writer of notifications.
+/// The one writer of notifications, using rate-aware ride-along batching ([`Batcher`]).
 #[cfg(feature = "ble")]
 async fn notifier<P: PacketPool>(server: &Server<'_>, conn: &GattConnection<'_, '_, P>) {
 	let tx = &server.uart.tx;
 	let mut said_mtu = 0;
 	let mut carry: Option<Outgoing> = None;
+	let mut batcher: Batcher<UART_MTU> = Batcher::new();
+
+	let notify_chunk = async |bytes: &[u8]| {
+		let mut out = UartData::new();
+		let _ = out.extend_from_slice(bytes);
+		if let Err(e) = tx.notify(conn, &out).await {
+			// A chunk lost is a hole in the host's stream with nothing to say so: its
+			// reassembler takes the next message's bytes for this one's rest, and a text
+			// line runs into the next. A notification is not sent again, so the
+			// connection ends — the host reconnects and says Hello — and the disconnect
+			// ends `gatt_events`, and with it this session.
+			note!("ble: a notification failed ({e:?}) — ending the connection, the host's stream has a hole");
+			conn.raw().disconnect();
+			core::future::pending::<()>().await;
+		}
+		bump(&BLE_NOTIFIES, 1);
+	};
+
 	loop {
-		let outgoing = match carry.take() {
-			Some(outgoing) => outgoing,
-			None => OUTBOX.receive().await,
-		};
 		let size = notify_size(conn);
 		if size != said_mtu {
 			said_mtu = size;
 			note!("ble: notifications of {size} bytes (ATT MTU {})", conn.raw().att_mtu());
 		}
-		let send = async |bytes: &[u8]| {
-			let mut out = UartData::new();
-			let _ = out.extend_from_slice(bytes);
-			tx.notify(conn, &out).await
+
+		// Obtain the next item (carried, immediately queued, or awaited with optional fallback deadline).
+		let incoming = if let Some(item) = carry.take() {
+			Some(item)
+		} else if let Ok(item) = OUTBOX.try_receive() {
+			Some(item)
+		} else if batcher.should_flush(ms(), size) {
+			None
+		} else if let Some(deadline) = batcher.deadline_ms() {
+			match select(OUTBOX.receive(), Timer::at(Instant::from_millis(deadline))).await {
+				Either::First(item) => Some(item),
+				Either::Second(()) => None,
+			}
+		} else {
+			Some(OUTBOX.receive().await)
 		};
-		// Both cut at the notification size: a frame's reassembler and a text line's
-		// `\n` say where each ends. The first state push goes out before the MTU
-		// exchange, at 20 bytes a notification, and must still arrive whole.
-		let (Outgoing::Text(mut bytes) | Outgoing::Frame(mut bytes)) = outgoing;
-		// What is already queued goes in the same notification, up to its size. A reading is
-		// ~12 bytes, and one notification each cost the bus: `measure` over BLE got ~20
-		// speed reads a second where the cable got ~48, the radio stack's time taken from the
-		// bus task (2026-09-22, §9.15). Nothing waits here, so nothing is later for it.
-		let mut taken = bytes.len();
-		while bytes.len() < size {
-			let Ok(next) = OUTBOX.try_receive() else { break };
-			let (Outgoing::Text(more) | Outgoing::Frame(more)) = &next;
-			if bytes.len() + more.len() > size {
-				carry = Some(next);
-				break;
+
+		// Feed `incoming` into `batcher`, handling MTU overflow or oversize direct send.
+		// Strict invariant: `OUTBOX_BYTES` equals `OUTBOX` + `carry` + `batcher`; bytes are
+		// credited only after `tx.notify()` finishes, for the exact flushed byte length.
+		if let Some(item) = incoming {
+			match batcher.push(item.bytes(), item.urgency(), item.is_reading(), ms(), size) {
+				PushOutcome::Accepted => {}
+				PushOutcome::NeedFlushFirst => {
+					carry = Some(item);
+					let bytes = batcher.as_bytes();
+					let len = bytes.len();
+					let readings = u32::from(batcher.readings());
+					for piece in link::chunks(bytes, size) {
+						notify_chunk(piece).await;
+					}
+					if readings > 0 {
+						bump(&BLE_READINGS, readings);
+					}
+					batcher.clear();
+					OUTBOX_BYTES.written(len);
+					continue;
+				}
+				PushOutcome::SendDirect => {
+					// Batcher is empty and `item` exceeds `size` (e.g. initial state push at 20 B MTU
+					// or a large Answer/Reading): cut at the notification size as before.
+					let len = item.bytes().len();
+					let is_reading = item.is_reading();
+					for piece in link::chunks(item.bytes(), size) {
+						notify_chunk(piece).await;
+					}
+					if is_reading {
+						bump(&BLE_READINGS, 1);
+					}
+					OUTBOX_BYTES.written(len);
+					continue;
+				}
 			}
-			bytes.extend_from_slice(more);
-			taken += more.len();
 		}
-		for piece in link::chunks(&bytes, size) {
-			if let Err(e) = send(piece).await {
-				// A chunk lost is a hole in the host's stream with nothing to say so: its
-				// reassembler takes the next message's bytes for this one's rest, and a text
-				// line runs into the next. A notification is not sent again, so the
-				// connection ends — the host reconnects and says Hello — and the disconnect
-				// ends `gatt_events`, and with it this session.
-				note!("ble: a notification failed ({e:?}) — ending the connection, the host's stream has a hole");
-				conn.raw().disconnect();
-				core::future::pending::<()>().await;
+
+		// When ready to flush, opportunistically pack any already-queued OUTBOX items that fit
+		// into the same notification (up to `size`) before sending.
+		if batcher.should_flush(ms(), size) {
+			while batcher.len() < size {
+				let Ok(next) = OUTBOX.try_receive() else { break };
+				match batcher.push(next.bytes(), next.urgency(), next.is_reading(), ms(), size) {
+					PushOutcome::Accepted => {}
+					PushOutcome::NeedFlushFirst | PushOutcome::SendDirect => {
+						carry = Some(next);
+						break;
+					}
+				}
 			}
+			let bytes = batcher.as_bytes();
+			let len = bytes.len();
+			let readings = u32::from(batcher.readings());
+			for piece in link::chunks(bytes, size) {
+				notify_chunk(piece).await;
+			}
+			if readings > 0 {
+				bump(&BLE_READINGS, readings);
+			}
+			batcher.clear();
+			OUTBOX_BYTES.written(len);
 		}
-		OUTBOX_BYTES.written(taken);
 	}
 }
 
@@ -1394,7 +1492,24 @@ async fn uds_server(session: &mut Session, settings: &'static Shared, bus: &'sta
 				out
 			}
 			Either3::First(Either4::Second(delivery)) => bus.lock(|p| session.answered(&mut p.borrow_mut(), &delivery)),
-			Either3::First(Either4::Third(delivery)) => bus.lock(|p| session.deliver(ms(), &mut p.borrow_mut(), &delivery)).into_iter().collect(),
+			Either3::First(Either4::Third(delivery)) => {
+				let mut out = Vec::new();
+				let now = ms();
+				bus.lock(|p| {
+					let mut planner = p.borrow_mut();
+					if let Some(msg) = session.deliver(now, &mut planner, &delivery) {
+						out.push(msg);
+					}
+					// Drain every reading already queued from the same multi-DID CAN answer
+					// so they enter OUTBOX together and coalesce into one BLE notification.
+					while let Ok(more) = client.readings.try_receive() {
+						if let Some(msg) = session.deliver(now, &mut planner, &more) {
+							out.push(msg);
+						}
+					}
+				});
+				out
+			}
 			Either3::First(Either4::Fourth(())) | Either3::Third(()) => bus.lock(|p| session.poll(ms(), &mut p.borrow_mut())),
 			Either3::Second(()) => mode_changed(session, bus),
 		};
@@ -1404,11 +1519,36 @@ async fn uds_server(session: &mut Session, settings: &'static Shared, bus: &'sta
 		client.publish(session);
 		BUS_WAKE.signal(());
 		host_timing_moved(bus, timing);
+		let min_period = session.min_period_ms();
 		for message in out {
+			let (urgency, is_reading) = match &message {
+				Message::Reading(r) => {
+					let meta = session.subscription(r.sub);
+					let is_err = matches!(r.outcome, link::Outcome::Refused(_) | link::Outcome::BusError(_));
+					let urgency = ble_batch::reading_urgency(
+						meta.map(|m| m.period_ms),
+						meta.is_some_and(|m| m.priority == link::Priority::Timing),
+						min_period,
+						is_err,
+					);
+					(urgency, true)
+				}
+				_ => (Urgency::Immediate, false),
+			};
 			match link::encode(&message) {
 				Ok(frame) => {
 					let bytes = frame.len();
-					OUTBOX_BYTES.send(&OUTBOX, Outgoing::Frame(frame), bytes).await;
+					OUTBOX_BYTES
+						.send(
+							&OUTBOX,
+							Outgoing::Frame {
+								bytes: frame,
+								urgency,
+								is_reading,
+							},
+							bytes,
+						)
+						.await;
 				}
 				Err(e) => note!("ble: an answer for the host did not encode: {e}"),
 			}
