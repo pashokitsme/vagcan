@@ -642,13 +642,20 @@ private fun ChannelCatalogPickerSheet(
 
     val unitsWithChannels = remember(units, catalogChannels) {
         val presentReqIds = catalogChannels.mapTo(HashSet()) { it.requestId }
-        units.filter { it.requestId in presentReqIds }
+        units.filter { it.requestId in presentReqIds }.sortedWith(UnitSummaryData.BY_NUMBER)
     }
 
-    val filtered = remember(catalogChannels, query, selectedUnitReqId) {
+    val orderedChannels = remember(unitsWithChannels, catalogChannels) {
+        val rankByRequestId = unitsWithChannels.withIndex().associate { (idx, u) -> u.requestId to idx }
+        catalogChannels.sortedWith(
+            compareBy<ChannelSummaryData>({ rankByRequestId[it.requestId] ?: Int.MAX_VALUE }, { it.did }, { it.bitOffset }),
+        )
+    }
+
+    val filtered = remember(orderedChannels, query, selectedUnitReqId) {
         val needle = query.trim().lowercase(Locale.ROOT)
         val needleNoHexPrefix = needle.removePrefix("0x")
-        catalogChannels.filter { ch ->
+        orderedChannels.filter { ch ->
             if (selectedUnitReqId != null && ch.requestId != selectedUnitReqId) {
                 return@filter false
             }

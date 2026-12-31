@@ -655,6 +655,15 @@ class CarDashboardStateTest {
 
         val hexOnly = named.copy(requestId = 0x70E, number = null, name = null, component = null)
         assertEquals("ECU 0x70E", hexOnly.displayLabel())
+
+        val sorted = listOf(
+            named.copy(requestId = 0x70A, number = 0x76, name = "Parking Assistance"),
+            named.copy(requestId = 0x710, number = null, name = null),
+            named.copy(requestId = 0x7E1, number = 0x02, name = "Transmission"),
+            named.copy(requestId = 0x7E0, number = 0x01, name = "Engine"),
+            named.copy(requestId = 0x773, number = 0x5F, name = "Information"),
+        ).sortedWith(UnitSummaryData.BY_NUMBER)
+        assertEquals(listOf(0x01, 0x02, 0x5F, 0x76, null), sorted.map { it.number })
     }
 
     @Test

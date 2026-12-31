@@ -111,7 +111,8 @@ class NativeMobileCore : MobileCoreBridge {
     ) : ProfileHandle {
         override fun summary(): ProfileSummaryData = toSummaryData(inner.summary())
 
-        override fun units(): List<UnitSummaryData> = inner.units().map(::toUnitSummaryData)
+        override fun units(): List<UnitSummaryData> =
+            inner.units().map(::toUnitSummaryData).sortedWith(UnitSummaryData.BY_NUMBER)
 
         override fun channelsForUnit(requestId: Int): List<ChannelSummaryData> =
             inner.channelsForUnit(requireUShort(requestId, "requestId")).map(::toChannelSummaryData)

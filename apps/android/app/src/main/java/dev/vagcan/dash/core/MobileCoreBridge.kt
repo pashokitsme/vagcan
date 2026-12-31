@@ -115,6 +115,18 @@ data class UnitSummaryData(
             else -> "ECU $reqHex"
         }
     }
+
+    companion object {
+        /**
+         * Canonical VAG diagnostic unit order: numbered ECUs first (`01`, `02`, `03`, ..., `5F`, `76`),
+         * then unnumbered ECUs by ascending CAN `requestId`.
+         */
+        val BY_NUMBER: Comparator<UnitSummaryData> = compareBy<UnitSummaryData>(
+            { it.number == null },
+            { it.number ?: Int.MAX_VALUE },
+            { it.requestId },
+        )
+    }
 }
 
 /**

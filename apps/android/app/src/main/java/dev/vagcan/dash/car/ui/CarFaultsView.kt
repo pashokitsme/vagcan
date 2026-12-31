@@ -361,6 +361,8 @@ private fun formatUnitLabel(result: UnitFaultResult): String {
 }
 
 private fun buildFaultListEntries(results: List<UnitFaultResult>): List<FaultListEntry> {
+    // Stable sort preserves the incoming VAG ECU-number order (`UnitSummaryData.BY_NUMBER`)
+    // within each severity tier.
     val sorted = results.sortedWith(
         compareBy<UnitFaultResult> { result ->
             when {
@@ -371,7 +373,7 @@ private fun buildFaultListEntries(results: List<UnitFaultResult>): List<FaultLis
                 result.status == UnitFaultStatus.NO_ANSWER -> 4
                 else -> 5
             }
-        }.thenBy { it.requestId },
+        },
     )
 
     val entries = ArrayList<FaultListEntry>()
