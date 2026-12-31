@@ -382,6 +382,22 @@ class VagcanApp : Application() {
                             priority = SubscriptionPriorityData.NORMAL,
                         ),
                     )
+                    val spReq = slot.setpointRequestId
+                    val spResp = slot.setpointResponseId
+                    val spDid = slot.setpointDid
+                    if (spReq != null && spResp != null && spResp > 0 && spDid != null) {
+                        desired.add(
+                            DesiredSubscription(
+                                key = DidKey(
+                                    requestId = spReq,
+                                    responseId = spResp,
+                                    did = spDid,
+                                ),
+                                periodMs = periodMs,
+                                priority = SubscriptionPriorityData.NORMAL,
+                            ),
+                        )
+                    }
                 }
             }
 

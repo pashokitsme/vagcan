@@ -272,11 +272,33 @@ class CarDashboardController(
     }
 
     fun prevPage() {
+        val dismissed = synchronized(lock) {
+            if (_state.value.alarmTakingOverPage || _state.value.activeAlarmBanner != null) {
+                alarmEvaluator.dismiss()
+                refreshStateLocked()
+            } else {
+                false
+            }
+        }
         hostActions.cycleActivePage(-1)
+        if (dismissed) {
+            hostActions.onTemplateInvalidationNeeded()
+        }
     }
 
     fun nextPage() {
+        val dismissed = synchronized(lock) {
+            if (_state.value.alarmTakingOverPage || _state.value.activeAlarmBanner != null) {
+                alarmEvaluator.dismiss()
+                refreshStateLocked()
+            } else {
+                false
+            }
+        }
         hostActions.cycleActivePage(1)
+        if (dismissed) {
+            hostActions.onTemplateInvalidationNeeded()
+        }
     }
 
     fun dismissAlarm() {

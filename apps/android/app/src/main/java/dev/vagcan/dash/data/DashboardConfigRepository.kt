@@ -38,7 +38,11 @@ class DashboardConfigRepository(
         return synchronized(lock) {
             val existing = load(safeVin).getOrNull()
             if (existing != null && existing.pages.isNotEmpty()) {
-                return@synchronized Result.success(existing)
+                val enriched = enrichMissingSetpoints(existing, profile.dashSeed())
+                if (enriched != existing) {
+                    save(enriched)
+                }
+                return@synchronized Result.success(enriched)
             }
             val seeded = seedFromProfile(profile)
             save(seeded).map { seeded }
@@ -133,6 +137,7 @@ class DashboardConfigRepository(
                             slotFromSeedChannel(
                                 id = "$pageId-slot-${slotIdx + 1}",
                                 channel = ch,
+                                allChannels = seed.channels,
                                 style = WidgetStyle.NUMERIC,
                                 chartMin = null,
                                 chartMax = null,
@@ -154,6 +159,7 @@ class DashboardConfigRepository(
                                 slotFromSeedChannel(
                                     id = "$pageId-slot-1",
                                     channel = ch,
+                                    allChannels = seed.channels,
                                     style = WidgetStyle.CHART,
                                     chartMin = seedPage.min,
                                     chartMax = seedPage.max,
@@ -184,29 +190,70 @@ class DashboardConfigRepository(
         private fun slotFromSeedChannel(
             id: String,
             channel: DashSeedChannelData,
+            allChannels: List<DashSeedChannelData>,
             style: WidgetStyle,
             chartMin: Double?,
             chartMax: Double?,
             bounds: MergedBounds?,
-        ): ChannelSlot = ChannelSlot(
-            id = id,
-            requestId = channel.requestId,
-            responseId = channel.responseId,
-            did = channel.did,
-            bitOffset = channel.bitOffset,
-            bitLength = channel.bitLength,
-            label = channel.label,
-            unitText = channel.unitText,
-            decimals = channel.decimals,
-            cadenceHz = ChannelSlot.snapCadenceHz(channel.hz),
-            widgetStyle = style,
-            chartMin = chartMin,
-            chartMax = chartMax,
-            alarmMaxAt = bounds?.maxAt,
-            alarmMaxOff = bounds?.maxOff,
-            alarmMinAt = bounds?.minAt,
-            alarmMinOff = bounds?.minOff,
-        )
+        ): ChannelSlot {
+            val target = channel.setpoint?.let { allChannels.getOrNull(it) }
+            return ChannelSlot(
+                id = id,
+                requestId = channel.requestId,
+                responseId = channel.responseId,
+                did = channel.did,
+                bitOffset = channel.bitOffset,
+                bitLength = channel.bitLength,
+                label = channel.label,
+                unitText = channel.unitText,
+                decimals = channel.decimals,
+                cadenceHz = ChannelSlot.snapCadenceHz(channel.hz),
+                widgetStyle = style,
+                chartMin = chartMin,
+                chartMax = chartMax,
+                alarmMaxAt = bounds?.maxAt,
+                alarmMaxOff = bounds?.maxOff,
+                alarmMinAt = bounds?.minAt,
+                alarmMinOff = bounds?.minOff,
+                setpointRequestId = target?.requestId,
+                setpointResponseId = target?.responseId,
+                setpointDid = target?.did,
+                setpointBitOffset = target?.bitOffset,
+                setpointBitLength = target?.bitLength,
+            )
+        }
+
+        private fun enrichMissingSetpoints(
+            config: DashboardConfig,
+            seed: DashSeedData?,
+        ): DashboardConfig {
+            if (seed == null || seed.channels.isEmpty()) return config
+            val targetsByKey = HashMap<Triple<Int, Int, Int>, DashSeedChannelData>()
+            for (ch in seed.channels) {
+                val target = ch.setpoint?.let { seed.channels.getOrNull(it) } ?: continue
+                targetsByKey[Triple(ch.requestId, ch.did, ch.bitOffset)] = target
+            }
+            if (targetsByKey.isEmpty()) return config
+
+            var changed = false
+            val updatedPages = config.pages.map { page ->
+                val updatedSlots = page.slots.map { slot ->
+                    if (slot.hasSetpoint) return@map slot
+                    val target = targetsByKey[Triple(slot.requestId, slot.did, slot.bitOffset)]
+                        ?: return@map slot
+                    changed = true
+                    slot.copy(
+                        setpointRequestId = target.requestId,
+                        setpointResponseId = target.responseId,
+                        setpointDid = target.did,
+                        setpointBitOffset = target.bitOffset,
+                        setpointBitLength = target.bitLength,
+                    )
+                }
+                page.copy(slots = updatedSlots)
+            }
+            return if (changed) config.copy(pages = updatedPages) else config
+        }
 
         private fun buildStarterConfig(vin: String, profile: ProfileHandle): DashboardConfig {
             val firstUnit = profile.units().firstOrNull()

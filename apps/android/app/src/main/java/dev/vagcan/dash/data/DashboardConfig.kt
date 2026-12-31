@@ -64,7 +64,14 @@ data class ChannelSlot(
     val alarmMaxOff: Double? = null,
     val alarmMinAt: Double? = null,
     val alarmMinOff: Double? = null,
+    val setpointRequestId: Int? = null,
+    val setpointResponseId: Int? = null,
+    val setpointDid: Int? = null,
+    val setpointBitOffset: Int? = null,
+    val setpointBitLength: Int? = null,
 ) {
+    val hasSetpoint: Boolean
+        get() = setpointRequestId != null && setpointDid != null && setpointBitOffset != null
     companion object {
         const val DEFAULT_CADENCE_HZ = 5
         val ALLOWED_CADENCES_HZ = listOf(1, 5, 20)

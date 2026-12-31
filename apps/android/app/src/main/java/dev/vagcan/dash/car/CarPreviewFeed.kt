@@ -120,6 +120,7 @@ class CarPreviewFeed(
         val tSec = boardAtMs / 1000.0
 
         // Synthesize smooth 20 Hz readings for every real slot in the imported DashboardConfig.
+        val activePageSlotIds = config?.activePage()?.slots?.mapTo(HashSet()) { it.id }.orEmpty()
         val allSlots = config?.pages?.flatMap { it.slots }.orEmpty()
         var alarmSlotAssigned = false
         for ((index, slot) in allSlots.withIndex()) {
@@ -134,13 +135,17 @@ class CarPreviewFeed(
                 0.08 * sin(2.0 * PI * (freq * 2.7) * tSec + phase * 1.9)
             var value = baseMin + span * wave.coerceIn(0.05, 0.95)
 
-            // Gently nudge one channel that has a configured max alarm above its threshold
-            // for 3.5 s every 20 s so alarm highlight + banner + Dismiss can be verified live.
+            // Only nudge one alarmed slot on the CURRENT active page so preview never hijacks
+            // page navigation while browsing across pages.
             val alarmMax = slot.alarmMaxAt
-            if (!alarmSlotAssigned && alarmMax != null && alarmMax.isFinite()) {
+            if (!alarmSlotAssigned &&
+                slot.id in activePageSlotIds &&
+                alarmMax != null &&
+                alarmMax.isFinite()
+            ) {
                 alarmSlotAssigned = true
-                val cyclePos = (boardAtMs % 20_000L)
-                if (cyclePos in 10_000L..13_500L) {
+                val cyclePos = (boardAtMs % 24_000L)
+                if (cyclePos in 12_000L..15_500L) {
                     value = alarmMax + (abs(alarmMax) * 0.04).coerceAtLeast(1.5)
                 }
             }
@@ -161,6 +166,32 @@ class CarPreviewFeed(
                 receivedAtMs = wallMs,
                 history = historyQueue.toList(),
             )
+
+            // Also synthesize the paired target / setpoint reading when the profile defines one.
+            val spReq = slot.setpointRequestId
+            val spDid = slot.setpointDid
+            val spOff = slot.setpointBitOffset
+            if (spReq != null && spDid != null && spOff != null) {
+                val spKey = ReadingKey(spReq, spDid, spOff)
+                if (!readings.containsKey(spKey)) {
+                    val targetWave = 0.5 + 0.34 * sin(2.0 * PI * freq * (tSec + 0.35) + phase)
+                    val targetVal = (baseMin + span * targetWave.coerceIn(0.08, 0.96))
+                    val spHistory = histories.getOrPut(spKey) { ArrayDeque(HISTORY_CAP) }
+                    if (spHistory.size >= HISTORY_CAP) {
+                        spHistory.removeFirst()
+                    }
+                    spHistory.addLast(targetVal)
+                    readings[spKey] = LiveReading(
+                        valueText = "%.${slot.decimals.coerceIn(0, 4)}f".format(Locale.US, targetVal),
+                        numericValue = targetVal,
+                        stateLabel = null,
+                        unitText = slot.unitText,
+                        boardAtMs = boardAtMs,
+                        receivedAtMs = wallMs,
+                        history = spHistory.toList(),
+                    )
+                }
+            }
         }
 
         // Populate battery volts strip if profile dash seed defines one.

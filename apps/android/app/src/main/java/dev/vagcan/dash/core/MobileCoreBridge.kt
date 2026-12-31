@@ -167,6 +167,7 @@ data class DashSeedChannelData(
     val label: String,
     val proven: Boolean,
     val hz: Double,
+    val setpoint: Int? = null,
 )
 
 /**

@@ -111,6 +111,7 @@ pub struct DashSeedChannel {
 	pub label: String,
 	pub proven: bool,
 	pub hz: f64,
+	pub setpoint: Option<u16>,
 }
 
 /// Initial dashboard page seeded from `CarProfile.dash`.
@@ -312,6 +313,7 @@ impl LoadedProfile {
 					label: ch.label.clone(),
 					proven: ch.proven,
 					hz: ch.hz,
+					setpoint: ch.setpoint,
 				}
 			})
 			.collect();

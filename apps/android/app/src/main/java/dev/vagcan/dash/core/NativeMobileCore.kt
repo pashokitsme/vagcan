@@ -297,6 +297,7 @@ class NativeMobileCore : MobileCoreBridge {
                 label = ch.label,
                 proven = ch.proven,
                 hz = ch.hz,
+                setpoint = ch.setpoint?.toInt(),
             )
 
         private fun toDashSeedPageData(page: DashSeedPage): DashSeedPageData = when (page) {

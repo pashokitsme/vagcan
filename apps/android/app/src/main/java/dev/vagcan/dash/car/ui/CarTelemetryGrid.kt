@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -117,6 +116,7 @@ fun CarTelemetryGrid(
                     is CarGridRow.FullChart -> {
                         val key = row.slot.toReadingKey()
                         val reading = if (isConnected) readings[key] else null
+                        val setpointReading = if (isConnected) row.slot.toSetpointReadingKey()?.let { readings[it] } else null
                         val highlight = channelHighlights[key]
                         val chartHeight = if (hasMixedRows) {
                             (idealEvenHeight * 1.25f).coerceAtMost(maxChartRowHeight)
@@ -126,6 +126,7 @@ fun CarTelemetryGrid(
                         CarChartTile(
                             slot = row.slot,
                             reading = reading,
+                            setpointReading = setpointReading,
                             highlight = highlight,
                             isConnected = isConnected,
                             compact = compactLayout,
@@ -146,11 +147,13 @@ fun CarTelemetryGrid(
                             row.slots.forEach { slot ->
                                 val key = slot.toReadingKey()
                                 val reading = if (isConnected) readings[key] else null
+                                val setpointReading = if (isConnected) slot.toSetpointReadingKey()?.let { readings[it] } else null
                                 val highlight = channelHighlights[key]
                                 when (slot.widgetStyle) {
                                     WidgetStyle.GAUGE -> CarGaugeTile(
                                         slot = slot,
                                         reading = reading,
+                                        setpointReading = setpointReading,
                                         highlight = highlight,
                                         compact = compactLayout,
                                         modifier = Modifier
@@ -163,6 +166,7 @@ fun CarTelemetryGrid(
                                     -> CarNumericTile(
                                         slot = slot,
                                         reading = reading,
+                                        setpointReading = setpointReading,
                                         highlight = highlight,
                                         compact = compactLayout,
                                         modifier = Modifier
@@ -238,6 +242,7 @@ private fun rememberAlarmVisualColors(highlight: AlarmHighlight?): Triple<Color,
 private fun CarNumericTile(
     slot: ChannelSlot,
     reading: LiveReading?,
+    setpointReading: LiveReading?,
     highlight: AlarmHighlight?,
     compact: Boolean,
     modifier: Modifier = Modifier,
@@ -278,19 +283,13 @@ private fun CarNumericTile(
                         .weight(1f)
                         .padding(end = 6.dp),
                 )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    if (isAlarmed) {
-                        Text(
-                            text = if (highlight is AlarmHighlight.Blinking) "ALARM" else "HOLD",
-                            style = VagcanType.monoSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = VagcanColors.Error,
-                            maxLines = 1,
-                        )
-                    }
-                    StatusDot(isAlarmed = isAlarmed, isLive = reading != null)
+                if (isAlarmed) {
+                    Text(
+                        text = if (highlight is AlarmHighlight.Blinking) "ALARM" else "HOLD",
+                        style = VagcanType.monoSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = VagcanColors.Error,
+                        maxLines = 1,
+                    )
                 }
             }
 
@@ -336,12 +335,27 @@ private fun CarNumericTile(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = "${slot.cadenceHz} Hz",
-                    style = VagcanType.monoSmall,
-                    color = VagcanColors.TextMuted,
-                    maxLines = 1,
-                )
+                if (slot.hasSetpoint) {
+                    val targetText = formatCarSlotValue(slot, setpointReading)
+                    val targetDisplay = if (unitLabel.isNotBlank()) {
+                        "\u2192 $targetText $unitLabel"
+                    } else {
+                        "\u2192 $targetText"
+                    }
+                    Text(
+                        text = targetDisplay,
+                        style = VagcanType.monoSmall,
+                        color = if (setpointReading != null) VagcanColors.Warning else VagcanColors.TextMuted,
+                        maxLines = 1,
+                    )
+                } else {
+                    Text(
+                        text = "${slot.cadenceHz} Hz",
+                        style = VagcanType.monoSmall,
+                        color = VagcanColors.TextMuted,
+                        maxLines = 1,
+                    )
+                }
                 val boundHint = buildBoundHint(slot)
                 if (boundHint != null) {
                     Text(
@@ -360,6 +374,7 @@ private fun CarNumericTile(
 private fun CarGaugeTile(
     slot: ChannelSlot,
     reading: LiveReading?,
+    setpointReading: LiveReading?,
     highlight: AlarmHighlight?,
     compact: Boolean,
     modifier: Modifier = Modifier,
@@ -417,19 +432,13 @@ private fun CarGaugeTile(
                         .weight(1f)
                         .padding(end = 6.dp),
                 )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    if (isAlarmed) {
-                        Text(
-                            text = if (highlight is AlarmHighlight.Blinking) "ALARM" else "HOLD",
-                            style = VagcanType.monoSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = VagcanColors.Error,
-                            maxLines = 1,
-                        )
-                    }
-                    StatusDot(isAlarmed = isAlarmed, isLive = reading != null)
+                if (isAlarmed) {
+                    Text(
+                        text = if (highlight is AlarmHighlight.Blinking) "ALARM" else "HOLD",
+                        style = VagcanType.monoSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = VagcanColors.Error,
+                        maxLines = 1,
+                    )
                 }
             }
 
@@ -565,7 +574,15 @@ private fun CarGaugeTile(
             ) {
                 val hasExplicitRange = (slot.chartMin != null && slot.chartMax != null) ||
                     (slot.alarmMinAt != null && slot.alarmMaxAt != null)
-                if (hasExplicitRange) {
+                if (slot.hasSetpoint) {
+                    val targetText = formatCarSlotValue(slot, setpointReading)
+                    Text(
+                        text = "\u2192 $targetText",
+                        style = VagcanType.monoSmall,
+                        color = if (setpointReading != null) VagcanColors.Warning else VagcanColors.TextMuted,
+                        maxLines = 1,
+                    )
+                } else if (hasExplicitRange) {
                     Text(
                         text = formatCarBound(minBound),
                         style = VagcanType.monoSmall,
@@ -595,6 +612,7 @@ private fun CarGaugeTile(
 private fun CarChartTile(
     slot: ChannelSlot,
     reading: LiveReading?,
+    setpointReading: LiveReading?,
     highlight: AlarmHighlight?,
     isConnected: Boolean,
     compact: Boolean,
@@ -604,8 +622,9 @@ private fun CarChartTile(
     val valueText = formatCarSlotValue(slot, reading)
     val unitLabel = reading?.unitText?.takeIf { it.isNotBlank() } ?: slot.unitText
     val history = reading?.history.orEmpty()
+    val setpointHistory = setpointReading?.history.orEmpty()
     val lineColor = if (isAlarmed) VagcanColors.Error else VagcanColors.Accent
-    val (chartMin, chartMax) = resolveCarChartRange(slot, history)
+    val (chartMin, chartMax) = resolveCarChartRange(slot, history + setpointHistory)
     val span = (chartMax - chartMin).takeIf { it > 1e-9 } ?: 1.0
 
     val latestNorm = history.lastOrNull()?.let { sample ->
@@ -641,19 +660,13 @@ private fun CarChartTile(
                         .weight(1f)
                         .padding(end = 10.dp),
                 ) {
-                    Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
                     if (isAlarmed) {
-                        Text(
-                            text = if (highlight is AlarmHighlight.Blinking) "ALARM" else "HOLD",
-                            style = VagcanType.monoSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = VagcanColors.Error,
-                            maxLines = 1,
-                        )
-                    }
-                    StatusDot(isAlarmed = isAlarmed, isLive = reading != null)
+                    Text(
+                        text = if (highlight is AlarmHighlight.Blinking) "ALARM" else "HOLD",
+                        style = VagcanType.monoSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = VagcanColors.Error,
+                        maxLines = 1,
+                    )
                 }
                     Text(
                         text = slot.label,
@@ -691,6 +704,16 @@ private fun CarChartTile(
                             text = unitLabel,
                             style = MaterialTheme.typography.bodySmall,
                             color = VagcanColors.TextSecondary,
+                            modifier = Modifier.padding(bottom = if (compact) 2.dp else 4.dp),
+                            maxLines = 1,
+                        )
+                    }
+                    if (slot.hasSetpoint) {
+                        val spText = formatCarSlotValue(slot, setpointReading)
+                        Text(
+                            text = "/ \u2192 $spText",
+                            style = VagcanType.monoBody,
+                            color = if (setpointReading != null) VagcanColors.Warning else VagcanColors.TextMuted,
                             modifier = Modifier.padding(bottom = if (compact) 2.dp else 4.dp),
                             maxLines = 1,
                         )
@@ -742,6 +765,28 @@ private fun CarChartTile(
                                     pathEffect = dash,
                                 )
                             }
+                        }
+
+                        // Dashed setpoint / target curve when paired setpoint history is present
+                        if (setpointHistory.size >= 2) {
+                            val spPath = Path()
+                            val spMaxIdx = (setpointHistory.size - 1).coerceAtLeast(1)
+                            setpointHistory.forEachIndexed { idx, sample ->
+                                val x = w * (idx.toFloat() / spMaxIdx.toFloat())
+                                val norm = ((sample - chartMin) / span).toFloat().coerceIn(0f, 1f)
+                                val y = h * (1f - norm)
+                                if (idx == 0) spPath.moveTo(x, y) else spPath.lineTo(x, y)
+                            }
+                            drawPath(
+                                path = spPath,
+                                color = VagcanColors.Warning.copy(alpha = 0.8f),
+                                style = Stroke(
+                                    width = 1.75.dp.toPx(),
+                                    cap = StrokeCap.Round,
+                                    join = StrokeJoin.Round,
+                                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f),
+                                ),
+                            )
                         }
 
                         val linePath = Path()
@@ -844,22 +889,6 @@ private fun CarChartTile(
     }
 }
 
-@Composable
-private fun StatusDot(isAlarmed: Boolean, isLive: Boolean) {
-    Box(
-        modifier = Modifier
-            .size(7.dp)
-            .clip(CircleShape)
-            .background(
-                when {
-                    isAlarmed -> VagcanColors.Error
-                    isLive -> VagcanColors.Ok
-                    else -> VagcanColors.TextMuted
-                },
-            ),
-    )
-}
-
 private fun resolveColumns(
     slots: List<ChannelSlot>,
     compactLayout: Boolean,
@@ -908,6 +937,13 @@ private fun ChannelSlot.toReadingKey(): ReadingKey = ReadingKey(
     did = did,
     bitOffset = bitOffset,
 )
+
+private fun ChannelSlot.toSetpointReadingKey(): ReadingKey? {
+    val req = setpointRequestId ?: return null
+    val d = setpointDid ?: return null
+    val off = setpointBitOffset ?: return null
+    return ReadingKey(requestId = req, did = d, bitOffset = off)
+}
 
 private fun formatCarSlotValue(slot: ChannelSlot, reading: LiveReading?): String {
     if (reading == null) return "--"
