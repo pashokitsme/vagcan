@@ -80,18 +80,29 @@ data class SurfaceViewport(
      * Computes non-negative safe padding in pixels, preferring non-empty [stableArea] over
      * [visibleArea] so cards never jump when Android Auto's ActionStrip auto-hides.
      */
-    fun safeInsetsPx(): SafeInsetsPx {
+    fun safeInsetsPx(): SafeInsetsPx = computeInsetsPx(
+        preferred = stableArea?.takeIf { !it.isEmpty } ?: visibleArea?.takeIf { !it.isEmpty },
+    )
+
+    /**
+     * Computes live visible-area insets preferring [visibleArea] over [stableArea], so the
+     * dashboard smoothly reclaims the full top of the display once Android Auto auto-hides the
+     * `ActionStrip` overlay instead of leaving a dead black band at the top.
+     */
+    fun liveInsetsPx(): SafeInsetsPx = computeInsetsPx(
+        preferred = visibleArea?.takeIf { !it.isEmpty } ?: stableArea?.takeIf { !it.isEmpty },
+    )
+
+    private fun computeInsetsPx(preferred: IntRect?): SafeInsetsPx {
         if (widthPx <= 0 || heightPx <= 0) {
             return SafeInsetsPx(0, 0, 0, 0, 0, 0)
         }
-        val preferred = stableArea?.takeIf { !it.isEmpty }
-            ?: visibleArea?.takeIf { !it.isEmpty }
-            ?: return SafeInsetsPx(0, 0, 0, 0, widthPx, heightPx)
+        val rect = preferred ?: return SafeInsetsPx(0, 0, 0, 0, widthPx, heightPx)
 
-        val clampedLeft = preferred.left.coerceIn(0, widthPx)
-        val clampedTop = preferred.top.coerceIn(0, heightPx)
-        val clampedRight = preferred.right.coerceIn(clampedLeft, widthPx)
-        val clampedBottom = preferred.bottom.coerceIn(clampedTop, heightPx)
+        val clampedLeft = rect.left.coerceIn(0, widthPx)
+        val clampedTop = rect.top.coerceIn(0, heightPx)
+        val clampedRight = rect.right.coerceIn(clampedLeft, widthPx)
+        val clampedBottom = rect.bottom.coerceIn(clampedTop, heightPx)
         if (clampedLeft >= clampedRight || clampedTop >= clampedBottom) {
             return SafeInsetsPx(0, 0, 0, 0, widthPx, heightPx)
         }
@@ -159,6 +170,7 @@ data class CarTemplateSignature(
  */
 data class CarDashboardState(
     val mode: CarDashboardMode = CarDashboardMode.TELEMETRY,
+    val isPreviewMode: Boolean = false,
     val profileVin: String? = null,
     val profileSourceKind: String? = null,
     val hasProfile: Boolean = false,
@@ -195,6 +207,7 @@ class CarDashboardController(
     private val dashboardConfig: StateFlow<DashboardConfig?>,
     private val activeProfile: StateFlow<LoadedProfileEntry?>,
     private val hostActions: CarHostActions,
+    private val isPreviewMode: StateFlow<Boolean> = MutableStateFlow(false),
     private val clockMs: () -> Long = System::currentTimeMillis,
     private val tickIntervalMs: Long = DEFAULT_TICK_INTERVAL_MS,
     private val faultsPerPage: Int = DEFAULT_FAULTS_PER_PAGE,
@@ -649,6 +662,7 @@ class CarDashboardController(
 
         return CarDashboardState(
             mode = mode,
+            isPreviewMode = isPreviewMode.value,
             profileVin = profile?.meta?.vin,
             profileSourceKind = profile?.meta?.sourceKind,
             hasProfile = profile != null,

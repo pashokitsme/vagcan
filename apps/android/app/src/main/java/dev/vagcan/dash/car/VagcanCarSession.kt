@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.util.Log
+import androidx.activity.OnBackPressedCallback
 import androidx.car.app.AppManager
 import androidx.car.app.Screen
 import androidx.car.app.Session
@@ -20,17 +21,28 @@ import dev.vagcan.dash.ble.BleConnectionState
 import dev.vagcan.dash.ble.BleTelemetryService
 import dev.vagcan.dash.ble.ClientSource
 import dev.vagcan.dash.ble.DesiredSubscription
+import dev.vagcan.dash.ble.TelemetryReadingEvent
+import dev.vagcan.dash.ble.TelemetryState
 import dev.vagcan.dash.car.ui.CarDashboardRoot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.stateIn
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class VagcanCarSession : Session() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val sessionScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private var controller: CarDashboardController? = null
+    private var previewFeed: CarPreviewFeed? = null
     private var surfaceHost: CarComposeSurfaceHost? = null
     private var dashboardScreen: CarDashboardScreen? = null
 
@@ -61,6 +73,37 @@ class VagcanCarSession : Session() {
     override fun onCreateScreen(intent: Intent): Screen {
         val app = VagcanApp.from(carContext)
 
+        val feed = CarPreviewFeed(
+            scope = sessionScope,
+            previewEnabled = app.previewMode,
+            dashboardConfig = app.dashboardConfig,
+            activeProfile = app.activeProfile,
+            currentMode = { controller?.state?.value?.mode ?: CarDashboardMode.TELEMETRY },
+        )
+        previewFeed = feed
+
+        val effectiveTelemetry: StateFlow<TelemetryState> = combine(
+            app.previewMode,
+            app.telemetryStore.state,
+            feed.telemetry,
+        ) { preview, live, sim ->
+            if (preview) sim else live
+        }.stateIn(
+            scope = sessionScope,
+            started = SharingStarted.Eagerly,
+            initialValue = if (app.previewMode.value) feed.telemetry.value else app.telemetryStore.state.value,
+        )
+
+        val effectiveReadingEvents = app.previewMode
+            .flatMapLatest { preview ->
+                if (preview) feed.readingEvents else app.telemetryStore.readingEvents
+            }
+            .shareIn(
+                scope = sessionScope,
+                started = SharingStarted.Eagerly,
+                replay = 0,
+            )
+
         val hostActions = object : CarHostActions {
             override fun cycleActivePage(delta: Int) {
                 app.cycleActivePage(delta)
@@ -68,6 +111,10 @@ class VagcanCarSession : Session() {
             }
 
             override fun setStopwatchTimingSubscription(desired: DesiredSubscription?) {
+                if (app.previewMode.value) {
+                    feed.resetStopwatchCycle()
+                    return
+                }
                 val bound = bleService
                 app.setStopwatchTimingSubscription(
                     desired = desired,
@@ -77,6 +124,10 @@ class VagcanCarSession : Session() {
             }
 
             override fun triggerFaultScan(includeAllStatus: Boolean) {
+                if (app.previewMode.value) {
+                    feed.refreshFaults()
+                    return
+                }
                 val bound = bleService
                 if (bound != null) {
                     bound.triggerFaultScanFromBoundClient(includeAllStatus)
@@ -98,13 +149,32 @@ class VagcanCarSession : Session() {
 
         val sessionController = CarDashboardController(
             scope = sessionScope,
-            telemetryState = app.telemetryStore.state,
-            readingEvents = app.telemetryStore.readingEvents,
+            telemetryState = effectiveTelemetry,
+            readingEvents = effectiveReadingEvents,
             dashboardConfig = app.dashboardConfig,
             activeProfile = app.activeProfile,
             hostActions = hostActions,
+            isPreviewMode = app.previewMode,
         )
         controller = sessionController
+
+        // Pressing hardware / system Back inside Stopwatch or Faults always returns to Telemetry.
+        carContext.onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    val activeMode = sessionController.state.value.mode
+                    if (activeMode != CarDashboardMode.TELEMETRY) {
+                        Log.i(TAG, "Hardware Back pressed in $activeMode -> Telemetry")
+                        sessionController.returnToTelemetry()
+                    } else {
+                        isEnabled = false
+                        carContext.onBackPressedDispatcher.onBackPressed()
+                        isEnabled = true
+                    }
+                }
+            },
+        )
 
         val host = CarComposeSurfaceHost(carContext) { viewportFlow ->
             val state by sessionController.state.collectAsState()
@@ -140,6 +210,9 @@ class VagcanCarSession : Session() {
                 sessionController.onSessionStopped()
                 sessionController.close()
                 controller = null
+
+                previewFeed?.close()
+                previewFeed = null
 
                 app.idleLeaseController.release(ClientSource.ANDROID_AUTO)
                 unbindBleServiceSafely()

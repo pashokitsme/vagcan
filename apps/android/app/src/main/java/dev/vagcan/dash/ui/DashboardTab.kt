@@ -47,6 +47,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -89,6 +91,7 @@ fun DashboardTab(
     onDismissImportError: () -> Unit,
     onSelectProfile: (String) -> Unit,
     onDeleteProfile: (String) -> Unit,
+    onTogglePreviewMode: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var manualUrlDialogOpen by rememberSaveable { mutableStateOf(false) }
@@ -104,9 +107,11 @@ fun DashboardTab(
         item(key = "ble_card") {
             BleConnectionCard(
                 telemetry = uiState.telemetry,
+                previewMode = uiState.previewMode,
                 onConnect = onConnect,
                 onDisconnect = onDisconnect,
                 onOpenBoardPicker = onOpenBoardPicker,
+                onTogglePreviewMode = onTogglePreviewMode,
             )
         }
 
@@ -190,9 +195,11 @@ fun DashboardTab(
 @Composable
 private fun BleConnectionCard(
     telemetry: TelemetryState,
+    previewMode: Boolean,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
     onOpenBoardPicker: () -> Unit,
+    onTogglePreviewMode: (Boolean) -> Unit,
 ) {
     val isActiveLink = telemetry.connectionState == BleConnectionState.CONNECTED ||
         telemetry.connectionState == BleConnectionState.CONNECTING ||
@@ -416,6 +423,40 @@ private fun BleConnectionCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Select board", style = MaterialTheme.typography.labelLarge)
+                }
+            }
+
+            if (!isConnected) {
+                Spacer(modifier = Modifier.height(12.dp))
+                HorizontalDivider(color = VagcanColors.OutlineSubtle)
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text(
+                            text = "Android Auto preview data",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = VagcanColors.TextPrimary,
+                        )
+                        Text(
+                            text = "Test UI on DHU using active profile channels and DTCs",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = VagcanColors.TextSecondary,
+                        )
+                    }
+                    Switch(
+                        checked = previewMode,
+                        onCheckedChange = onTogglePreviewMode,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = VagcanColors.OnAccent,
+                            checkedTrackColor = VagcanColors.Warning,
+                            uncheckedThumbColor = VagcanColors.TextSecondary,
+                            uncheckedTrackColor = VagcanColors.SurfaceSecondary,
+                        ),
+                    )
                 }
             }
         }

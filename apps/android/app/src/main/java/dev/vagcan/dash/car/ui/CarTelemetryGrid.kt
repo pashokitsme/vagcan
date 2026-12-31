@@ -278,8 +278,8 @@ private fun CarNumericTile(
             ) {
                 val numberStyle = when {
                     isLongState -> VagcanType.monoTitle
-                    compact -> VagcanType.telemetryHero.copy(fontSize = 26.sp, lineHeight = 30.sp)
-                    else -> VagcanType.telemetryHero.copy(fontSize = 38.sp, lineHeight = 42.sp)
+                    compact -> VagcanType.telemetryHero.copy(fontSize = 34.sp, lineHeight = 38.sp)
+                    else -> VagcanType.telemetryHero.copy(fontSize = 44.sp, lineHeight = 48.sp)
                 }
                 Text(
                     text = valueText,

@@ -143,6 +143,12 @@ class NativeMobileCore : MobileCoreBridge {
             ).map(::toDecodedDtcData)
         }
 
+        override fun sampleDtcs(requestId: Int, limit: Int): List<DecodedDtcData> =
+            inner.sampleDtcs(
+                requestId = requireUShort(requestId, "requestId"),
+                limit = limit.coerceIn(0, 8).toUInt(),
+            ).map(::toDecodedDtcData)
+
         override fun close() = inner.close()
     }
 

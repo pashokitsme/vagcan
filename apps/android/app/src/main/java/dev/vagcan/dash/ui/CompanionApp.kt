@@ -234,6 +234,7 @@ fun CompanionApp(
                             onDismissImportError = { viewModel.dismissImportError() },
                             onSelectProfile = { vin -> viewModel.selectProfile(vin) },
                             onDeleteProfile = { vin -> viewModel.deleteProfile(vin) },
+                            onTogglePreviewMode = { enabled -> viewModel.setPreviewMode(enabled) },
                         )
 
                         CompanionTab.PAGES -> PagesEditorTab(

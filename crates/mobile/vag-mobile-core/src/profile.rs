@@ -480,6 +480,46 @@ impl LoadedProfile {
 			.collect();
 		Ok(decoded)
 	}
+
+	/// Return up to `limit` named DTC entries from `request_id`'s ODX/VCDS dictionary
+	/// for offline UI preview (strictly read-only, zero hardcoded fault strings).
+	pub fn sample_dtcs(&self, request_id: u16, limit: u32) -> Vec<DecodedDtc> {
+		let max = (limit as usize).min(8);
+		if max == 0 {
+			return Vec::new();
+		}
+		let Some(unit) = self.profile.unit(request_id) else {
+			return Vec::new();
+		};
+		let mut entries: Vec<_> = unit
+			.dtcs
+			.values()
+			.filter(|e| e.text.as_deref().is_some_and(|t| !t.trim().is_empty()))
+			.collect();
+		if entries.is_empty() {
+			return Vec::new();
+		}
+		let step = (entries.len() / max).max(1);
+		entries
+			.drain(..)
+			.step_by(step)
+			.take(max)
+			.enumerate()
+			.map(|(idx, entry)| {
+				let is_active = idx == 0;
+				let status_byte = if is_active { dtc::CONFIRMED | dtc::FAILED_NOW } else { dtc::CONFIRMED };
+				DecodedDtc {
+					raw_code_hex: format!("{:06X}", entry.code & 0x00FF_FFFF),
+					display_code: entry.display_code.clone(),
+					text: entry.text.clone(),
+					status_byte,
+					is_confirmed: true,
+					is_active,
+					settled: entry.settled,
+				}
+			})
+			.collect()
+	}
 }
 
 #[cfg(test)]

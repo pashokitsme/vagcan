@@ -149,6 +149,8 @@ data class DecodedDtcData(
     val isConfirmed: Boolean,
     val isActive: Boolean,
     val settled: Boolean,
+    val mileageKm: Int? = null,
+    val timestampText: String? = null,
 )
 
 /**
@@ -277,6 +279,11 @@ interface ProfileHandle : AutoCloseable {
         requestId: Int,
         pdu: ByteArray,
     ): Result<List<DecodedDtcData>>
+
+    fun sampleDtcs(
+        requestId: Int,
+        limit: Int = 2,
+    ): List<DecodedDtcData> = emptyList()
 
     override fun close()
 }

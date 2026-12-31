@@ -1,5 +1,6 @@
 package dev.vagcan.dash.car
 
+import android.util.Log
 import androidx.annotation.DrawableRes
 import androidx.car.app.CarContext
 import androidx.car.app.Screen
@@ -37,29 +38,62 @@ class CarDashboardScreen(
 ) : Screen(carContext) {
 
     private val callbacks = CarDashboardCallbacks(
-        onPrevPage = controller::prevPage,
-        onNextPage = controller::nextPage,
-        onDismissAlarm = controller::dismissAlarm,
-        onReturnToTelemetry = controller::returnToTelemetry,
-        onToggleStopwatch = controller::toggleStopwatch,
-        onResetStopwatch = controller::resetStopwatch,
-        onToggleFaults = controller::toggleFaults,
-        onRescanFaults = controller::rescanFaults,
-        onNextFaultPage = controller::nextFaultPage,
+        onPrevPage = {
+            Log.i(TAG, "ActionStrip tap: Prev")
+            controller.prevPage()
+        },
+        onNextPage = {
+            Log.i(TAG, "ActionStrip tap: Next")
+            controller.nextPage()
+        },
+        onDismissAlarm = {
+            Log.i(TAG, "ActionStrip tap: Dismiss")
+            controller.dismissAlarm()
+        },
+        onReturnToTelemetry = {
+            Log.i(TAG, "ActionStrip tap: Back -> Telemetry")
+            controller.returnToTelemetry()
+        },
+        onToggleStopwatch = {
+            Log.i(TAG, "ActionStrip tap: 0-100")
+            controller.toggleStopwatch()
+        },
+        onResetStopwatch = {
+            Log.i(TAG, "ActionStrip tap: Reset Stopwatch")
+            controller.resetStopwatch()
+        },
+        onToggleFaults = {
+            Log.i(TAG, "ActionStrip tap: Faults")
+            controller.toggleFaults()
+        },
+        onRescanFaults = {
+            Log.i(TAG, "ActionStrip tap: Scan Faults")
+            controller.rescanFaults()
+        },
+        onNextFaultPage = {
+            Log.i(TAG, "ActionStrip tap: Next Fault Page")
+            controller.nextFaultPage()
+        },
     )
 
-    override fun onGetTemplate(): Template = buildDashboardTemplate(
-        signature = controller.state.value.templateSignature,
-        carAppApiLevel = carContext.carAppApiLevel,
-        iconProvider = { resId ->
-            CarIcon.Builder(IconCompat.createWithResource(carContext, resId)).build()
-        },
-        callbacks = callbacks,
-    )
+    override fun onGetTemplate(): Template {
+        val sig = controller.state.value.templateSignature
+        Log.i(TAG, "onGetTemplate mode=${sig.mode} pages=${sig.pageCount} faultPages=${sig.faultPageCount}")
+        return buildDashboardTemplate(
+            signature = sig,
+            carAppApiLevel = carContext.carAppApiLevel,
+            iconProvider = { resId ->
+                CarIcon.Builder(IconCompat.createWithResource(carContext, resId)).build()
+            },
+            callbacks = callbacks,
+        )
+    }
 
     companion object {
+        private const val TAG = "VagcanCarScreen"
         const val LABEL_PREV = "Prev"
         const val LABEL_NEXT = "Next"
+        const val LABEL_BACK = "Back"
         const val LABEL_DISMISS = "Dismiss"
         const val LABEL_DASH = "Dash"
         const val LABEL_RESET = "Reset"
@@ -152,10 +186,9 @@ class CarDashboardScreen(
 
                 CarDashboardMode.STOPWATCH -> {
                     stripBuilder.addAction(
-                        buildAction(
-                            title = LABEL_DASH,
-                            iconRes = R.drawable.ic_car_dashboard,
-                            primary = false,
+                        buildIconOnlyAction(
+                            fallbackTitle = LABEL_BACK,
+                            iconRes = R.drawable.ic_car_back,
                             enabled = true,
                             carAppApiLevel = carAppApiLevel,
                             iconProvider = iconProvider,
@@ -175,17 +208,6 @@ class CarDashboardScreen(
                     )
                     stripBuilder.addAction(
                         buildAction(
-                            title = LABEL_STOPWATCH,
-                            iconRes = R.drawable.ic_car_stopwatch,
-                            primary = true,
-                            enabled = true,
-                            carAppApiLevel = carAppApiLevel,
-                            iconProvider = iconProvider,
-                            onClick = callbacks.onToggleStopwatch,
-                        ),
-                    )
-                    stripBuilder.addAction(
-                        buildAction(
                             title = LABEL_FAULTS,
                             iconRes = R.drawable.ic_car_faults,
                             primary = false,
@@ -200,10 +222,9 @@ class CarDashboardScreen(
                 CarDashboardMode.FAULTS -> {
                     val canScan = signature.isConnected && !signature.faultScanning
                     stripBuilder.addAction(
-                        buildAction(
-                            title = LABEL_DASH,
-                            iconRes = R.drawable.ic_car_dashboard,
-                            primary = false,
+                        buildIconOnlyAction(
+                            fallbackTitle = LABEL_BACK,
+                            iconRes = R.drawable.ic_car_back,
                             enabled = true,
                             carAppApiLevel = carAppApiLevel,
                             iconProvider = iconProvider,
@@ -215,7 +236,7 @@ class CarDashboardScreen(
                             title = LABEL_SCAN,
                             iconRes = R.drawable.ic_car_refresh,
                             primary = false,
-                            enabled = canScan,
+                            enabled = true,
                             carAppApiLevel = carAppApiLevel,
                             iconProvider = iconProvider,
                             onClick = {
@@ -225,38 +246,25 @@ class CarDashboardScreen(
                     )
                     if (signature.faultPageCount > 1) {
                         stripBuilder.addAction(
-                            buildAction(
-                                title = LABEL_MORE,
+                            buildIconOnlyAction(
+                                fallbackTitle = LABEL_MORE,
                                 iconRes = R.drawable.ic_car_next,
-                                primary = false,
                                 enabled = true,
                                 carAppApiLevel = carAppApiLevel,
                                 iconProvider = iconProvider,
                                 onClick = callbacks.onNextFaultPage,
                             ),
                         )
-                    } else {
-                        stripBuilder.addAction(
-                            buildAction(
-                                title = LABEL_STOPWATCH,
-                                iconRes = R.drawable.ic_car_stopwatch,
-                                primary = false,
-                                enabled = true,
-                                carAppApiLevel = carAppApiLevel,
-                                iconProvider = iconProvider,
-                                onClick = callbacks.onToggleStopwatch,
-                            ),
-                        )
                     }
                     stripBuilder.addAction(
                         buildAction(
-                            title = LABEL_FAULTS,
-                            iconRes = R.drawable.ic_car_faults,
-                            primary = true,
+                            title = LABEL_STOPWATCH,
+                            iconRes = R.drawable.ic_car_stopwatch,
+                            primary = false,
                             enabled = true,
                             carAppApiLevel = carAppApiLevel,
                             iconProvider = iconProvider,
-                            onClick = callbacks.onToggleFaults,
+                            onClick = callbacks.onToggleStopwatch,
                         ),
                     )
                 }

@@ -1,5 +1,6 @@
 package dev.vagcan.dash.car.ui
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -58,14 +59,30 @@ fun CarDashboardRoot(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    val insets = viewport.safeInsetsPx()
+    val insets = viewport.liveInsetsPx()
     val isCompact = viewport.isCompact()
     val outerMargin = if (isCompact) 10.dp else 16.dp
 
-    val leftPad = with(density) { insets.left.toDp() } + outerMargin
-    val topPad = with(density) { insets.top.toDp() } + (if (isCompact) 6.dp else 10.dp)
-    val rightPad = with(density) { insets.right.toDp() } + outerMargin
-    val bottomPad = with(density) { insets.bottom.toDp() } + (if (isCompact) 8.dp else 12.dp)
+    val leftPad by animateDpAsState(
+        targetValue = with(density) { insets.left.toDp() } + outerMargin,
+        animationSpec = tween(durationMillis = 200),
+        label = "inset_left",
+    )
+    val topPad by animateDpAsState(
+        targetValue = with(density) { insets.top.toDp() } + (if (isCompact) 6.dp else 10.dp),
+        animationSpec = tween(durationMillis = 200),
+        label = "inset_top",
+    )
+    val rightPad by animateDpAsState(
+        targetValue = with(density) { insets.right.toDp() } + outerMargin,
+        animationSpec = tween(durationMillis = 200),
+        label = "inset_right",
+    )
+    val bottomPad by animateDpAsState(
+        targetValue = with(density) { insets.bottom.toDp() } + (if (isCompact) 8.dp else 12.dp),
+        animationSpec = tween(durationMillis = 200),
+        label = "inset_bottom",
+    )
 
     val isConnected = state.connectionState == BleConnectionState.CONNECTED
 
@@ -136,7 +153,7 @@ fun CarDashboardRoot(
 
                         CarDashboardMode.FAULTS -> CarFaultsView(
                             faultScan = state.faultScan,
-                            isConnected = isConnected,
+                            connectionState = state.connectionState,
                             faultPageIndex = state.faultPageIndex,
                             faultPageCount = state.faultPageCount,
                             isCompact = isCompact,
@@ -193,6 +210,35 @@ private fun CarTopHeaderBar(
                     pageCount = state.pages.size,
                     isCompact = isCompact,
                 )
+            }
+
+            if (state.mode == CarDashboardMode.FAULTS) {
+                val faultSummary = buildFaultHeaderSummary(state)
+                if (faultSummary != null) {
+                    Text(
+                        text = faultSummary,
+                        style = VagcanType.monoSmall,
+                        color = VagcanColors.TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            if (state.isPreviewMode) {
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = VagcanColors.WarningContainer,
+                    border = BorderStroke(1.dp, VagcanColors.Warning.copy(alpha = 0.7f)),
+                ) {
+                    Text(
+                        text = "PREVIEW",
+                        style = VagcanType.monoSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = VagcanColors.Warning,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        maxLines = 1,
+                    )
+                }
             }
 
             if (state.mode == CarDashboardMode.TELEMETRY && state.alarmTakingOverPage) {
@@ -476,6 +522,24 @@ internal fun CarEmptyStatePanel(
     }
 }
 
+private fun buildFaultHeaderSummary(state: CarDashboardState): String? {
+    val scan = state.faultScan
+    return when {
+        scan.scanning -> scan.progressText ?: "Reading ECUs\u2026"
+        scan.results.isNotEmpty() -> {
+            val totalFaults = scan.results.sumOf { it.faults.size }
+            val unitPart = "${scan.results.size} ECUs"
+            val faultPart = if (totalFaults == 1) "1 fault" else "$totalFaults faults"
+            if (state.faultPageCount > 1) {
+                "$unitPart \u00b7 $faultPart \u00b7 ${state.faultPageIndex + 1}/${state.faultPageCount}"
+            } else {
+                "$unitPart \u00b7 $faultPart"
+            }
+        }
+        else -> "Read-only"
+    }
+}
+
 private fun formatVoltsText(reading: LiveReading?): String {
     if (reading == null) return "-- V"
     val numeric = reading.numericValue
@@ -504,7 +568,7 @@ private fun carConnectionColor(state: BleConnectionState): Color = when (state) 
 
 private fun carConnectionLabel(state: BleConnectionState): String = when (state) {
     BleConnectionState.DISCONNECTED -> "Disconnected"
-    BleConnectionState.SCANNING -> "Scanning\u2026"
+    BleConnectionState.SCANNING -> "Searching BLE\u2026"
     BleConnectionState.CONNECTING -> "Connecting\u2026"
     BleConnectionState.HANDSHAKING -> "Handshaking\u2026"
     BleConnectionState.CONNECTED -> "Connected"

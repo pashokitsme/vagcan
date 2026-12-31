@@ -126,7 +126,7 @@ class CarDashboardTemplateTest {
     }
 
     @Test
-    fun stopwatchModeExposesDashResetPrimaryStopwatchAndFaults() {
+    fun stopwatchModeExposesBackResetAndFaults() {
         val signature = CarTemplateSignature(
             mode = CarDashboardMode.STOPWATCH,
             pageCount = 2,
@@ -134,48 +134,43 @@ class CarDashboardTemplateTest {
             isConnected = true,
         )
 
-        var dashClicks = 0
+        var backClicks = 0
         var resetClicks = 0
-        var swClicks = 0
         var faultClicks = 0
         val template = CarDashboardScreen.buildDashboardTemplate(
             signature = signature,
             callbacks = CarDashboardCallbacks(
-                onReturnToTelemetry = { dashClicks++ },
+                onReturnToTelemetry = { backClicks++ },
                 onResetStopwatch = { resetClicks++ },
-                onToggleStopwatch = { swClicks++ },
                 onToggleFaults = { faultClicks++ },
             ),
         )
 
         val actions = assertCommonNavigationConstraints(template)
-        assertEquals(4, actions.size)
+        assertEquals(3, actions.size)
         assertEquals(
             listOf(
-                CarDashboardScreen.LABEL_DASH,
+                CarDashboardScreen.LABEL_BACK,
                 CarDashboardScreen.LABEL_RESET,
-                CarDashboardScreen.LABEL_STOPWATCH,
                 CarDashboardScreen.LABEL_FAULTS,
             ),
             actions.map { it.title?.toString() },
         )
-        assertTrue((actions[2].flags and Action.FLAG_PRIMARY) != 0)
-        assertEquals(1, primaryCount(actions))
+        assertEquals(0, primaryCount(actions))
 
         actions[0].onClickDelegate?.sendClick(NoOpCallback)
         actions[1].onClickDelegate?.sendClick(NoOpCallback)
         actions[2].onClickDelegate?.sendClick(NoOpCallback)
-        actions[3].onClickDelegate?.sendClick(NoOpCallback)
-        assertEquals(1, dashClicks)
+        assertEquals(1, backClicks)
         assertEquals(1, resetClicks)
-        assertEquals(1, swClicks)
         assertEquals(1, faultClicks)
     }
 
     @Test
-    fun faultsModeSinglePageAndScanEnabledStatesAreEnforced() {
-        // Connected & idle -> Scan enabled, button 3 is 0-100
+    fun faultsModeSinglePageGuardsScanCallbackWithoutDisablingActionStrip() {
+        // Connected & idle -> Scan triggers callback
         var scanClicks = 0
+        var backClicks = 0
         val idleConnected = CarDashboardScreen.buildDashboardTemplate(
             signature = CarTemplateSignature(
                 mode = CarDashboardMode.FAULTS,
@@ -184,25 +179,27 @@ class CarDashboardTemplateTest {
                 faultScanning = false,
                 faultPageCount = 1,
             ),
-            callbacks = CarDashboardCallbacks(onRescanFaults = { scanClicks++ }),
+            callbacks = CarDashboardCallbacks(
+                onReturnToTelemetry = { backClicks++ },
+                onRescanFaults = { scanClicks++ },
+            ),
         )
         val idleActions = assertCommonNavigationConstraints(idleConnected)
         assertEquals(
             listOf(
-                CarDashboardScreen.LABEL_DASH,
+                CarDashboardScreen.LABEL_BACK,
                 CarDashboardScreen.LABEL_SCAN,
                 CarDashboardScreen.LABEL_STOPWATCH,
-                CarDashboardScreen.LABEL_FAULTS,
             ),
             idleActions.map { it.title?.toString() },
         )
-        assertTrue(idleActions[1].isEnabled)
-        assertTrue((idleActions[3].flags and Action.FLAG_PRIMARY) != 0)
-        assertEquals(1, primaryCount(idleActions))
+        assertTrue(idleActions.all { it.isEnabled })
+        idleActions[0].onClickDelegate?.sendClick(NoOpCallback)
         idleActions[1].onClickDelegate?.sendClick(NoOpCallback)
+        assertEquals(1, backClicks)
         assertEquals(1, scanClicks)
 
-        // Disconnected -> Scan disabled
+        // Disconnected -> Scan safely no-ops without disabling strip actions
         val disconnected = CarDashboardScreen.buildDashboardTemplate(
             signature = CarTemplateSignature(
                 mode = CarDashboardMode.FAULTS,
@@ -213,11 +210,11 @@ class CarDashboardTemplateTest {
             callbacks = CarDashboardCallbacks(onRescanFaults = { scanClicks++ }),
         )
         val disconnectedActions = assertCommonNavigationConstraints(disconnected)
-        assertFalse(disconnectedActions[1].isEnabled)
+        assertTrue(disconnectedActions.all { it.isEnabled })
         disconnectedActions[1].onClickDelegate?.sendClick(NoOpCallback)
         assertEquals(1, scanClicks)
 
-        // Connected & already scanning -> Scan disabled
+        // Connected & already scanning -> Scan safely no-ops
         val scanning = CarDashboardScreen.buildDashboardTemplate(
             signature = CarTemplateSignature(
                 mode = CarDashboardMode.FAULTS,
@@ -228,13 +225,12 @@ class CarDashboardTemplateTest {
             callbacks = CarDashboardCallbacks(onRescanFaults = { scanClicks++ }),
         )
         val scanningActions = assertCommonNavigationConstraints(scanning)
-        assertFalse(scanningActions[1].isEnabled)
         scanningActions[1].onClickDelegate?.sendClick(NoOpCallback)
         assertEquals(1, scanClicks)
     }
 
     @Test
-    fun faultsModeMultiPageSwapsThirdButtonToMorePagination() {
+    fun faultsModeMultiPageAddsMorePaginationButton() {
         var moreClicks = 0
         val template = CarDashboardScreen.buildDashboardTemplate(
             signature = CarTemplateSignature(
@@ -251,10 +247,10 @@ class CarDashboardTemplateTest {
         val actions = assertCommonNavigationConstraints(template)
         assertEquals(
             listOf(
-                CarDashboardScreen.LABEL_DASH,
+                CarDashboardScreen.LABEL_BACK,
                 CarDashboardScreen.LABEL_SCAN,
                 CarDashboardScreen.LABEL_MORE,
-                CarDashboardScreen.LABEL_FAULTS,
+                CarDashboardScreen.LABEL_STOPWATCH,
             ),
             actions.map { it.title?.toString() },
         )

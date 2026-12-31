@@ -66,6 +66,7 @@ data class CompanionUiState(
     val importError: String? = null,
     val boardPickerOpen: Boolean = false,
     val missingBlePermissions: Boolean = false,
+    val previewMode: Boolean = false,
 )
 
 private data class ProfileSnapshot(
@@ -82,6 +83,7 @@ private data class LocalUiState(
     val importError: String? = null,
     val boardPickerOpen: Boolean = false,
     val missingBlePermissions: Boolean = false,
+    val previewMode: Boolean = false,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -110,28 +112,33 @@ class CompanionViewModel(application: Application) : AndroidViewModel(applicatio
         )
 
     val uiState: StateFlow<CompanionUiState> = combine(
-        app.telemetryStore.state,
-        profileSnapshot,
-        app.profiles,
-        app.dashboardConfig,
-        localState,
-    ) { telemetry, snapshot, profiles, dashboard, local ->
-        CompanionUiState(
-            selectedTab = local.selectedTab,
-            telemetry = telemetry,
-            activeProfile = snapshot.summary,
-            activeUnits = snapshot.units,
-            profiles = profiles,
-            dashboardConfig = dashboard,
-            catalogChannels = snapshot.catalogChannels,
-            hasDashSeed = snapshot.hasDashSeed,
-            maxSubscriptions = maxSubscriptions,
-            importInProgress = local.importInProgress,
-            importStatus = local.importStatus,
-            importError = local.importError,
-            boardPickerOpen = local.boardPickerOpen,
-            missingBlePermissions = local.missingBlePermissions,
-        )
+        combine(
+            app.telemetryStore.state,
+            profileSnapshot,
+            app.profiles,
+            app.dashboardConfig,
+            localState,
+        ) { telemetry, snapshot, profiles, dashboard, local ->
+            CompanionUiState(
+                selectedTab = local.selectedTab,
+                telemetry = telemetry,
+                activeProfile = snapshot.summary,
+                activeUnits = snapshot.units,
+                profiles = profiles,
+                dashboardConfig = dashboard,
+                catalogChannels = snapshot.catalogChannels,
+                hasDashSeed = snapshot.hasDashSeed,
+                maxSubscriptions = maxSubscriptions,
+                importInProgress = local.importInProgress,
+                importStatus = local.importStatus,
+                importError = local.importError,
+                boardPickerOpen = local.boardPickerOpen,
+                missingBlePermissions = local.missingBlePermissions,
+            )
+        },
+        app.previewMode,
+    ) { state, preview ->
+        state.copy(previewMode = preview)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000L),
@@ -493,6 +500,10 @@ class CompanionViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun disconnectNow() {
         app.idleLeaseController.forceDisconnectNow()
+    }
+
+    fun setPreviewMode(enabled: Boolean) {
+        app.setPreviewMode(enabled)
     }
 
     fun openBoardPicker() {

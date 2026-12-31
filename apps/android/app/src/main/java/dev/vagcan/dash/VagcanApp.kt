@@ -3,12 +3,16 @@ package dev.vagcan.dash
 import android.Manifest
 import android.app.Application
 import android.app.ForegroundServiceStartNotAllowedException
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.launch
 import dev.vagcan.dash.ble.BleConnectionState
 import dev.vagcan.dash.ble.BleConstants
 import dev.vagcan.dash.ble.BleTelemetryService
@@ -69,6 +73,9 @@ class VagcanApp : Application() {
     private val _stopwatchTimingOverride = MutableStateFlow<DesiredSubscription?>(null)
     val stopwatchTimingOverride: StateFlow<DesiredSubscription?> = _stopwatchTimingOverride.asStateFlow()
 
+    private val _previewMode = MutableStateFlow(false)
+    val previewMode: StateFlow<Boolean> = _previewMode.asStateFlow()
+
     override fun onCreate() {
         super.onCreate()
         profileRepository = ProfileRepository(
@@ -87,6 +94,42 @@ class VagcanApp : Application() {
 
         restoreSavedBoard()
         reloadProfileAndConfig()
+
+        // Automatically exit preview mode if a live ESP32-C3 BLE link connects.
+        appScope.launch {
+            telemetryStore.state.collect { state ->
+                if (state.connectionState == BleConnectionState.CONNECTED && _previewMode.value) {
+                    _previewMode.value = false
+                }
+            }
+        }
+
+        // In debuggable builds only, allow toggling profile-driven DHU preview via adb broadcast.
+        val isDebuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        if (isDebuggable) {
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context?, intent: Intent?) {
+                    if (intent?.action == ACTION_SET_PREVIEW) {
+                        val enabled = intent.getBooleanExtra(EXTRA_PREVIEW_ENABLED, false)
+                        setPreviewMode(enabled)
+                    }
+                }
+            }
+            ContextCompat.registerReceiver(
+                this,
+                receiver,
+                IntentFilter(ACTION_SET_PREVIEW),
+                ContextCompat.RECEIVER_EXPORTED,
+            )
+        }
+    }
+
+    fun setPreviewMode(enabled: Boolean) {
+        if (enabled && telemetryStore.state.value.connectionState == BleConnectionState.CONNECTED) {
+            return
+        }
+        Log.i(TAG, "Preview mode set to $enabled")
+        _previewMode.value = enabled
     }
 
     fun activeProfileHandle(): ProfileHandle? = _activeProfile.value?.handle
@@ -291,6 +334,8 @@ class VagcanApp : Application() {
     companion object {
         private const val TAG = "VagcanApp"
         internal const val BACKGROUND_ALARM_PERIOD_MS = 1_000
+        const val ACTION_SET_PREVIEW = "dev.vagcan.dash.ACTION_SET_PREVIEW"
+        const val EXTRA_PREVIEW_ENABLED = "enabled"
 
         fun from(context: Context): VagcanApp = context.applicationContext as VagcanApp
 
