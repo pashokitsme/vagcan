@@ -278,7 +278,18 @@ private fun CarTopHeaderBar(
                 }
 
                 if (state.connectionState != BleConnectionState.CONNECTED) {
-                    DisconnectedStatusPill(connectionState = state.connectionState)
+                    if (hasLeadingMeta) {
+                        Text(
+                            text = "\u00b7",
+                            style = VagcanType.monoBody.copy(fontSize = sublineFontSize),
+                            color = VagcanColors.Outline,
+                            maxLines = 1,
+                        )
+                    }
+                    DisconnectedStatusPill(
+                        connectionState = state.connectionState,
+                        fontSize = sublineFontSize,
+                    )
                 }
             }
         }
@@ -323,23 +334,24 @@ private fun PageIndicatorCluster(
 @Composable
 private fun DisconnectedStatusPill(
     connectionState: BleConnectionState,
+    fontSize: androidx.compose.ui.unit.TextUnit,
 ) {
     val dotColor = carConnectionColor(connectionState)
     val label = carConnectionLabel(connectionState)
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Box(
             modifier = Modifier
-                .size(8.dp)
+                .size(7.dp)
                 .clip(CircleShape)
                 .background(dotColor),
         )
         Text(
             text = label,
-            style = VagcanType.monoSmall,
+            style = VagcanType.monoBody.copy(fontSize = fontSize),
             color = VagcanColors.TextSecondary,
             maxLines = 1,
         )
