@@ -32,7 +32,7 @@ Full details archived in [`.planning/milestones/v0.4-ROADMAP.md`](milestones/v0.
 - [x] **Phase 7: ESP32-C3 BLE Telemetry Transport & Quiet OLED** - Add rate-aware ride-along BLE batching and host-owned "quiet OLED" mode in `vag-dash-fw` while preserving `Guard` invariants and `just fw-ram` budgets (2/2 plans, completed 2026-12-31)
 - [x] **Phase 8: Per-Car Profile Export & LAN QR Transfer** - Implement `vagcan export-profile <VIN>` for single-source offline bundles and one-shot CSPRNG-tokenized LAN HTTP + terminal QR delivery (2/2 plans, completed 2026-12-31)
 - [x] **Phase 9: Android Companion & Rust-Backed BLE Telemetry Engine** - Build the `cargo-ndk`/UniFFI Rust core, `ForegroundService` BLE NUS engine, QR/file profile import, and companion phone UI on Pixel 9 (4/4 plans, completed 2026-12-31)
-- [ ] **Phase 10: Custom Android Auto Dashboard UI** - Render bespoke 60 fps gauges, charts, multi-page controls, profile alarms, `Priority::Timing` stopwatch, and read-only faults on Android Auto
+- [x] **Phase 10: Custom Android Auto Dashboard UI** - Render bespoke 60 fps gauges, charts, multi-page controls, profile alarms, `Priority::Timing` stopwatch, and read-only faults on Android Auto (4/4 plans, completed 2026-12-31)
 
 ## Phase Details
 
@@ -109,13 +109,13 @@ Plans:
   3. Live visual alarms evaluated from imported profile thresholds and hysteresis highlight out-of-range channels directly on the Android Auto dashboard surface.
   4. Dedicated Stopwatch / acceleration run view (`0–100`, splits) uses a `Priority::Timing` road-speed subscription with ESP32 `at_ms` timestamps and displays run results on the AA surface.
   5. Read-only Faults view queries ECU DTCs (`0x19`) via guarded BLE requests and renders decoded fault descriptions from the imported profile with zero write or fault-clearing controls; verified on DHU and at a **Hardware Checkpoint (Pixel 9 + ESP32-C3 + Real Vehicle)** covering all pages, alarms, stopwatch, faults, and clean disconnect in-car.
-**Plans**: 4 plans
+**Plans**: 4/4 plans executed
 
 Plans:
-- [ ] 10-01-PLAN.md — Rust `vag-mobile-core` `DashSeed` (`drift_alarms` + resolved `DashSeedStopwatch`, 0 B `fw-ram`), `SubscriptionDiffEngine` `Priority::Timing`, lossless `TelemetryStore.readingEvents`, `VagcanApp` subscription/page helpers, and bound `BleTelemetryService` fault scan
-- [ ] 10-02-PLAN.md — Pure-Kotlin `AlarmEvaluator` (parity with `alarm.rs`), `StopwatchEngine` (parity with `stopwatch.rs` on ESP32 `boardAtMs`), `CarDashboardController`, and full JVM test suites
-- [ ] 10-03-PLAN.md — Material vector `CarIcon`s, `CarComposeSurfaceHost` (`VirtualDisplay` + `Presentation` + `ComposeView`), 4-button `CarDashboardScreen` `ActionStrip`, `VagcanCarSession` / `VagcanCarAppService` wiring, PoC retirement, and VAG Virtual Cockpit Operate Compose UI
-- [ ] 10-04-PLAN.md — Full Rust + Android CI (`just check` / 0 B `fw-ram` / `just aa-build`), `just aa-install`, and live macOS DHU 2.0 + Pixel 9 Pro / real-vehicle hardware checkpoint
+- [x] 10-01-PLAN.md — Rust `vag-mobile-core` `DashSeed` (`drift_alarms` + resolved `DashSeedStopwatch`, 0 B `fw-ram`), `SubscriptionDiffEngine` `Priority::Timing`, lossless `TelemetryStore.readingEvents`, `VagcanApp` subscription/page helpers, and bound `BleTelemetryService` fault scan
+- [x] 10-02-PLAN.md — Pure-Kotlin `AlarmEvaluator` (parity with `alarm.rs`), `StopwatchEngine` (parity with `stopwatch.rs` on ESP32 `boardAtMs`), `CarDashboardController`, and full JVM test suites
+- [x] 10-03-PLAN.md — Material vector `CarIcon`s, `CarComposeSurfaceHost` (`VirtualDisplay` + `Presentation` + `ComposeView`), 4-button `CarDashboardScreen` `ActionStrip`, `VagcanCarSession` / `VagcanCarAppService` wiring, PoC retirement, and VAG Virtual Cockpit Operate Compose UI
+- [x] 10-04-PLAN.md — Full Rust + Android CI (`just check` / 0 B `fw-ram` / `just aa-build`), `just aa-install`, and live macOS DHU 2.0 + Pixel 9 Pro / real-vehicle hardware checkpoint
 **UI hint**: yes
 
 ## Progress
@@ -134,4 +134,4 @@ v0.5 phases execute in numeric order: 6 → 7 → 8 → 9 → 10 (Phases 7 and 8
 | 7. ESP32-C3 BLE Telemetry Transport & Quiet OLED | v0.5 | 2/2 | Complete | 2026-12-31 |
 | 8. Per-Car Profile Export & LAN QR Transfer | v0.5 | 2/2 | Complete | 2026-12-31 |
 | 9. Android Companion & Rust-Backed BLE Telemetry Engine | v0.5 | 4/4 | Complete | 2026-12-31 |
-| 10. Custom Android Auto Dashboard UI | v0.5 | 0/TBD | Not started | - |
+| 10. Custom Android Auto Dashboard UI | v0.5 | 4/4 | Complete | 2026-12-31 |

@@ -34,11 +34,11 @@ Requirements for Milestone v0.5 (*Android Auto Telemetry & ESP32 BLE Bridge*). E
 
 ### Custom Android Auto Dashboard UI
 
-- [ ] **AAUI-01**: Custom hardware-accelerated dashboard rendered on `NavigationTemplate` `SurfaceCallback` displays bespoke telemetry gauges and charts with smooth 60 fps interpolation on Pixel 9 from 10–20 Hz BLE updates, showing `--` when unanswered (never invented values).
-- [ ] **AAUI-02**: Driver can switch between multiple telemetry pages (e.g., Engine, Gearbox, Electrical/Temps) via minimal Android Auto action strip controls, triggering dynamic BLE subscription switching.
-- [ ] **AAUI-03**: Live visual alarms (thresholds and hysteresis from the imported profile) highlight out-of-range channels directly on the dashboard surface.
-- [ ] **AAUI-04**: Dedicated Stopwatch / acceleration run view (`0–100`, splits) uses a `Priority::Timing` speed subscription with ESP32 `at_ms` timestamps and displays run results on the AA surface.
-- [ ] **AAUI-05**: Read-only Faults view requests ECU DTCs (`0x19`) via guarded BLE requests and displays decoded fault descriptions from the imported profile (strictly read-only, no fault clearing).
+- [x] **AAUI-01**: Custom hardware-accelerated dashboard rendered on `NavigationTemplate` `SurfaceCallback` displays bespoke telemetry gauges and charts with smooth 60 fps interpolation on Pixel 9 from 10–20 Hz BLE updates, showing `--` when unanswered (never invented values).
+- [x] **AAUI-02**: Driver can switch between multiple telemetry pages (e.g., Engine, Gearbox, Electrical/Temps) via minimal Android Auto action strip controls, triggering dynamic BLE subscription switching.
+- [x] **AAUI-03**: Live visual alarms (thresholds and hysteresis from the imported profile) highlight out-of-range channels directly on the dashboard surface.
+- [x] **AAUI-04**: Dedicated Stopwatch / acceleration run view (`0–100`, splits) uses a `Priority::Timing` speed subscription with ESP32 `at_ms` timestamps and displays run results on the AA surface.
+- [x] **AAUI-05**: Read-only Faults view requests ECU DTCs (`0x19`) via guarded BLE requests and displays decoded fault descriptions from the imported profile (strictly read-only, no fault clearing).
 
 ## v0.6+ Future Requirements
 
@@ -82,11 +82,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | BLEAPP-02 | Phase 9 | Complete |
 | BLEAPP-03 | Phase 9 | Complete |
 | BLEAPP-04 | Phase 9 | Complete |
-| AAUI-01 | Phase 10 | Pending |
-| AAUI-02 | Phase 10 | Pending |
-| AAUI-03 | Phase 10 | Pending |
-| AAUI-04 | Phase 10 | Pending |
-| AAUI-05 | Phase 10 | Pending |
+| AAUI-01 | Phase 10 | Complete |
+| AAUI-02 | Phase 10 | Complete |
+| AAUI-03 | Phase 10 | Complete |
+| AAUI-04 | Phase 10 | Complete |
+| AAUI-05 | Phase 10 | Complete |
 
 **Coverage:**
 - v0.5 requirements: 18 total

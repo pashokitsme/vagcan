@@ -4,18 +4,18 @@ milestone: v0.5
 milestone_name: Android Auto Telemetry & ESP32 BLE Bridge
 current_phase: 10
 current_phase_name: Custom Android Auto Dashboard UI
-status: discussing
-stopped_at: Completed Phase 9 (09-04-PLAN.md verified on Pixel 9 Pro)
-last_updated: "2026-12-31T16:10:00Z"
+status: completed
+stopped_at: Completed Phase 10 (all 5 v0.5 phases complete; ready for v0.5 milestone archive)
+last_updated: "2026-12-31T18:20:00Z"
 last_activity: 2026-12-31
-last_activity_desc: Closed Phase 9 (09-04 Compose phone companion + live Pixel 9 Pro QR import verified) and advanced to Phase 10
-state_head: 4a73faa
+last_activity_desc: Closed Phase 10 (10-04 CI verified green, 0 B fw-ram delta, live DHU 2.0 + Pixel 9 Pro visual sign-off)
+state_head: 29ca900
 progress:
   total_phases: 5
-  completed_phases: 4
-  total_plans: 10
-  completed_plans: 10
-  percent: 80
+  completed_phases: 5
+  total_plans: 14
+  completed_plans: 14
+  percent: 100
 ---
 
 # Project State
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-31)
 ## Current Position
 
 Phase: 10 of 10 (Custom Android Auto Dashboard UI — 5 of 5 in v0.5)
-Plan: 0 of TBD (discussing Phase 10)
-Status: Discussing Phase 10
-Last activity: 2026-12-31 — Closed Phase 9 (09-04 Compose phone companion + live Pixel 9 Pro QR import verified)
+Plan: 4 of 4 (complete)
+Status: Phase 10 complete — ready for Milestone v0.5 audit & archive
+Last activity: 2026-12-31 — Closed Phase 10 (full CI green, 0 B fw-ram delta, live DHU 2.0 verified)
 
-Progress: [████████░░] 80%
+Progress: [██████████] 100%
 
 ## Performance Metrics
 
@@ -103,10 +103,11 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-31T16:10:00Z
-Stopped at: Completed Phase 9; discussing Phase 10
+Last session: 2026-12-31T18:20:00Z
+Stopped at: Completed Phase 10 (all v0.5 phases complete)
 Resume file: None
 
 ## Operator Next Steps
 
-- Lock Phase 10 decisions (`10-CONTEXT.md`) and build the custom Jetpack Compose `VirtualDisplay` + `Presentation` Android Auto dashboard UI (`AAUI-01..05`), verified live on macOS DHU 2.0 + Pixel 9 Pro.
+- Flash updated ESP32-C3 firmware (`just fw-flash`) and run the in-car drive checkpoint in `.planning/HARDWARE-CHECKPOINTS.md`.
+- Run Milestone `v0.5` archive (`/gsd-complete-milestone`) or extend the phone Pages editor (alarm thresholds, setpoints, page reorder).

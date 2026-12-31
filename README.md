@@ -137,13 +137,13 @@ Full parts list, wiring pinouts, SSD1322 SPI mod, and safety notes live in **[`d
 Updated 2026-12-31.
 
 **Open**
-- [ ] Android Auto custom telemetry dashboard over ESP32-C3 BLE with exported per-car profiles (`export-profile` + LAN QR transfer) and ride-along batching
 - [ ] Page the dash with physical buttons on its pins
 - [ ] Electrical consumption in watts in the dash strip beside voltage
 
 <details>
 <summary>Completed</summary>
 
+- [x] Android Auto custom telemetry dashboard & companion app (`apps/android/`) over ESP32-C3 BLE with exported single-source per-car profiles (`vagcan export-profile` + LAN QR transfer), ride-along BLE batching, automatic quiet-OLED mode, visual alarms, `0–100` stopwatch, and read-only ECU faults
 - [x] Read the car: identity, units, faults with decoded freeze frames (ODIS or VCDS alone), read-only adaptation channels (`adaptations`), OBD-II sensors, live values, acceleration timing with HTML report
 - [x] Independent ODIS-Service and VCDS offline parsers (~3–4 s setup) with SQLite caching and source management (`setup --list` / `--drop`)
 - [x] ESP32-C3 + 3.12″ SSD1322 OLED dash: status strip, per-channel alarms, multi-page values/charts, setpoint deviation, fault-count badge, cruise-stalk paging, on-board stopwatch, USB/BLE passthrough, and `slcan` adapter mode
