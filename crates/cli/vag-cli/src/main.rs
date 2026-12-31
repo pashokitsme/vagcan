@@ -18,7 +18,7 @@ mod overview;
 
 use vag_cli_core::device::{ADAPTER_BAUD, DeviceArg, NotThroughTheBoard, Target};
 use vag_cli_core::{config, datadir, device, glossary, interrupt, plan, project};
-use vag_cli_diag::{adaptations, car, dash, faults, labels, recording, rescue, setup, sim, sniff, vcds, watch};
+use vag_cli_diag::{adaptations, car, dash, export_profile, faults, labels, recording, rescue, setup, sim, sniff, vcds, watch};
 #[cfg(feature = "measure")]
 use vag_cli_measure as measure;
 
@@ -58,6 +58,7 @@ fn long_about() -> String {
          WATCH IT LIVE\n  \
          watch                     values from several units, chosen on screen{}\n\n\
          THE WORKSHOP\n  \
+         export-profile            offline: bundle one car's channels, fault text, and dash plan\n  \
          dev ...                   build and prove the data the above runs on:\n                            \
          the bus sniffer, your own channel names, the dash plan,\n                            \
          and the offline work over recordings and over\n                            \
@@ -144,6 +145,7 @@ const GLOBALS_APPLY: &[(&str, &[&str])] = &[
 			"watch",
 			"measure",
 			"measure setup",
+			"export-profile",
 			"dev glossary",
 			"dev sim",
 			"dev recording dash",
@@ -166,6 +168,7 @@ const GLOBALS_APPLY: &[(&str, &[&str])] = &[
 			"watch",
 			"measure",
 			"measure setup",
+			"export-profile",
 			"dev glossary",
 			"dev sim",
 			"dev recording dash",
@@ -538,6 +541,40 @@ enum Command {
 	#[cfg(feature = "measure")]
 	Measure(#[command(flatten)] measure::args::Args),
 
+	/// Export a self-contained per-car diagnostic profile (`.vagprofile`). Offline; it touches no car.
+	///
+	/// Compiles the car's recorded control units (`~/.vagcan/cars/<VIN>/units.json`),
+	/// resolved measurement channels and scaling formulas, ODX-scoped fault text from
+	/// the run's single active source (ODIS or VCDS, never mixed), and optional
+	/// `dash.toml` pages and alarms into a gzip-compressed JSON file with a SHA-256
+	/// integrity digest.
+	///
+	/// With no VIN given, picks the sole recorded car under `~/.vagcan/cars/`.
+	/// Without `-o` or `--qr`, writes atomically to `~/.vagcan/cars/<VIN>/profile.vagprofile`.
+	/// With `--qr`, starts a tokenized LAN HTTP server serving the bundle from memory
+	/// and renders a scannable UTF-8 QR code on stderr, staying open until Ctrl-C.
+	ExportProfile {
+		/// Recorded car's VIN (from `vagcan units --identify` or `vagcan watch`).
+		/// Omit it when only one car is recorded on this machine.
+		#[arg(value_name = "VIN")]
+		vin: Option<String>,
+		/// Write the `.vagprofile` bundle atomically to this path instead of
+		/// `~/.vagcan/cars/<VIN>/profile.vagprofile`. May be combined with `--qr`.
+		#[arg(short = 'o', long, value_name = "PATH")]
+		out: Option<std::path::PathBuf>,
+		/// Serve the bundle over a tokenized LAN HTTP server and print a terminal QR code
+		/// on stderr. Stays open across multiple downloads until Ctrl-C.
+		#[arg(long)]
+		qr: bool,
+		/// With `--qr`: LAN IPv4 address to advertise in the QR URL instead of auto-detecting
+		/// the primary interface.
+		#[arg(long, value_name = "IP", requires = "qr")]
+		host: Option<String>,
+		/// With `--qr`: TCP port to listen on. Default: an ephemeral OS-chosen port.
+		#[arg(long, value_name = "PORT", requires = "qr")]
+		port: Option<u16>,
+	},
+
 	/// The workshop: build and prove the data the other commands use.
 	///
 	/// Nothing under here is part of reading the car for an answer. These are
@@ -784,7 +821,8 @@ fn names_label_data(command: &Command) -> bool {
 		| Command::Faults { .. }
 		| Command::Sensors { .. }
 		| Command::Watch { .. }
-		| Command::Measure(_) => true,
+		| Command::Measure(_)
+		| Command::ExportProfile { .. } => true,
 		Command::Dev { tool } => matches!(
 			tool,
 			Dev::Glossary
@@ -979,6 +1017,7 @@ async fn dispatch(command: Command, slcan: bool) -> Result<()> {
 			)
 			.await
 		}
+		Command::ExportProfile { vin, out, qr, host, port } => export_profile::run(export_profile::Options { vin, out, qr, host, port }).await,
 		Command::Dev { tool } => dispatch_dev(tool, slcan).await,
 	}
 }
@@ -2026,5 +2065,67 @@ mod tests {
 		assert!(help_of(&["faults"], true).contains("--iv-cache"));
 		assert!(!help_of(&["watch"], false).contains("--data"));
 		assert!(help_of(&["watch"], true).contains("--data"));
+	}
+
+	#[test]
+	fn export_profile_cli_flags_and_global_scoping() {
+		let help = help_of(&["export-profile"], false);
+		for expected in ["--project", "--source", "-v", "-o", "--out", "--qr", "--host", "--port"] {
+			assert!(help.contains(expected), "missing {expected} in:\n{help}");
+		}
+		assert!(!help.contains("--slcan"), "offline command must not show --slcan:\n{help}");
+		let verbose = flag_help(&["export-profile"], "verbose");
+		assert!(!verbose.contains("every request and answer on the bus"), "{verbose}");
+
+		let bare = Cli::try_parse_from(["vagcan", "export-profile"]).unwrap();
+		assert!(matches!(
+			bare.command,
+			Some(Command::ExportProfile {
+				vin: None,
+				out: None,
+				qr: false,
+				host: None,
+				port: None,
+			})
+		));
+		assert!(names_label_data(bare.command.as_ref().unwrap()));
+
+		let file = Cli::try_parse_from(["vagcan", "export-profile", "SIMVIN00000000001", "-o", "out.vagprofile"]).unwrap();
+		assert!(matches!(
+			file.command,
+			Some(Command::ExportProfile {
+				vin: Some(ref v),
+				out: Some(ref p),
+				qr: false,
+				host: None,
+				port: None,
+			}) if v == "SIMVIN00000000001" && p == std::path::Path::new("out.vagprofile")
+		));
+
+		let qr = Cli::try_parse_from([
+			"vagcan",
+			"export-profile",
+			"SIMVIN00000000001",
+			"--qr",
+			"--host",
+			"192.168.1.10",
+			"--port",
+			"8080",
+		])
+		.unwrap();
+		assert!(matches!(
+			qr.command,
+			Some(Command::ExportProfile {
+				vin: Some(ref v),
+				out: None,
+				qr: true,
+				host: Some(ref h),
+				port: Some(8080),
+			}) if v == "SIMVIN00000000001" && h == "192.168.1.10"
+		));
+
+		// `--host` and `--port` require `--qr`.
+		assert!(Cli::try_parse_from(["vagcan", "export-profile", "--host", "192.168.1.10"]).is_err());
+		assert!(Cli::try_parse_from(["vagcan", "export-profile", "--port", "8080"]).is_err());
 	}
 }
