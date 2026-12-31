@@ -78,3 +78,5 @@ apps/android/local.properties
 apps/android/.idea/
 apps/android/**/*.jks
 apps/android/**/*.keystore
+apps/android/app/src/main/jniLibs/
+apps/android/app/src/generated/uniffi/

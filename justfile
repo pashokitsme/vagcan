@@ -118,6 +118,10 @@ demos *names:
 aa_dir := "apps/android"
 aa_apk := "apps/android/app/build/outputs/apk/debug/app-debug.apk"
 aa_pkg := "dev.vagcan.dash"
+aa_ndk_ver := "28.2.13676358"
+aa_cargo_ndk_ver := "4.1.2"
+aa_jni_dir := "apps/android/app/src/main/jniLibs"
+aa_uniffi_out := "apps/android/app/src/generated/uniffi/kotlin"
 
 # resolve JDK 21 (default system JDK on macOS may be 26+, which Gradle 8.13 does not support)
 _aa-java:
@@ -148,8 +152,56 @@ _aa-sdk:
     echo "error: Android SDK not found. Set ANDROID_HOME or install android-commandlinetools." >&2
     exit 1
 
+# resolve or auto-provision Android NDK r28 (16 KB ELF alignment by default)
+_aa-ndk:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ -n "${ANDROID_NDK_HOME:-}" ] && [ -d "$ANDROID_NDK_HOME" ]; then
+        echo "$ANDROID_NDK_HOME"
+        exit 0
+    fi
+    sdk_root="$(just _aa-sdk)"
+    ndk_dir="${sdk_root}/ndk/{{aa_ndk_ver}}"
+    if [ ! -d "$ndk_dir" ]; then
+        java_home="$(just _aa-java)"
+        sdkmanager_bin="${sdk_root}/cmdline-tools/latest/bin/sdkmanager"
+        if [ ! -x "$sdkmanager_bin" ]; then
+            sdkmanager_bin="$(command -v sdkmanager || true)"
+        fi
+        if [ -z "$sdkmanager_bin" ] || [ ! -x "$sdkmanager_bin" ]; then
+            echo "error: sdkmanager not found in ${sdk_root}/cmdline-tools/latest/bin or PATH." >&2
+            exit 1
+        fi
+        echo "Installing Android NDK {{aa_ndk_ver}}..." >&2
+        { yes || true; } | JAVA_HOME="$java_home" "$sdkmanager_bin" --sdk_root="$sdk_root" "ndk;{{aa_ndk_ver}}" >&2
+        if [ ! -d "$ndk_dir" ]; then
+            echo "error: Android NDK not found at ${ndk_dir} after sdkmanager install." >&2
+            exit 1
+        fi
+    fi
+    echo "$ndk_dir"
+
+# cross-compile vag-mobile-core (arm64-v8a, 16 KB ELF aligned) and generate Kotlin UniFFI bindings
+aa-rust:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if ! command -v cargo-ndk >/dev/null 2>&1; then
+        echo "Installing cargo-ndk {{aa_cargo_ndk_ver}}..." >&2
+        cargo install cargo-ndk --version "{{aa_cargo_ndk_ver}}" --locked
+    fi
+    if ! rustup target list --installed | grep -qx 'aarch64-linux-android'; then
+        rustup target add aarch64-linux-android
+    fi
+    ndk_home="$(just _aa-ndk)"
+    ANDROID_NDK_HOME="$ndk_home" cargo ndk -t arm64-v8a --platform 29 -o "{{aa_jni_dir}}" build --release -p vag-mobile-core --lib
+    rm -rf "{{aa_uniffi_out}}"
+    mkdir -p "{{aa_uniffi_out}}"
+    cargo run --release -q -p vag-mobile-core --features bindgen --bin uniffi-bindgen -- \
+        generate --no-format --library "{{aa_jni_dir}}/arm64-v8a/libvag_mobile_core.so" \
+        --language kotlin --out-dir "{{aa_uniffi_out}}" --config crates/mobile/vag-mobile-core/uniffi.toml
+
 # build the Android Auto debug APK (selects OpenJDK 21 automatically)
-aa-build:
+aa-build: aa-rust
     #!/usr/bin/env bash
     set -euo pipefail
     java_home="$(just _aa-java)"
@@ -158,7 +210,7 @@ aa-build:
     echo "Built: {{aa_apk}}"
 
 # run Android JVM unit tests
-aa-test:
+aa-test: aa-rust
     #!/usr/bin/env bash
     set -euo pipefail
     java_home="$(just _aa-java)"
