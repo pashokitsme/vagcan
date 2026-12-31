@@ -5,17 +5,17 @@ milestone_name: Android Auto Telemetry & ESP32 BLE Bridge
 current_phase: 9
 current_phase_name: Android Companion & Rust-Backed BLE Telemetry Engine
 status: executing
-stopped_at: Completed 09-02-PLAN.md
-last_updated: "2026-12-31T15:02:30Z"
+stopped_at: Completed 09-03-PLAN.md
+last_updated: "2026-12-31T15:09:59Z"
 last_activity: 2026-12-31
-last_activity_desc: Completed Plan 09-02 (MobileCoreBridge/NativeMobileCore UniFFI bridge, QrImportUrl/ProfileImporter/ProfileRepository, shared DashboardConfigRepository, and SubscriptionDiffEngine)
-state_head: 2c5e196cd04d34d71bb6f30f4c4ddb4fc5f6e0a6
+last_activity_desc: Completed Plan 09-03 (BleConstants, GattOperationQueue, IdleLeaseController, TelemetryStore, connectedDevice BleTelemetryService, VagcanApp, AndroidManifest.xml, and VagcanCarSession lease hook)
+state_head: a47aff5c3cee6fcd32fb3aade372dd2a6be5eeda
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 10
-  completed_plans: 8
-  percent: 80
+  completed_plans: 9
+  percent: 90
 ---
 
 # Project State
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-31)
 ## Current Position
 
 Phase: 9 of 10 (Android Companion & Rust-Backed BLE Telemetry Engine — 4 of 5 in v0.5)
-Plan: 2 of 4 (09-02 complete)
+Plan: 3 of 4 (09-03 complete)
 Status: Executing Phase 9
-Last activity: 2026-12-31 — Completed Plan 09-02 (MobileCoreBridge/NativeMobileCore UniFFI bridge, QrImportUrl/ProfileImporter/ProfileRepository, shared DashboardConfigRepository, and SubscriptionDiffEngine)
+Last activity: 2026-12-31 — Completed Plan 09-03 (BleConstants, GattOperationQueue, IdleLeaseController, TelemetryStore, connectedDevice BleTelemetryService, VagcanApp, AndroidManifest.xml, and VagcanCarSession lease hook)
 
-Progress: [████████░░] 80%
+Progress: [█████████░] 90%
 
 ## Performance Metrics
 
@@ -63,6 +63,7 @@ Progress: [████████░░] 80%
 | Phase 8 P02 | 22min | 2 tasks | 10 files |
 | Phase 09 P01 | 13m 26s | 2 tasks | 12 files |
 | Phase 09 P02 | 5m 14s | 2 tasks | 12 files |
+| Phase 09 P03 | 6m 5s | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -82,6 +83,7 @@ Recent decisions affecting v0.5 work:
 - [Phase 09]: Exposed pure no_std parse_rdbi_pdu and parse_dtc_by_status_mask_pdu in vag-uds-client with 0 B ESP32-C3 static-RAM delta
 - [Phase 09]: Added workspace crate crates/mobile/vag-mobile-core (UniFFI 0.29.5 cdylib+rlib, vag-uds-client default-features=false, bindgen-gated uniffi-bindgen) with NDK r28 16 KB ELF alignment and JNA 5.18.1@aar
 - [Phase 09]: Decoupled Kotlin data/BLE layers behind MobileCoreBridge/NativeMobileCore, enforced app-layer LAN IPv4 QrImportUrl + token redaction + atomic VIN-validated filesDir storage, and modeled SubscriptionDiffEngine cadence changes as Unsubscribe+Subscribe with fresh subId
+- [Phase 09]: Serialized BluetoothGatt operations via GattOperationQueue + PendingGattOp matching, buffered NUS_TX notifications off Binder via FIFO Channel into Rust BleLinkReassembler, and paired ClientSource.ANDROID_AUTO leases with BIND_AUTO_CREATE in VagcanCarSession
 
 ### Pending Todos
 
@@ -101,10 +103,10 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-31T15:02:30Z
-Stopped at: Completed 09-02-PLAN.md
+Last session: 2026-12-31T15:09:59Z
+Stopped at: Completed 09-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
 
-- Proceed to Plan `09-03` (BLE NUS `ForegroundService`, `GattOperationQueue`, `IdleLeaseController`, `TelemetryStore`, `VagcanApp`, and `VagcanCarSession` lease hook)
+- Proceed to Plan `09-04` (4-tab Jetpack Compose Dark Operate-Mode Phone Companion UI + Pixel 9 Pro / ESP32-C3 hardware checkpoint)
