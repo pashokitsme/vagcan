@@ -44,7 +44,11 @@ Full details archived in [`.planning/milestones/v0.4-ROADMAP.md`](milestones/v0.
   1. Minimal Gradle/Kotlin project under `apps/android/` implements `androidx.car.app.CarAppService` (`NAVIGATION` category) with `NavigationTemplate` and `SurfaceCallback` (`ACCESS_SURFACE`), rendering a live animated test canvas with an FPS counter.
   2. Developer can build the APK and verify live `SurfaceCallback` rendering locally on macOS against Android Auto Desktop Head Unit (DHU) using a documented `just` recipe.
   3. **Hardware Checkpoint (Pixel 9 + Real Vehicle):** Installing the PoC onto Pixel 9 (Android 15/16) via local `adb install` / `adb install -i com.android.vending` (no Google Play Console) makes the app launchable in Android Auto and visibly rendering smooth animated test graphics on the real vehicle head unit.
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 06-01-PLAN.md — Scaffold `apps/android/` Gradle/Kotlin PoC (`CarAppService` + `NavigationTemplate` + `PocSurfaceRenderer`), JVM unit tests, and `.gitignore`
+- [ ] 06-02-PLAN.md — Add `justfile` `aa-*` recipes, provision/verify macOS DHU 2.0, and run Pixel 9 + real vehicle sideload hardware gate
 **UI hint**: yes
 
 ### Phase 7: ESP32-C3 BLE Telemetry Transport & Quiet OLED
@@ -106,7 +110,7 @@ v0.5 phases execute in numeric order: 6 → 7 → 8 → 9 → 10 (Phases 7 and 8
 | 3. Lossless `todo/` to GSD Migration & Retirement | v0.4 | 3/3 | Complete | 2026-12-04 |
 | 4. Vehicle-Safety Fixes & CI Hygiene | v0.4 | 2/2 | Complete | 2026-12-04 |
 | 5. Documentation Overhaul & Visual Demo Pipeline | v0.4 | 3/3 | Complete | 2026-12-04 |
-| 6. Android Auto PoC & Pixel 9 Sideload Gate | v0.5 | 0/TBD | Not started | - |
+| 6. Android Auto PoC & Pixel 9 Sideload Gate | v0.5 | 0/2 | Planned | - |
 | 7. ESP32-C3 BLE Telemetry Transport & Quiet OLED | v0.5 | 0/TBD | Not started | - |
 | 8. Per-Car Profile Export & LAN QR Transfer | v0.5 | 0/TBD | Not started | - |
 | 9. Android Companion & Rust-Backed BLE Telemetry Engine | v0.5 | 0/TBD | Not started | - |
