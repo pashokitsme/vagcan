@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Dial track arc (240-degree sweep inside 66dp safe zone) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#2A3A4D"
+        android:strokeLineCap="round"
+        android:strokeWidth="5"
+        android:pathData="M31.48,67 A26,26 0 1,1 76.52,67" />
+    <!-- Active telemetry sweep arc -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#38BDF8"
+        android:strokeLineCap="round"
+        android:strokeWidth="5"
+        android:pathData="M31.48,67 A26,26 0 0,1 67,31.48" />
+    <!-- High-range accent segment -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#F59E0B"
+        android:strokeLineCap="round"
+        android:strokeWidth="5"
+        android:pathData="M72.38,35.62 A26,26 0 0,1 76.52,67" />
+    <!-- Needle -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#F8FAFC"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.5"
+        android:pathData="M54,54 L67,41" />
+    <!-- Center hub -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M54,49.5 A4.5,4.5 0 1,1 53.99,49.5 Z" />
+    <path
+        android:fillColor="#0B0F14"
+        android:pathData="M54,52 A2,2 0 1,1 53.99,52 Z" />
+</vector>
