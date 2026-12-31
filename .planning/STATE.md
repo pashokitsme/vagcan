@@ -2,20 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v0.5
 milestone_name: Android Auto Telemetry & ESP32 BLE Bridge
-current_phase: 8
-current_phase_name: Per-Car Profile Export & LAN QR Transfer
-status: executing
-stopped_at: Completed 08-02-PLAN.md
-last_updated: "2026-12-31T14:16:12.409Z"
+current_phase: 9
+current_phase_name: Android Companion & Rust-Backed BLE Telemetry Engine
+status: discussing
+stopped_at: Phase 8 complete; starting Phase 9 discuss
+last_updated: "2026-12-31T14:18:00.000Z"
 last_activity: 2026-12-31
-last_activity_desc: Completed Plan 08-02 (LAN QR HTTP transfer server, CLI wiring, e2e suites, docs)
-state_head: 5acbcf459878af2a8c890f9b65c6c6cbceda04a3
+last_activity_desc: Phase 8 complete (vag-data-profile + vagcan export-profile --qr, 96 e2e assertions green); starting Phase 9
 progress:
   total_phases: 5
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 6
   completed_plans: 6
-  percent: 40
+  percent: 60
 ---
 
 # Project State
@@ -25,16 +24,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-31)
 
 **Core value:** Safe, read-only, data-driven VAG diagnostics and live telemetry that works on any VAG vehicle from user-supplied diagnostic data — never hardcoding car-specific data and never exposing write services.
-**Current focus:** Phase 8 — Per-Car Profile Export & LAN QR Transfer
+**Current focus:** Phase 9 — Android Companion & Rust-Backed BLE Telemetry Engine
 
 ## Current Position
 
-Phase: 8 of 10 (Per-Car Profile Export & LAN QR Transfer — 3 of 5 in v0.5)
-Plan: 2 of 2
-Status: Phase 8 plans complete — ready for verification
-Last activity: 2026-12-31 — Completed Plan 08-02 (LAN QR HTTP transfer server, CLI wiring, e2e suites, docs)
+Phase: 9 of 10 (Android Companion & Rust-Backed BLE Telemetry Engine — 4 of 5 in v0.5)
+Plan: Not started (discussing Phase 9)
+Status: Discussing Phase 9
+Last activity: 2026-12-31 — Phase 8 complete (vag-data-profile + vagcan export-profile --qr, 96 e2e assertions green); starting Phase 9
 
-Progress: [████░░░░░░] 40%
+Progress: [██████░░░░] 60%
 
 ## Performance Metrics
 

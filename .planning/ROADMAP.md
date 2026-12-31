@@ -30,7 +30,7 @@ Full details archived in [`.planning/milestones/v0.4-ROADMAP.md`](milestones/v0.
 
 - [x] **Phase 6: Android Auto PoC & Pixel 9 Sideload Gate** - Prove `CarAppService` (`NAVIGATION` + `SurfaceCallback`) custom rendering via DHU and sideloaded on Pixel 9 + real vehicle without Play Console (2/2 plans, completed 2026-12-31)
 - [x] **Phase 7: ESP32-C3 BLE Telemetry Transport & Quiet OLED** - Add rate-aware ride-along BLE batching and host-owned "quiet OLED" mode in `vag-dash-fw` while preserving `Guard` invariants and `just fw-ram` budgets (2/2 plans, completed 2026-12-31)
-- [ ] **Phase 8: Per-Car Profile Export & LAN QR Transfer** - Implement `vagcan export-profile <VIN>` for single-source offline bundles and one-shot CSPRNG-tokenized LAN HTTP + terminal QR delivery
+- [x] **Phase 8: Per-Car Profile Export & LAN QR Transfer** - Implement `vagcan export-profile <VIN>` for single-source offline bundles and one-shot CSPRNG-tokenized LAN HTTP + terminal QR delivery (2/2 plans, completed 2026-12-31)
 - [ ] **Phase 9: Android Companion & Rust-Backed BLE Telemetry Engine** - Build the `cargo-ndk`/UniFFI Rust core, `ForegroundService` BLE NUS engine, QR/file profile import, and companion phone UI on Pixel 9
 - [ ] **Phase 10: Custom Android Auto Dashboard UI** - Render bespoke 60 fps gauges, charts, multi-page controls, profile alarms, `Priority::Timing` stopwatch, and read-only faults on Android Auto
 
@@ -120,6 +120,6 @@ v0.5 phases execute in numeric order: 6 → 7 → 8 → 9 → 10 (Phases 7 and 8
 | 5. Documentation Overhaul & Visual Demo Pipeline | v0.4 | 3/3 | Complete | 2026-12-04 |
 | 6. Android Auto PoC & Pixel 9 Sideload Gate | v0.5 | 2/2 | Complete | 2026-12-31 |
 | 7. ESP32-C3 BLE Telemetry Transport & Quiet OLED | v0.5 | 2/2 | Complete | 2026-12-31 |
-| 8. Per-Car Profile Export & LAN QR Transfer | v0.5 | 2/2 | In Progress | - |
+| 8. Per-Car Profile Export & LAN QR Transfer | v0.5 | 2/2 | Complete | 2026-12-31 |
 | 9. Android Companion & Rust-Backed BLE Telemetry Engine | v0.5 | 0/TBD | Not started | - |
 | 10. Custom Android Auto Dashboard UI | v0.5 | 0/TBD | Not started | - |
