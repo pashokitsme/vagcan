@@ -46,10 +46,7 @@ fn is_usable_lan_ipv4(ip: Ipv4Addr) -> bool {
 	}
 	let [o0, o1, ..] = ip.octets();
 	// RFC 2544 benchmarking / host-local TUN (198.18.0.0/15) is unreachable from LAN peers.
-	if o0 == 198 && (o1 & 0xfe) == 18 {
-		return false;
-	}
-	true
+	!(o0 == 198 && (o1 & 0xfe) == 18)
 }
 
 /// Returns `true` for RFC 6598 Shared Address Space (`100.64.0.0/10`).
