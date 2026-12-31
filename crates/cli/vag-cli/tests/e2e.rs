@@ -482,6 +482,8 @@ fn run_case(bin: &Path, profile: &Path, template: &Path, case: &Path) {
 	let sim = vag_uds_sim::Sim::start(car, |_| {}).expect("a pseudo-terminal for the sim");
 	let scratch = tempfile::tempdir().unwrap();
 	let home = scratch.path().join(".vagcan");
+	let work = scratch.path().join("work");
+	std::fs::create_dir_all(&work).unwrap();
 	copy(template, &home);
 	let port = sim.path().display().to_string();
 	let cases = trycmd::TestCases::new();
@@ -508,7 +510,18 @@ fn run_case(bin: &Path, profile: &Path, template: &Path, case: &Path) {
 		.unwrap()
 		.insert_var("[VERSION]", env!("CARGO_PKG_VERSION"))
 		.unwrap();
+	// Cases without a `.in/` directory run in a throwaway working directory so explicit output
+	// flags (e.g. `export-profile -o exported.vagprofile`) never leave artifacts in the repo.
+	struct RestoreDir(PathBuf);
+	impl Drop for RestoreDir {
+		fn drop(&mut self) {
+			let _ = std::env::set_current_dir(&self.0);
+		}
+	}
+	let _restore = RestoreDir(std::env::current_dir().unwrap());
+	std::env::set_current_dir(&work).unwrap();
 	cases.run();
+	drop(_restore);
 	drop(sim);
 }
 
