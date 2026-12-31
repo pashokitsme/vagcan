@@ -262,18 +262,23 @@ private fun CarNumericTile(
     val isLongState = reading?.stateLabel != null && valueText.length > 8
     val boundHint = buildBoundHint(slot)
 
+    val showRangeBar = remember(slot) { hasNumericRangeBar(slot) }
+    val barBounds = resolveNumericBarBounds(slot, reading, setpointReading)
     val heroFontSize = when {
         isLongState -> 24.sp
-        narrowSurface && slot.hasSetpoint -> 46.sp
+        narrowSurface && slot.hasSetpoint -> 40.sp
+        narrowSurface && showRangeBar -> 44.sp
         narrowSurface -> 48.sp
-        compact && slot.hasSetpoint -> 52.sp
+        compact && slot.hasSetpoint -> 46.sp
+        compact && showRangeBar -> 52.sp
         compact -> 58.sp
-        slot.hasSetpoint -> 62.sp
+        slot.hasSetpoint -> 58.sp
+        showRangeBar -> 62.sp
         else -> 68.sp
     }
     val unitFontSize = when {
         narrowSurface -> 14.sp
-        compact -> 17.sp
+        compact -> 16.sp
         else -> 20.sp
     }
     val valueColor = when {
@@ -284,9 +289,9 @@ private fun CarNumericTile(
 
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         color = cardColor,
-        border = BorderStroke(if (isAlarmed) 2.dp else 1.dp, borderColor),
+        border = if (isAlarmed) BorderStroke(2.dp, borderColor) else null,
     ) {
         Column(
             modifier = Modifier
@@ -359,14 +364,14 @@ private fun CarNumericTile(
                             text = unitLabel,
                             style = MaterialTheme.typography.bodyMedium.copy(fontSize = unitFontSize),
                             color = VagcanColors.TextSecondary,
-                            modifier = Modifier.padding(bottom = if (compact) 6.dp else 9.dp),
+                            modifier = Modifier.padding(bottom = if (compact) 5.dp else 8.dp),
                             maxLines = 1,
                         )
                     }
                 }
 
                 if (slot.hasSetpoint) {
-                    Spacer(modifier = Modifier.height(if (compact) 4.dp else 8.dp))
+                    Spacer(modifier = Modifier.height(if (compact) 3.dp else 6.dp))
                     SetpointDriftSubline(
                         slot = slot,
                         reading = reading,
@@ -376,6 +381,20 @@ private fun CarNumericTile(
                         narrowSurface = narrowSurface,
                     )
                 }
+            }
+
+            if (barBounds != null) {
+                TelemetryRangeBar(
+                    actual = reading?.numericValue,
+                    setpoint = setpointReading?.numericValue,
+                    minBound = barBounds.first,
+                    maxBound = barBounds.second,
+                    cadenceHz = slot.cadenceHz,
+                    isAlarmed = isAlarmed,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = if (compact) 2.dp else 4.dp),
+                )
             }
         }
     }
@@ -394,12 +413,18 @@ private fun CarGaugeTile(
     val valueText = formatCarSlotValue(slot, reading)
     val unitLabel = reading?.unitText?.takeIf { it.isNotBlank() } ?: slot.unitText
     val numeric = reading?.numericValue
-    val (minBound, maxBound) = resolveCarRange(slot, reading)
+    val setpointNumeric = setpointReading?.numericValue?.takeIf { it.isFinite() }
+    val (minBound, maxBound) = resolveCarRange(slot, reading, setpointReading)
 
     val targetFraction = if (numeric != null && numeric.isFinite() && maxBound > minBound) {
         ((numeric - minBound) / (maxBound - minBound)).toFloat().coerceIn(0f, 1f)
     } else {
         0f
+    }
+    val targetSpecFraction = if (setpointNumeric != null && maxBound > minBound) {
+        ((setpointNumeric - minBound) / (maxBound - minBound)).toFloat().coerceIn(0f, 1f)
+    } else {
+        null
     }
 
     val durationMs = (1_000 / slot.cadenceHz.coerceAtLeast(1)).coerceIn(50, 350)
@@ -408,14 +433,28 @@ private fun CarGaugeTile(
         animationSpec = tween(durationMillis = durationMs, easing = LinearOutSlowInEasing),
         label = "gauge_sweep_fraction",
     )
+    val animatedSpecFraction by animateFloatAsState(
+        targetValue = targetSpecFraction ?: 0f,
+        animationSpec = tween(durationMillis = durationMs, easing = LinearOutSlowInEasing),
+        label = "gauge_spec_fraction",
+    )
 
-    val sweepColor = if (isAlarmed) VagcanColors.Error else VagcanColors.Accent
+    val sweepColor = when {
+        isAlarmed -> VagcanColors.Error
+        setpointNumeric == null && animatedFraction >= 0.90f -> VagcanColors.Warning
+        else -> VagcanColors.Accent
+    }
+    val gaugeDriftColor = if (numeric != null && numeric.isFinite() && setpointNumeric != null) {
+        driftSegmentColor(delta = numeric - setpointNumeric, target = setpointNumeric, isAlarmed = isAlarmed)
+    } else {
+        sweepColor
+    }
 
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         color = cardColor,
-        border = BorderStroke(if (isAlarmed) 2.dp else 1.dp, borderColor),
+        border = if (isAlarmed) BorderStroke(2.dp, borderColor) else null,
     ) {
         Column(
             modifier = Modifier
@@ -513,7 +552,7 @@ private fun CarGaugeTile(
 
                         // Background 240° track
                         drawArc(
-                            color = VagcanColors.Outline,
+                            color = VagcanColors.SurfaceSecondary,
                             startAngle = 150f,
                             sweepAngle = 240f,
                             useCenter = false,
@@ -522,28 +561,75 @@ private fun CarGaugeTile(
                             style = Stroke(width = strokePx, cap = StrokeCap.Round),
                         )
 
-                        // Active 60 fps interpolated sweep arc
-                        if (numeric != null && animatedFraction > 0.002f) {
-                            val sweep = 240f * animatedFraction
-                            drawArc(
-                                color = sweepColor,
-                                startAngle = 150f,
-                                sweepAngle = sweep,
-                                useCenter = false,
-                                topLeft = topLeft,
-                                size = arcSize,
-                                style = Stroke(width = strokePx, cap = StrokeCap.Round),
-                            )
+                        // Active 60 fps interpolated sweep arc (+ colored drift zone & SPEC tick when paired)
+                        if (numeric != null && numeric.isFinite()) {
+                            if (targetSpecFraction != null) {
+                                val lo = minOf(animatedFraction, animatedSpecFraction)
+                                val hi = maxOf(animatedFraction, animatedSpecFraction)
+                                if (lo > 0.002f) {
+                                    drawArc(
+                                        color = if (isAlarmed) VagcanColors.Error else VagcanColors.Accent,
+                                        startAngle = 150f,
+                                        sweepAngle = 240f * lo,
+                                        useCenter = false,
+                                        topLeft = topLeft,
+                                        size = arcSize,
+                                        style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                                    )
+                                }
+                                if (hi - lo > 0.004f) {
+                                    drawArc(
+                                        color = gaugeDriftColor,
+                                        startAngle = 150f + 240f * lo,
+                                        sweepAngle = 240f * (hi - lo),
+                                        useCenter = false,
+                                        topLeft = topLeft,
+                                        size = arcSize,
+                                        style = Stroke(
+                                            width = strokePx,
+                                            cap = if (lo <= 0.002f) StrokeCap.Round else StrokeCap.Butt,
+                                        ),
+                                    )
+                                }
+                                // Radial SPEC tick mark crossing the arc
+                                val specRad = Math.toRadians((150f + 240f * animatedSpecFraction).toDouble())
+                                val tickInner = (radius - strokePx * 0.78f).coerceAtLeast(1f)
+                                val tickOuter = radius + strokePx * 0.78f
+                                drawLine(
+                                    color = if (isAlarmed) VagcanColors.Error else VagcanColors.TextPrimary,
+                                    start = Offset(
+                                        x = center.x + (cos(specRad) * tickInner).toFloat(),
+                                        y = center.y + (sin(specRad) * tickInner).toFloat(),
+                                    ),
+                                    end = Offset(
+                                        x = center.x + (cos(specRad) * tickOuter).toFloat(),
+                                        y = center.y + (sin(specRad) * tickOuter).toFloat(),
+                                    ),
+                                    strokeWidth = 2.dp.toPx(),
+                                    cap = StrokeCap.Round,
+                                )
+                            } else if (animatedFraction > 0.002f) {
+                                val sweep = 240f * animatedFraction
+                                drawArc(
+                                    color = sweepColor,
+                                    startAngle = 150f,
+                                    sweepAngle = sweep,
+                                    useCenter = false,
+                                    topLeft = topLeft,
+                                    size = arcSize,
+                                    style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                                )
 
-                            val tipRad = Math.toRadians((150f + sweep).toDouble())
-                            drawCircle(
-                                color = VagcanColors.TextPrimary,
-                                radius = (strokePx * 0.32f).coerceAtLeast(2.dp.toPx()),
-                                center = Offset(
-                                    x = center.x + (cos(tipRad) * radius).toFloat(),
-                                    y = center.y + (sin(tipRad) * radius).toFloat(),
-                                ),
-                            )
+                                val tipRad = Math.toRadians((150f + sweep).toDouble())
+                                drawCircle(
+                                    color = VagcanColors.TextPrimary,
+                                    radius = (strokePx * 0.32f).coerceAtLeast(2.dp.toPx()),
+                                    center = Offset(
+                                        x = center.x + (cos(tipRad) * radius).toFloat(),
+                                        y = center.y + (sin(tipRad) * radius).toFloat(),
+                                    ),
+                                )
+                            }
                         }
                     }
 
@@ -650,9 +736,9 @@ private fun CarChartTile(
 
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         color = cardColor,
-        border = BorderStroke(if (isAlarmed) 2.dp else 1.dp, borderColor),
+        border = if (isAlarmed) BorderStroke(2.dp, borderColor) else null,
     ) {
         Column(
             modifier = Modifier
@@ -982,14 +1068,185 @@ private fun buildBoundHint(slot: ChannelSlot): String? {
     return parts.takeIf { it.isNotEmpty() }?.joinToString(" \u00b7 ")
 }
 
-private fun resolveCarRange(slot: ChannelSlot, reading: LiveReading?): Pair<Double, Double> {
+private fun hasNumericRangeBar(slot: ChannelSlot): Boolean {
+    val maxBound = slot.chartMax?.takeIf { it.isFinite() }
+        ?: slot.alarmMaxAt?.takeIf { it.isFinite() && it > 0.0 }
+    return maxBound != null || slot.hasSetpoint
+}
+
+private fun resolveNumericBarBounds(
+    slot: ChannelSlot,
+    reading: LiveReading?,
+    setpointReading: LiveReading?,
+): Pair<Double, Double>? {
+    val explicitMax = slot.chartMax?.takeIf { it.isFinite() }
+        ?: slot.alarmMaxAt?.takeIf { it.isFinite() && it > 0.0 }
+    if (explicitMax != null) {
+        val explicitMin = slot.chartMin?.takeIf { it.isFinite() && it < explicitMax }
+            ?: slot.alarmMinAt?.takeIf { it.isFinite() && it < explicitMax }
+            ?: 0.0
+        if (explicitMax > explicitMin) {
+            return explicitMin to explicitMax
+        }
+    }
+    if (!slot.hasSetpoint) return null
+
+    var observedPeak = 0.0
+    fun consider(value: Double?) {
+        if (value != null && value.isFinite() && value > observedPeak) {
+            observedPeak = value
+        }
+    }
+    consider(reading?.numericValue)
+    consider(setpointReading?.numericValue)
+    reading?.history?.forEach(::consider)
+    setpointReading?.history?.forEach(::consider)
+    val ceiling = if (observedPeak > 0.0) niceRangeCeiling(observedPeak) else 1.0
+    return 0.0 to ceiling
+}
+
+private fun niceRangeCeiling(peak: Double): Double {
+    val padded = peak * 1.15
+    val step = when {
+        padded < 5.0 -> 0.5
+        padded < 20.0 -> 1.0
+        padded < 200.0 -> 10.0
+        else -> 100.0
+    }
+    return kotlin.math.ceil(padded / step) * step
+}
+
+@Composable
+private fun TelemetryRangeBar(
+    actual: Double?,
+    setpoint: Double?,
+    minBound: Double,
+    maxBound: Double,
+    cadenceHz: Int,
+    isAlarmed: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val span = (maxBound - minBound).takeIf { it > 1e-9 } ?: 1.0
+    val actualValid = actual != null && actual.isFinite()
+    val specValid = setpoint != null && setpoint.isFinite()
+    val targetActualFrac = if (actualValid) ((actual!! - minBound) / span).toFloat().coerceIn(0f, 1f) else 0f
+    val targetSpecFrac = if (specValid) ((setpoint!! - minBound) / span).toFloat().coerceIn(0f, 1f) else 0f
+
+    val durationMs = (1_000 / cadenceHz.coerceAtLeast(1)).coerceIn(50, 350)
+    val animActual by animateFloatAsState(
+        targetValue = targetActualFrac,
+        animationSpec = tween(durationMillis = durationMs, easing = LinearOutSlowInEasing),
+        label = "range_bar_actual",
+    )
+    val animSpec by animateFloatAsState(
+        targetValue = targetSpecFrac,
+        animationSpec = tween(durationMillis = durationMs, easing = LinearOutSlowInEasing),
+        label = "range_bar_spec",
+    )
+
+    val driftColor = if (actualValid && specValid) {
+        driftSegmentColor(delta = actual!! - setpoint!!, target = setpoint, isAlarmed = isAlarmed)
+    } else {
+        VagcanColors.Accent
+    }
+    val nominalColor = when {
+        isAlarmed -> VagcanColors.Error
+        !specValid && animActual >= 0.90f -> VagcanColors.Warning
+        else -> VagcanColors.Accent
+    }
+
+    Canvas(
+        modifier = modifier.height(12.dp),
+    ) {
+        val barStroke = 4.dp.toPx()
+        val pad = barStroke / 2f
+        val usableW = (size.width - pad * 2f).coerceAtLeast(1f)
+        val centerY = size.height / 2f
+
+        // Full-width neutral track
+        drawLine(
+            color = VagcanColors.SurfaceSecondary,
+            start = Offset(pad, centerY),
+            end = Offset(pad + usableW, centerY),
+            strokeWidth = barStroke,
+            cap = StrokeCap.Round,
+        )
+
+        if (actualValid) {
+            if (specValid) {
+                val lo = minOf(animActual, animSpec)
+                val hi = maxOf(animActual, animSpec)
+                val loX = pad + usableW * lo
+                val hiX = pad + usableW * hi
+
+                // Nominal agreement portion [0 .. min(actual, SPEC)]
+                if (lo > 0.002f) {
+                    drawLine(
+                        color = if (isAlarmed) VagcanColors.Error else VagcanColors.Accent,
+                        start = Offset(pad, centerY),
+                        end = Offset(loX, centerY),
+                        strokeWidth = barStroke,
+                        cap = StrokeCap.Round,
+                    )
+                }
+
+                // Colored drift zone between actual and SPEC (both under-target and overshoot)
+                if (hi - lo > 0.004f) {
+                    drawLine(
+                        color = driftColor,
+                        start = Offset(loX, centerY),
+                        end = Offset(hiX, centerY),
+                        strokeWidth = barStroke,
+                        cap = if (lo <= 0.002f) StrokeCap.Round else StrokeCap.Butt,
+                    )
+                }
+
+                // Crisp vertical SPEC tick mark
+                val specX = pad + usableW * animSpec
+                val tickInset = 1.dp.toPx()
+                drawLine(
+                    color = if (isAlarmed) VagcanColors.Error else VagcanColors.TextPrimary,
+                    start = Offset(specX, tickInset),
+                    end = Offset(specX, size.height - tickInset),
+                    strokeWidth = 2.dp.toPx(),
+                    cap = StrokeCap.Round,
+                )
+            } else if (animActual > 0.002f) {
+                drawLine(
+                    color = nominalColor,
+                    start = Offset(pad, centerY),
+                    end = Offset(pad + usableW * animActual, centerY),
+                    strokeWidth = barStroke,
+                    cap = StrokeCap.Round,
+                )
+            }
+        } else if (specValid) {
+            // Actual unanswered yet, but SPEC is known — draw just the target tick
+            val specX = pad + usableW * animSpec
+            val tickInset = 1.dp.toPx()
+            drawLine(
+                color = VagcanColors.TextSecondary,
+                start = Offset(specX, tickInset),
+                end = Offset(specX, size.height - tickInset),
+                strokeWidth = 2.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+        }
+    }
+}
+
+private fun resolveCarRange(
+    slot: ChannelSlot,
+    reading: LiveReading?,
+    setpointReading: LiveReading? = null,
+): Pair<Double, Double> {
     if (slot.chartMin != null && slot.chartMax != null && slot.chartMax > slot.chartMin) {
         return slot.chartMin to slot.chartMax
     }
     if (slot.alarmMinAt != null && slot.alarmMaxAt != null && slot.alarmMaxAt > slot.alarmMinAt) {
         return slot.alarmMinAt to slot.alarmMaxAt
     }
-    val history = reading?.history.orEmpty()
+    val history = reading?.history.orEmpty() + setpointReading?.history.orEmpty()
     if (history.size >= 2) {
         val lo = history.min()
         val hi = history.max()
@@ -1115,9 +1372,18 @@ internal fun formatSignedDrift(delta: Double?, decimals: Int): String {
     return "$sign%.${d}f".format(Locale.US, abs(safeDelta))
 }
 
+private fun isNoticeableDrift(delta: Double, target: Double): Boolean =
+    abs(delta) >= maxOf(abs(target) * 0.08, 0.05)
+
 private fun driftToneColor(delta: Double?, target: Double?, isAlarmed: Boolean): Color = when {
     isAlarmed -> VagcanColors.Error
     delta == null -> VagcanColors.TextMuted
-    abs(delta) >= maxOf(abs(target ?: 0.0) * 0.10, 0.05) -> VagcanColors.Warning
+    isNoticeableDrift(delta, target ?: 0.0) -> VagcanColors.Warning
     else -> VagcanColors.TextPrimary
+}
+
+private fun driftSegmentColor(delta: Double, target: Double, isAlarmed: Boolean): Color = when {
+    isAlarmed -> VagcanColors.Error
+    isNoticeableDrift(delta, target) -> VagcanColors.Warning
+    else -> VagcanColors.Ok
 }

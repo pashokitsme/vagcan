@@ -176,9 +176,9 @@ private fun CarAllCleanFaultsPanel(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(if (isCompact) 0.92f else 0.72f),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(16.dp),
             color = VagcanColors.Surface,
-            border = BorderStroke(1.dp, VagcanColors.Ok.copy(alpha = 0.55f)),
+            border = BorderStroke(1.dp, VagcanColors.Ok.copy(alpha = 0.45f)),
         ) {
             Row(
                 modifier = Modifier.padding(if (isCompact) 16.dp else 22.dp),

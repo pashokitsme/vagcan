@@ -331,6 +331,6 @@ class CarComposeSurfaceHost(
         private const val TAG = "CarComposeSurfaceHost"
         private const val VIRTUAL_DISPLAY_NAME = "vagcan-aa-compose"
         private const val DEFAULT_DPI = 160
-        private const val CANVAS_ARGB = 0xFF0B0F14.toInt()
+        private const val CANVAS_ARGB = 0xFF000000.toInt()
     }
 }

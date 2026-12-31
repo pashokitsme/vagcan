@@ -45,7 +45,7 @@ import java.util.Locale
  * Top-level VAG Virtual Cockpit Operate root composable rendered on Android Auto's
  * `VirtualDisplay` surface.
  *
- * Paints `#0B0F14` edge-to-edge, respects `stableArea`/`visibleArea` safe insets so the
+ * Paints `#000000` edge-to-edge, respects `stableArea`/`visibleArea` safe insets so the
  * `NavigationTemplate` `ActionStrip` overlay never clips content, renders the compact Operate
  * header bar and optional pulsing alarm banner, and routes between Telemetry, `0–100` Stopwatch,
  * and Strictly Read-Only Faults.
@@ -372,9 +372,8 @@ internal fun CarEmptyStatePanel(
         Surface(
             modifier = Modifier
                 .fillMaxWidth(if (isCompact) 0.92f else 0.72f),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(16.dp),
             color = VagcanColors.Surface,
-            border = BorderStroke(1.dp, VagcanColors.Outline),
         ) {
             Column(
                 modifier = Modifier.padding(if (isCompact) 16.dp else 24.dp),

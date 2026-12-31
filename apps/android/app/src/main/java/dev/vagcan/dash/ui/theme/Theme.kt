@@ -11,29 +11,30 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * Dark Operate-mode automotive instrument palette tuned for high contrast and zero visual noise.
+ * Native Coolwalk Carbon palette — pure OLED black canvas, neutral graphite tonal surfaces,
+ * zero blue-slate tint, and crisp semantic color strictly reserved for telemetry states.
  */
 object VagcanColors {
-    val Canvas = Color(0xFF0B0F14)
-    val Surface = Color(0xFF131A22)
-    val SurfaceSecondary = Color(0xFF1A232E)
-    val Outline = Color(0xFF263241)
-    val OutlineSubtle = Color(0xFF1D2733)
+    val Canvas = Color(0xFF000000)
+    val Surface = Color(0xFF171717)
+    val SurfaceSecondary = Color(0xFF232323)
+    val Outline = Color(0xFF2E2E2E)
+    val OutlineSubtle = Color(0xFF222222)
 
-    val TextPrimary = Color(0xFFF1F5F9)
-    val TextSecondary = Color(0xFF94A3B8)
-    val TextMuted = Color(0xFF64748B)
+    val TextPrimary = Color(0xFFF5F5F5)
+    val TextSecondary = Color(0xFF9E9E9E)
+    val TextMuted = Color(0xFF6B6B6B)
 
-    val Accent = Color(0xFF38BDF8)
-    val AccentContainer = Color(0xFF0F293A)
-    val OnAccent = Color(0xFF04131C)
+    val Accent = Color(0xFFE5E5E5)
+    val AccentContainer = Color(0xFF262626)
+    val OnAccent = Color(0xFF0A0A0A)
 
-    val Ok = Color(0xFF22C55E)
-    val OkContainer = Color(0xFF0E291A)
+    val Ok = Color(0xFF34D399)
+    val OkContainer = Color(0xFF0E291F)
     val Warning = Color(0xFFF59E0B)
-    val WarningContainer = Color(0xFF2E210A)
+    val WarningContainer = Color(0xFF2B1F09)
     val Error = Color(0xFFEF4444)
-    val ErrorContainer = Color(0xFF331419)
+    val ErrorContainer = Color(0xFF2D1111)
 }
 
 /**

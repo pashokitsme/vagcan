@@ -138,11 +138,12 @@ private fun StopwatchHeroCard(
         else -> "Hold steady at 0 km/h for 1 s to arm"
     }
 
+    val hasActivePhaseBorder = snapshot.phase == StopwatchPhase.ARMED || snapshot.phase == StopwatchPhase.RUNNING
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         color = VagcanColors.Surface,
-        border = BorderStroke(if (snapshot.phase == StopwatchPhase.ARMED || snapshot.phase == StopwatchPhase.RUNNING) 1.5.dp else 1.dp, cardBorder),
+        border = if (hasActivePhaseBorder) BorderStroke(1.5.dp, cardBorder) else null,
     ) {
         Column(
             modifier = Modifier
@@ -264,12 +265,9 @@ private fun StopwatchSplitsColumn(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = VagcanColors.Surface,
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = if (crossed) VagcanColors.Accent.copy(alpha = 0.55f) else VagcanColors.Outline,
-                ),
+                border = if (crossed) BorderStroke(1.dp, VagcanColors.Accent.copy(alpha = 0.45f)) else null,
             ) {
                 Row(
                     modifier = Modifier
@@ -308,12 +306,9 @@ private fun StopwatchSplitsColumn(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(if (compact) 46.dp else 56.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = if (hasBest) VagcanColors.AccentContainer else VagcanColors.SurfaceSecondary,
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = if (hasBest) VagcanColors.Accent.copy(alpha = 0.5f) else VagcanColors.Outline,
-                ),
+                border = if (hasBest) BorderStroke(1.dp, VagcanColors.Accent.copy(alpha = 0.45f)) else null,
             ) {
                 Row(
                     modifier = Modifier
