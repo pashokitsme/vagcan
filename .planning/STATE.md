@@ -5,17 +5,17 @@ milestone_name: Android Auto Telemetry & ESP32 BLE Bridge
 current_phase: 9
 current_phase_name: Android Companion & Rust-Backed BLE Telemetry Engine
 status: executing
-stopped_at: Completed 09-01-PLAN.md
-last_updated: "2026-12-31T14:56:46.216Z"
+stopped_at: Completed 09-02-PLAN.md
+last_updated: "2026-12-31T15:02:30Z"
 last_activity: 2026-12-31
-last_activity_desc: Completed Plan 09-01 (vag-mobile-core UniFFI crate, pure UDS PDU helpers with 0 B fw-ram delta, NDK r28 + cargo-ndk + 16 KB ELF + JNA/Compose Gradle build)
-state_head: 7037a3a0b1eff827b39a57efa5fa26f092e8f471
+last_activity_desc: Completed Plan 09-02 (MobileCoreBridge/NativeMobileCore UniFFI bridge, QrImportUrl/ProfileImporter/ProfileRepository, shared DashboardConfigRepository, and SubscriptionDiffEngine)
+state_head: 2c5e196cd04d34d71bb6f30f4c4ddb4fc5f6e0a6
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 10
-  completed_plans: 7
-  percent: 60
+  completed_plans: 8
+  percent: 80
 ---
 
 # Project State
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-31)
 ## Current Position
 
 Phase: 9 of 10 (Android Companion & Rust-Backed BLE Telemetry Engine — 4 of 5 in v0.5)
-Plan: 1 of 4 (09-01 complete)
+Plan: 2 of 4 (09-02 complete)
 Status: Executing Phase 9
-Last activity: 2026-12-31 — Completed Plan 09-01 (vag-mobile-core UniFFI crate, pure UDS PDU helpers with 0 B fw-ram delta, NDK r28 + cargo-ndk + 16 KB ELF + JNA/Compose Gradle build)
+Last activity: 2026-12-31 — Completed Plan 09-02 (MobileCoreBridge/NativeMobileCore UniFFI bridge, QrImportUrl/ProfileImporter/ProfileRepository, shared DashboardConfigRepository, and SubscriptionDiffEngine)
 
-Progress: [██████░░░░] 60%
+Progress: [████████░░] 80%
 
 ## Performance Metrics
 
@@ -62,6 +62,7 @@ Progress: [██████░░░░] 60%
 | Phase 08 P01 | 10min | 2 tasks | 9 files |
 | Phase 8 P02 | 22min | 2 tasks | 10 files |
 | Phase 09 P01 | 13m 26s | 2 tasks | 12 files |
+| Phase 09 P02 | 5m 14s | 2 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -80,6 +81,7 @@ Recent decisions affecting v0.5 work:
 - [Phase 8]: Keep --qr LAN HTTP server open across multiple downloads until Ctrl-C with per-download stderr logging and query-free wire traces (D-04)
 - [Phase 09]: Exposed pure no_std parse_rdbi_pdu and parse_dtc_by_status_mask_pdu in vag-uds-client with 0 B ESP32-C3 static-RAM delta
 - [Phase 09]: Added workspace crate crates/mobile/vag-mobile-core (UniFFI 0.29.5 cdylib+rlib, vag-uds-client default-features=false, bindgen-gated uniffi-bindgen) with NDK r28 16 KB ELF alignment and JNA 5.18.1@aar
+- [Phase 09]: Decoupled Kotlin data/BLE layers behind MobileCoreBridge/NativeMobileCore, enforced app-layer LAN IPv4 QrImportUrl + token redaction + atomic VIN-validated filesDir storage, and modeled SubscriptionDiffEngine cadence changes as Unsubscribe+Subscribe with fresh subId
 
 ### Pending Todos
 
@@ -99,10 +101,10 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-31T14:56:15.959Z
-Stopped at: Completed 09-01-PLAN.md
+Last session: 2026-12-31T15:02:30Z
+Stopped at: Completed 09-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
 
-- Proceed to Plan `06-02` (`justfile` `aa-*` recipes, DHU 2.0 verification, Pixel 9 + real vehicle sideload gate)
+- Proceed to Plan `09-03` (BLE NUS `ForegroundService`, `GattOperationQueue`, `IdleLeaseController`, `TelemetryStore`, `VagcanApp`, and `VagcanCarSession` lease hook)
