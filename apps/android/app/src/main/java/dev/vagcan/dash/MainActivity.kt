@@ -1,92 +1,120 @@
 package dev.vagcan.dash
 
-import android.app.Activity
+import android.Manifest
 import android.graphics.Color
-import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
-import android.util.TypedValue
-import android.view.Gravity
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import dev.vagcan.dash.ui.CompanionApp
+import dev.vagcan.dash.ui.CompanionViewModel
 
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
+
+    private val viewModel: CompanionViewModel by viewModels()
+
+    private val openProfileLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importFromStream {
+                contentResolver.openInputStream(uri)
+            }
+        }
+    }
+
+    private val permissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { _ ->
+        viewModel.refreshPermissions()
+        if (!viewModel.hasRequiredBlePermissions()) {
+            viewModel.postSnackbar("Bluetooth permissions are required to scan and connect")
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
 
-        val dp = resources.displayMetrics.density
-        fun Int.dp(): Int = (this * dp).toInt()
-
-        val versionName = try {
-            @Suppress("DEPRECATION")
-            packageManager.getPackageInfo(packageName, 0).versionName ?: "0.5.0-poc"
-        } catch (_: Exception) {
-            "0.5.0-poc"
+        if (savedInstanceState == null && !viewModel.hasRequiredBlePermissions()) {
+            requestRuntimePermissions()
         }
 
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0B0F14"))
-            setPadding(24.dp(), 56.dp(), 24.dp(), 32.dp())
-            gravity = Gravity.START
+        setContent {
+            CompanionApp(
+                viewModel = viewModel,
+                onRequestPermissions = ::requestRuntimePermissions,
+                onScanQr = ::launchQrScanner,
+                onPickProfileFile = ::launchProfileFilePicker,
+            )
         }
+    }
 
-        fun addText(
-            text: String,
-            sizeSp: Float,
-            colorHex: String,
-            bold: Boolean = false,
-            mono: Boolean = false,
-            topMarginDp: Int = 0,
-        ) {
-            val view = TextView(this).apply {
-                this.text = text
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
-                setTextColor(Color.parseColor(colorHex))
-                typeface = when {
-                    mono && bold -> Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-                    mono -> Typeface.MONOSPACE
-                    bold -> Typeface.DEFAULT_BOLD
-                    else -> Typeface.DEFAULT
+    override fun onStart() {
+        super.onStart()
+        viewModel.onForegroundStart()
+    }
+
+    override fun onStop() {
+        viewModel.onForegroundStop()
+        super.onStop()
+    }
+
+    private fun launchProfileFilePicker() {
+        openProfileLauncher.launch(arrayOf("*/*"))
+    }
+
+    private fun launchQrScanner() {
+        val options = GmsBarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+            .enableAutoZoom()
+            .build()
+        val scanner = GmsBarcodeScanning.getClient(this, options)
+        scanner.startScan()
+            .addOnSuccessListener { barcode ->
+                val raw = barcode.rawValue?.trim().orEmpty()
+                if (raw.isEmpty()) {
+                    viewModel.postSnackbar("Scanned QR code did not contain a profile URL")
+                } else {
+                    viewModel.importFromUrl(raw)
                 }
-                setLineSpacing(4f * dp, 1f)
             }
-            val lp = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply {
-                topMargin = topMarginDp.dp()
+            .addOnCanceledListener {
+                // User dismissed scanner cleanly; no error banner needed.
             }
-            container.addView(view, lp)
-        }
+            .addOnFailureListener { err ->
+                val detail = CompanionViewModel.sanitizeUserMessage(
+                    err.message ?: err.javaClass.simpleName,
+                )
+                viewModel.postSnackbar(
+                    "QR scanner unavailable ($detail) — use Enter URL or Import file",
+                )
+            }
+    }
 
-        addText("vagcan", 28f, "#F8FAFC", bold = true)
-        addText("Android Auto PoC · Sideload Gate", 14f, "#38BDF8", topMarginDp = 4)
-        addText(
-            "package: $packageName\nversion: $versionName",
-            13f,
-            "#94A3B8",
-            mono = true,
-            topMarginDp = 16,
-        )
-        addText("Android Auto checklist", 16f, "#E2E8F0", bold = true, topMarginDp = 28)
-        addText(
-            "1. Open Settings -> Connected devices -> Connection preferences -> Android Auto.\n" +
-                "2. Tap Version 10x to unlock Developer settings.\n" +
-                "3. Open menu -> Developer settings:\n" +
-                "   • Set Application mode = Developer\n" +
-                "   • Enable Unknown sources\n" +
-                "4. For DHU: tap Start head unit server, then run `just aa-dhu`.\n" +
-                "5. In-car: launch `vagcan` from the Android Auto app drawer.",
-            14f,
-            "#CBD5E1",
-            topMarginDp = 10,
-        )
-
-        val scroll = ScrollView(this).apply {
-            setBackgroundColor(Color.parseColor("#0B0F14"))
-            addView(container)
+    private fun requestRuntimePermissions() {
+        val perms = buildList {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                add(Manifest.permission.BLUETOOTH_SCAN)
+                add(Manifest.permission.BLUETOOTH_CONNECT)
+            } else {
+                add(Manifest.permission.BLUETOOTH)
+                add(Manifest.permission.ACCESS_FINE_LOCATION)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                add(Manifest.permission.POST_NOTIFICATIONS)
+            }
         }
-        setContentView(scroll)
+        permissionLauncher.launch(perms.toTypedArray())
     }
 }
