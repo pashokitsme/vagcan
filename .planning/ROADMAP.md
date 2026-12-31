@@ -60,7 +60,11 @@ Plans:
   2. Triggering the host-owned bus ("quiet OLED") session mode over BLE pauses local OLED page polling, displays an AA/host status screen on the SSD1322 OLED (yielding 100% CAN budget to the connected host), and automatically restores normal OLED pages on BLE disconnect or session end.
   3. Board-side radio `Guard` remains strictly enforced (`0x10`/`0x19`/`0x22`/`0x3E` read-only allowlist, road-speed check for session changes, subscription/sweep/walk limits, no raw `slcan` over BLE); full `just check` and `just fw-ram` pass with the ESP32-C3 static-RAM delta documented (any >1 KB growth justified).
   4. **Hardware Checkpoint (ESP32-C3 Bench / Car):** Flashed firmware on ESP32-C3 confirms coalesced BLE NUS notifications, quiet-OLED status transition, and automatic OLED recovery on host disconnect.
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 07-01-PLAN.md — Pure `#![no_std]` core crates: `Session` subscription metadata, allocation-free `ble_batch` ride-along batcher + `Reassembler` tests, `faults::Hold::BleHost`, `Screen::ble_host()`, `Frame::BleHost` renderer, `dashsim` shots, and `dashcfg` parse test
+- [ ] 07-02-PLAN.md — `vag-dash-fw` ride-along `notifier`/`uds_server` batching, automatic quiet-OLED (`BLE HOST`) mode, full `just check` + `just fw-ram` delta report, and ESP32-C3 hardware checkpoint
 
 ### Phase 8: Per-Car Profile Export & LAN QR Transfer
 **Goal**: Users can export any vehicle's self-contained, single-source diagnostic profile from `~/.vagcan/` atomically to disk or transfer it directly to a phone over the local network using a one-shot terminal QR code.
@@ -111,7 +115,7 @@ v0.5 phases execute in numeric order: 6 → 7 → 8 → 9 → 10 (Phases 7 and 8
 | 4. Vehicle-Safety Fixes & CI Hygiene | v0.4 | 2/2 | Complete | 2026-12-04 |
 | 5. Documentation Overhaul & Visual Demo Pipeline | v0.4 | 3/3 | Complete | 2026-12-04 |
 | 6. Android Auto PoC & Pixel 9 Sideload Gate | v0.5 | 2/2 | Complete | 2026-12-31 |
-| 7. ESP32-C3 BLE Telemetry Transport & Quiet OLED | v0.5 | 0/TBD | Not started | - |
+| 7. ESP32-C3 BLE Telemetry Transport & Quiet OLED | v0.5 | 0/2 | Planned | - |
 | 8. Per-Car Profile Export & LAN QR Transfer | v0.5 | 0/TBD | Not started | - |
 | 9. Android Companion & Rust-Backed BLE Telemetry Engine | v0.5 | 0/TBD | Not started | - |
 | 10. Custom Android Auto Dashboard UI | v0.5 | 0/TBD | Not started | - |
