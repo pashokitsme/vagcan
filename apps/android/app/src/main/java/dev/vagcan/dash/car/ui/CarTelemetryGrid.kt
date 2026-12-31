@@ -142,7 +142,8 @@ fun CarTelemetryGrid(
                     is CarGridRow.TileRow -> {
                         val rowHeight = idealEvenHeight.coerceAtMost(maxTileRowHeight)
                         val isSingleWideTile = row.slots.size == 1 && rows.size > 1
-                        val useWideSetpointRow = isSingleWideTile && availableWidth >= 500.dp
+                        val narrowSurface = availableWidth < 500.dp
+                        val useWideSetpointRow = isSingleWideTile && !narrowSurface
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -174,6 +175,7 @@ fun CarTelemetryGrid(
                                         setpointReading = setpointReading,
                                         highlight = highlight,
                                         compact = compactLayout,
+                                        narrowSurface = narrowSurface,
                                         wideSpan = useWideSetpointRow,
                                         modifier = Modifier
                                             .weight(1f)
@@ -253,6 +255,7 @@ private fun CarNumericTile(
     setpointReading: LiveReading?,
     highlight: AlarmHighlight?,
     compact: Boolean,
+    narrowSurface: Boolean = false,
     wideSpan: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -261,6 +264,24 @@ private fun CarNumericTile(
     val unitLabel = reading?.unitText?.takeIf { it.isNotBlank() } ?: slot.unitText
     val isLongState = reading?.stateLabel != null && valueText.length > 8
     val boundHint = buildBoundHint(slot)
+
+    val heroFontSize = when {
+        isLongState -> 24.sp
+        narrowSurface && slot.hasSetpoint -> 42.sp
+        narrowSurface -> 48.sp
+        compact -> 58.sp
+        else -> 68.sp
+    }
+    val unitFontSize = when {
+        narrowSurface -> 14.sp
+        compact -> 17.sp
+        else -> 20.sp
+    }
+    val valueColor = when {
+        isAlarmed -> VagcanColors.Error
+        reading != null -> VagcanColors.TextPrimary
+        else -> VagcanColors.TextSecondary
+    }
 
     Surface(
         modifier = modifier,
@@ -272,8 +293,8 @@ private fun CarNumericTile(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(
-                    horizontal = if (compact) 14.dp else 18.dp,
-                    vertical = if (compact) 11.dp else 14.dp,
+                    horizontal = if (compact) 14.dp else 20.dp,
+                    vertical = if (compact) 10.dp else 14.dp,
                 ),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -313,60 +334,166 @@ private fun CarNumericTile(
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
+            if (slot.hasSetpoint && wideSpan) {
+                val targetText = formatCarSlotValue(slot, setpointReading)
+                val drift = computeDriftDelta(reading, setpointReading)
+                val driftText = formatSignedDrift(drift, slot.decimals)
+                val driftColor = driftToneColor(drift, setpointReading?.numericValue, isAlarmed)
+                val secFontSize = if (compact) 34.sp else 42.sp
+                val labelStyle = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium
+
                 Row(
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
-                    val numberStyle = when {
-                        isLongState -> VagcanType.monoTitle
-                        compact -> VagcanType.telemetryHero.copy(fontSize = 42.sp, lineHeight = 46.sp)
-                        else -> VagcanType.telemetryHero.copy(fontSize = 52.sp, lineHeight = 56.sp)
-                    }
-                    Text(
-                        text = valueText,
-                        style = numberStyle,
-                        color = when {
-                            isAlarmed -> VagcanColors.Error
-                            reading != null -> VagcanColors.TextPrimary
-                            else -> VagcanColors.TextSecondary
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (unitLabel.isNotBlank() && reading?.stateLabel == null) {
+                    // Actual value (Hero)
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
                         Text(
-                            text = unitLabel,
-                            style = if (compact) {
-                                MaterialTheme.typography.bodySmall
-                            } else {
-                                MaterialTheme.typography.bodyLarge
-                            },
-                            color = VagcanColors.TextSecondary,
-                            modifier = Modifier.padding(bottom = if (compact) 5.dp else 7.dp),
+                            text = valueText,
+                            style = VagcanType.telemetryHero.copy(
+                                fontSize = heroFontSize,
+                                lineHeight = (heroFontSize.value + 4f).sp,
+                            ),
+                            color = valueColor,
                             maxLines = 1,
                         )
+                        if (unitLabel.isNotBlank() && reading?.stateLabel == null) {
+                            Text(
+                                text = unitLabel,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = unitFontSize),
+                                color = VagcanColors.TextSecondary,
+                                modifier = Modifier.padding(bottom = if (compact) 7.dp else 9.dp),
+                                maxLines = 1,
+                            )
+                        }
+                    }
+
+                    // Specified value
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = "SPECIFIED",
+                            style = labelStyle,
+                            color = VagcanColors.TextMuted,
+                            maxLines = 1,
+                        )
+                        Row(
+                            verticalAlignment = Alignment.Bottom,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = targetText,
+                                style = VagcanType.telemetryHero.copy(
+                                    fontSize = secFontSize,
+                                    lineHeight = (secFontSize.value + 4f).sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                                color = if (setpointReading != null) VagcanColors.TextSecondary else VagcanColors.TextMuted,
+                                maxLines = 1,
+                            )
+                            if (unitLabel.isNotBlank()) {
+                                Text(
+                                    text = unitLabel,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = VagcanColors.TextMuted,
+                                    modifier = Modifier.padding(bottom = 5.dp),
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+
+                    // Signed drift (actual - specified)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = "DRIFT",
+                            style = labelStyle,
+                            color = VagcanColors.TextMuted,
+                            maxLines = 1,
+                        )
+                        Row(
+                            verticalAlignment = Alignment.Bottom,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = driftText,
+                                style = VagcanType.telemetryHero.copy(
+                                    fontSize = secFontSize,
+                                    lineHeight = (secFontSize.value + 4f).sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                                color = driftColor,
+                                maxLines = 1,
+                            )
+                            if (unitLabel.isNotBlank()) {
+                                Text(
+                                    text = unitLabel,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = VagcanColors.TextMuted,
+                                    modifier = Modifier.padding(bottom = 5.dp),
+                                    maxLines = 1,
+                                )
+                            }
+                        }
                     }
                 }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = if (slot.hasSetpoint) Arrangement.SpaceBetween else Arrangement.Center,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.weight(1f, fill = false),
+                    ) {
+                        Text(
+                            text = valueText,
+                            style = VagcanType.telemetryHero.copy(
+                                fontSize = heroFontSize,
+                                lineHeight = (heroFontSize.value + 4f).sp,
+                            ),
+                            color = valueColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (unitLabel.isNotBlank() && reading?.stateLabel == null) {
+                            Text(
+                                text = unitLabel,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = unitFontSize),
+                                color = VagcanColors.TextSecondary,
+                                modifier = Modifier.padding(bottom = if (compact) 6.dp else 9.dp),
+                                maxLines = 1,
+                            )
+                        }
+                    }
 
-                if (slot.hasSetpoint) {
-                    SetpointDriftBlock(
-                        slot = slot,
-                        reading = reading,
-                        setpointReading = setpointReading,
-                        unitLabel = unitLabel,
-                        isAlarmed = isAlarmed,
-                        compact = compact,
-                        wideSpan = wideSpan,
-                        modifier = Modifier.padding(start = if (compact) 12.dp else 18.dp),
-                    )
+                    if (slot.hasSetpoint) {
+                        SetpointDriftBlock(
+                            slot = slot,
+                            reading = reading,
+                            setpointReading = setpointReading,
+                            unitLabel = unitLabel,
+                            isAlarmed = isAlarmed,
+                            compact = compact,
+                            wideSpan = false,
+                            modifier = Modifier.padding(start = if (compact) 12.dp else 18.dp),
+                        )
+                    }
                 }
             }
         }
