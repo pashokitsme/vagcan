@@ -77,9 +77,9 @@ fun CarDashboardRoot(
     val stableTopDp = with(density) { stableTopPx.toDp() }
     val hasActionStrip = stableTopDp > 48.dp
     val headerHeight = if (isCompact) {
-        (stableTopDp - topPad + 8.dp).coerceIn(48.dp, 76.dp)
+        (stableTopDp - topPad + 8.dp).coerceIn(60.dp, 84.dp)
     } else {
-        (stableTopDp - topPad + 10.dp).coerceIn(56.dp, 86.dp)
+        (stableTopDp - topPad + 10.dp).coerceIn(68.dp, 92.dp)
     }
     val rightPad by animateDpAsState(
         targetValue = with(density) { insets.right.toDp() } + outerMargin,
@@ -116,8 +116,9 @@ fun CarDashboardRoot(
                 centerWithActionStrip = hasActionStrip,
             )
 
+            Spacer(modifier = Modifier.height(if (isCompact) 6.dp else 8.dp))
             HorizontalDivider(color = VagcanColors.OutlineSubtle)
-            Spacer(modifier = Modifier.height(if (isCompact) 8.dp else 12.dp))
+            Spacer(modifier = Modifier.height(if (isCompact) 10.dp else 12.dp))
 
             Box(
                 modifier = Modifier
@@ -172,7 +173,7 @@ private fun CarTopHeaderBar(
         CarDashboardMode.STOPWATCH -> "0\u2013100 Stopwatch"
         CarDashboardMode.FAULTS -> "ECU Faults"
     }
-    val sublineFontSize = if (isCompact) 14.sp else 17.sp
+    val sublineFontSize = if (isCompact) 18.sp else 21.sp
 
     Box(
         modifier = Modifier
@@ -192,14 +193,14 @@ private fun CarTopHeaderBar(
                 text = titleText,
                 style = if (isCompact) {
                     MaterialTheme.typography.titleLarge.copy(
-                        fontSize = 20.sp,
-                        lineHeight = 24.sp,
+                        fontSize = 25.sp,
+                        lineHeight = 29.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
                 } else {
                     MaterialTheme.typography.headlineSmall.copy(
-                        fontSize = 25.sp,
-                        lineHeight = 29.sp,
+                        fontSize = 30.sp,
+                        lineHeight = 35.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
                 },
@@ -269,9 +270,13 @@ private fun CarTopHeaderBar(
                     ) {
                         Text(
                             text = "PREVIEW",
-                            style = VagcanType.monoSmall.copy(fontWeight = FontWeight.SemiBold),
+                            style = VagcanType.monoBody.copy(
+                                fontSize = 14.sp,
+                                lineHeight = 18.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
                             color = VagcanColors.Warning,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                             maxLines = 1,
                         )
                     }
@@ -322,7 +327,8 @@ private fun PageIndicatorCluster(
         Text(
             text = "${activeIndex + 1}/$pageCount",
             style = VagcanType.monoBody.copy(
-                fontSize = if (isCompact) 14.sp else 17.sp,
+                fontSize = if (isCompact) 18.sp else 21.sp,
+                lineHeight = if (isCompact) 22.sp else 25.sp,
                 fontWeight = FontWeight.Medium,
             ),
             color = VagcanColors.TextSecondary,
@@ -345,7 +351,7 @@ private fun DisconnectedStatusPill(
     ) {
         Box(
             modifier = Modifier
-                .size(7.dp)
+                .size(8.dp)
                 .clip(CircleShape)
                 .background(dotColor),
         )

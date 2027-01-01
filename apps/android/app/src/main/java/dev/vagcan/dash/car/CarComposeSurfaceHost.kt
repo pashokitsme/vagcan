@@ -118,8 +118,11 @@ class CarComposeSurfaceHost(
             return
         }
 
-        val safeDpi = surfaceContainer.dpi.takeIf { it > 0 }
-            ?: carContext.resources.displayMetrics.densityDpi.coerceAtLeast(DEFAULT_DPI)
+        val safeDpi = (
+            surfaceContainer.dpi.takeIf { it > 0 }
+                ?: carContext.resources.displayMetrics.densityDpi
+            ).coerceAtLeast(DEFAULT_DPI)
+        Log.i(TAG, "Attaching Compose surface ${width}x$height rawDpi=${surfaceContainer.dpi} safeDpi=$safeDpi")
 
         val prev = _viewportFlow.value
         val dimensionsChanged = prev.widthPx != width || prev.heightPx != height
@@ -217,7 +220,7 @@ class CarComposeSurfaceHost(
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             attachViewTreeOwners(this, owner)
             setContent {
-                VagcanTheme {
+                VagcanTheme(carSurface = true) {
                     content(viewportFlow)
                 }
             }

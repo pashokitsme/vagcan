@@ -163,9 +163,13 @@ private fun StopwatchHeroCard(
                 ) {
                     Text(
                         text = phaseLabel,
-                        style = VagcanType.monoBody.copy(fontWeight = FontWeight.SemiBold),
+                        style = VagcanType.monoBody.copy(
+                            fontSize = if (compact) 18.sp else 20.sp,
+                            lineHeight = if (compact) 22.sp else 25.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
                         color = phaseTextColor,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                         maxLines = 1,
                     )
                 }
@@ -178,8 +182,8 @@ private fun StopwatchHeroCard(
                 Text(
                     text = heroText,
                     style = VagcanType.telemetryHero.copy(
-                        fontSize = if (compact) 40.sp else 54.sp,
-                        lineHeight = if (compact) 44.sp else 58.sp,
+                        fontSize = if (compact) 62.sp else 76.sp,
+                        lineHeight = if (compact) 66.sp else 80.sp,
                     ),
                     color = when {
                         heroSeconds == null -> VagcanColors.TextSecondary
@@ -193,12 +197,12 @@ private fun StopwatchHeroCard(
                     Text(
                         text = "s",
                         style = if (compact) {
-                            MaterialTheme.typography.titleMedium
+                            MaterialTheme.typography.titleLarge.copy(fontSize = 28.sp, lineHeight = 32.sp)
                         } else {
-                            MaterialTheme.typography.headlineSmall
+                            MaterialTheme.typography.headlineSmall.copy(fontSize = 34.sp, lineHeight = 38.sp)
                         },
                         color = VagcanColors.TextSecondary,
-                        modifier = Modifier.padding(bottom = if (compact) 5.dp else 7.dp),
+                        modifier = Modifier.padding(bottom = if (compact) 6.dp else 8.dp),
                     )
                 }
             }
@@ -216,22 +220,32 @@ private fun StopwatchHeroCard(
                     ) {
                         Text(
                             text = speedText,
-                            style = if (compact) VagcanType.telemetryMedium else VagcanType.telemetryHero,
+                            style = if (compact) {
+                                VagcanType.telemetryMedium.copy(fontSize = 36.sp, lineHeight = 40.sp)
+                            } else {
+                                VagcanType.telemetryHero.copy(fontSize = 44.sp, lineHeight = 48.sp)
+                            },
                             color = if (speedText == "--") VagcanColors.TextSecondary else VagcanColors.TextPrimary,
                             maxLines = 1,
                         )
                         Text(
                             text = "km/h",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontSize = if (compact) 20.sp else 22.sp,
+                                lineHeight = if (compact) 24.sp else 26.sp,
+                            ),
                             color = VagcanColors.TextSecondary,
-                            modifier = Modifier.padding(bottom = 3.dp),
+                            modifier = Modifier.padding(bottom = 4.dp),
                         )
                     }
                 }
 
                 Text(
                     text = guidance,
-                    style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = if (compact) 17.sp else 19.sp,
+                        lineHeight = if (compact) 21.sp else 24.sp,
+                    ),
                     color = VagcanColors.TextSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -278,17 +292,21 @@ private fun StopwatchSplitsColumn(
                 ) {
                     Text(
                         text = "0\u2013$targetKmh km/h",
-                        style = if (compact) {
-                            MaterialTheme.typography.titleSmall
-                        } else {
-                            MaterialTheme.typography.titleMedium
-                        },
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = if (compact) 22.sp else 25.sp,
+                            lineHeight = if (compact) 27.sp else 30.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
                         color = VagcanColors.TextSecondary,
                         maxLines = 1,
                     )
                     Text(
                         text = formatted,
-                        style = if (compact) VagcanType.telemetryMedium else VagcanType.telemetryHero,
+                        style = if (compact) {
+                            VagcanType.telemetryMedium.copy(fontSize = 34.sp, lineHeight = 38.sp)
+                        } else {
+                            VagcanType.telemetryHero.copy(fontSize = 42.sp, lineHeight = 46.sp)
+                        },
                         color = if (crossed) VagcanColors.TextPrimary else VagcanColors.TextSecondary,
                         maxLines = 1,
                     )
@@ -305,7 +323,7 @@ private fun StopwatchSplitsColumn(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(if (compact) 46.dp else 56.dp),
+                    .height(if (compact) 58.dp else 68.dp),
                 shape = RoundedCornerShape(16.dp),
                 color = if (hasBest) VagcanColors.AccentContainer else VagcanColors.SurfaceSecondary,
                 border = if (hasBest) BorderStroke(1.dp, VagcanColors.Accent.copy(alpha = 0.45f)) else null,
@@ -313,17 +331,17 @@ private fun StopwatchSplitsColumn(
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = if (compact) 12.dp else 16.dp),
+                        .padding(horizontal = if (compact) 14.dp else 18.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = "Best 0\u2013${snapshot.primaryTargetKmh}",
-                        style = if (compact) {
-                            MaterialTheme.typography.labelMedium
-                        } else {
-                            MaterialTheme.typography.titleSmall
-                        },
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontSize = if (compact) 20.sp else 22.sp,
+                            lineHeight = if (compact) 24.sp else 27.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
                         color = if (hasBest) VagcanColors.Accent else VagcanColors.TextSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -333,7 +351,11 @@ private fun StopwatchSplitsColumn(
                     )
                     Text(
                         text = bestText,
-                        style = if (compact) VagcanType.monoTitle else VagcanType.telemetryMedium,
+                        style = if (compact) {
+                            VagcanType.monoTitle.copy(fontSize = 28.sp, lineHeight = 32.sp)
+                        } else {
+                            VagcanType.telemetryMedium.copy(fontSize = 34.sp, lineHeight = 38.sp)
+                        },
                         color = if (hasBest) VagcanColors.Accent else VagcanColors.TextSecondary,
                         maxLines = 1,
                     )

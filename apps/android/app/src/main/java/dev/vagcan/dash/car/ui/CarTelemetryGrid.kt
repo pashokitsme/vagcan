@@ -277,10 +277,11 @@ private fun CarNumericTile(
         else -> 68.sp
     }
     val unitFontSize = when {
-        narrowSurface -> 14.sp
-        compact -> 16.sp
-        else -> 20.sp
+        narrowSurface -> 18.sp
+        compact -> 20.sp
+        else -> 22.sp
     }
+    val hintFontSize = if (narrowSurface) 14.sp else 15.sp
     val valueColor = when {
         isAlarmed -> VagcanColors.Error
         reading != null -> VagcanColors.TextPrimary
@@ -324,15 +325,22 @@ private fun CarNumericTile(
                 if (isAlarmed) {
                     Text(
                         text = if (highlight is AlarmHighlight.Blinking) "ALARM" else "HOLD",
-                        style = VagcanType.monoSmall.copy(fontWeight = FontWeight.SemiBold),
+                        style = VagcanType.monoBody.copy(
+                            fontSize = hintFontSize,
+                            lineHeight = (hintFontSize.value + 4f).sp,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
                         color = VagcanColors.Error,
                         maxLines = 1,
                     )
                 } else if (boundHint != null) {
                     Text(
                         text = boundHint,
-                        style = VagcanType.monoSmall,
-                        color = VagcanColors.TextMuted,
+                        style = VagcanType.monoBody.copy(
+                            fontSize = hintFontSize,
+                            lineHeight = (hintFontSize.value + 4f).sp,
+                        ),
+                        color = VagcanColors.TextSecondary,
                         maxLines = 1,
                     )
                 }
@@ -485,7 +493,11 @@ private fun CarGaugeTile(
                 if (isAlarmed) {
                     Text(
                         text = if (highlight is AlarmHighlight.Blinking) "ALARM" else "HOLD",
-                        style = VagcanType.monoSmall.copy(fontWeight = FontWeight.SemiBold),
+                        style = VagcanType.monoBody.copy(
+                            fontSize = 14.sp,
+                            lineHeight = 18.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
                         color = VagcanColors.Error,
                         maxLines = 1,
                     )
@@ -676,27 +688,27 @@ private fun CarGaugeTile(
                     val drift = computeDriftDelta(reading, setpointReading)
                     Text(
                         text = "SPEC $targetText",
-                        style = VagcanType.monoSmall,
+                        style = VagcanType.monoBody.copy(fontSize = 14.sp, lineHeight = 18.sp),
                         color = if (setpointReading != null) VagcanColors.TextSecondary else VagcanColors.TextMuted,
                         maxLines = 1,
                     )
                     Text(
                         text = formatSignedDrift(drift, slot.decimals),
-                        style = VagcanType.monoSmall,
+                        style = VagcanType.monoBody.copy(fontSize = 14.sp, lineHeight = 18.sp),
                         color = driftToneColor(drift, setpointReading?.numericValue, isAlarmed),
                         maxLines = 1,
                     )
                 } else if (hasExplicitRange) {
                     Text(
                         text = formatCarBound(minBound),
-                        style = VagcanType.monoSmall,
-                        color = VagcanColors.TextMuted,
+                        style = VagcanType.monoBody.copy(fontSize = 14.sp, lineHeight = 18.sp),
+                        color = VagcanColors.TextSecondary,
                         maxLines = 1,
                     )
                     Text(
                         text = formatCarBound(maxBound),
-                        style = VagcanType.monoSmall,
-                        color = VagcanColors.TextMuted,
+                        style = VagcanType.monoBody.copy(fontSize = 14.sp, lineHeight = 18.sp),
+                        color = VagcanColors.TextSecondary,
                         maxLines = 1,
                     )
                 }
@@ -758,13 +770,17 @@ private fun CarChartTile(
                         .padding(end = 10.dp),
                 ) {
                     if (isAlarmed) {
-                    Text(
-                        text = if (highlight is AlarmHighlight.Blinking) "ALARM" else "HOLD",
-                        style = VagcanType.monoSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = VagcanColors.Error,
-                        maxLines = 1,
-                    )
-                }
+                        Text(
+                            text = if (highlight is AlarmHighlight.Blinking) "ALARM" else "HOLD",
+                            style = VagcanType.monoBody.copy(
+                                fontSize = 14.sp,
+                                lineHeight = 18.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            color = VagcanColors.Error,
+                            maxLines = 1,
+                        )
+                    }
                     Text(
                         text = slot.label,
                         style = if (compact) {
@@ -811,14 +827,14 @@ private fun CarChartTile(
                         val driftText = formatSignedDrift(drift, slot.decimals)
                         Text(
                             text = "SPEC $spText",
-                            style = VagcanType.monoBody,
+                            style = VagcanType.monoBody.copy(fontSize = 15.sp, lineHeight = 19.sp),
                             color = if (setpointReading != null) VagcanColors.TextSecondary else VagcanColors.TextMuted,
                             modifier = Modifier.padding(start = 8.dp, bottom = if (compact) 2.dp else 4.dp),
                             maxLines = 1,
                         )
                         Text(
                             text = driftText,
-                            style = VagcanType.monoBody,
+                            style = VagcanType.monoBody.copy(fontSize = 15.sp, lineHeight = 19.sp),
                             color = driftToneColor(drift, setpointReading?.numericValue, isAlarmed),
                             modifier = Modifier.padding(start = 4.dp, bottom = if (compact) 2.dp else 4.dp),
                             maxLines = 1,
@@ -980,14 +996,14 @@ private fun CarChartTile(
                 }
                 Text(
                     text = rangeText,
-                    style = VagcanType.monoSmall,
+                    style = VagcanType.monoBody.copy(fontSize = 14.sp, lineHeight = 18.sp),
                     color = VagcanColors.TextSecondary,
                     maxLines = 1,
                 )
                 Text(
                     text = "${history.size} pts \u00b7 ${slot.cadenceHz} Hz",
-                    style = VagcanType.monoSmall,
-                    color = VagcanColors.TextMuted,
+                    style = VagcanType.monoBody.copy(fontSize = 14.sp, lineHeight = 18.sp),
+                    color = VagcanColors.TextSecondary,
                     maxLines = 1,
                 )
             }
@@ -1320,13 +1336,13 @@ private fun SetpointDriftSubline(
             Text(
                 text = "SPEC",
                 style = labelStyle,
-                color = VagcanColors.TextMuted,
+                color = VagcanColors.TextSecondary,
                 maxLines = 1,
             )
             Text(
                 text = targetText,
                 style = numStyle,
-                color = if (setpointReading != null) VagcanColors.TextSecondary else VagcanColors.TextMuted,
+                color = if (setpointReading != null) VagcanColors.TextPrimary else VagcanColors.TextSecondary,
                 maxLines = 1,
             )
         }
@@ -1343,7 +1359,7 @@ private fun SetpointDriftSubline(
             Text(
                 text = "DRIFT",
                 style = labelStyle,
-                color = VagcanColors.TextMuted,
+                color = VagcanColors.TextSecondary,
                 maxLines = 1,
             )
             Text(

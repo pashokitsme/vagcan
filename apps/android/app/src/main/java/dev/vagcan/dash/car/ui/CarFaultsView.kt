@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.vagcan.dash.ble.BleConnectionState
 import dev.vagcan.dash.ble.FaultScanState
 import dev.vagcan.dash.ble.UnitFaultResult
@@ -239,29 +240,37 @@ private fun FaultListDtcRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                horizontal = if (compact) 12.dp else 16.dp,
-                vertical = if (compact) 8.dp else 10.dp,
+                horizontal = if (compact) 16.dp else 20.dp,
+                vertical = if (compact) 10.dp else 13.dp,
             ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
             modifier = Modifier
-                .size(8.dp)
+                .size(10.dp)
                 .clip(CircleShape)
                 .background(dotColor),
         )
 
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Text(
                 text = titleText,
                 style = if (compact) {
-                    MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
+                    MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 21.sp,
+                        lineHeight = 26.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 } else {
-                    MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium)
+                    MaterialTheme.typography.titleLarge.copy(
+                        fontSize = 24.sp,
+                        lineHeight = 30.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 },
                 color = if (dtc.text.isNullOrBlank()) VagcanColors.TextSecondary else VagcanColors.TextPrimary,
                 maxLines = 1,
@@ -269,7 +278,10 @@ private fun FaultListDtcRow(
             )
             Text(
                 text = metaParts.joinToString(" \u00b7 "),
-                style = VagcanType.monoSmall,
+                style = VagcanType.monoBody.copy(
+                    fontSize = if (compact) 16.sp else 18.sp,
+                    lineHeight = if (compact) 20.sp else 23.sp,
+                ),
                 color = VagcanColors.TextSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -306,21 +318,25 @@ private fun FaultListUnitStatusRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                horizontal = if (compact) 12.dp else 16.dp,
-                vertical = if (compact) 8.dp else 10.dp,
+                horizontal = if (compact) 16.dp else 20.dp,
+                vertical = if (compact) 10.dp else 13.dp,
             ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
             modifier = Modifier
-                .size(8.dp)
+                .size(10.dp)
                 .clip(CircleShape)
                 .background(color),
         )
         Text(
             text = entry.unitLabel,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontSize = if (compact) 20.sp else 23.sp,
+                lineHeight = if (compact) 25.sp else 28.sp,
+                fontWeight = FontWeight.Medium,
+            ),
             color = VagcanColors.TextPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -328,7 +344,10 @@ private fun FaultListUnitStatusRow(
         )
         Text(
             text = entry.detail,
-            style = VagcanType.monoSmall,
+            style = VagcanType.monoBody.copy(
+                fontSize = if (compact) 16.sp else 18.sp,
+                lineHeight = if (compact) 20.sp else 23.sp,
+            ),
             color = color,
             maxLines = 1,
         )
@@ -342,14 +361,19 @@ private fun FaultStatusBadge(
     containerColor: Color,
 ) {
     Surface(
-        shape = RoundedCornerShape(4.dp),
+        shape = RoundedCornerShape(6.dp),
         color = containerColor,
+        border = BorderStroke(1.dp, textColor.copy(alpha = 0.55f)),
     ) {
         Text(
             text = label,
-            style = VagcanType.monoSmall,
+            style = VagcanType.monoBody.copy(
+                fontSize = 16.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.SemiBold,
+            ),
             color = textColor,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             maxLines = 1,
         )
     }
