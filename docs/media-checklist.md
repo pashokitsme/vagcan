@@ -50,6 +50,7 @@ Capture these on physical hardware and optimize them before committing or upload
 | `dash-hero-in-car` | Assembled dash OLED mounted in-car (day & night lighting) | `.webp`, 1400 px wide, `<250 KB` | Strip EXIF/GPS; frame cleanly with no license plate or personal VIN visible |
 | `dash-bench-setup` | Desk bench setup: ESP32-C3 SuperMini + SN65HVD230 + SSD1322 OLED + CANable + OBD-II plug | `.webp`, 1400 px wide, `<250 KB` | Well-lit overhead or 45° shot showing wiring clearly; strip EXIF/GPS |
 | `dash-oled-video` | 5–10 s phone video of live OLED: cruise-stalk paging, alarm blink takeover, 0–100 stopwatch run | `.mp4` (H.264 `yuv420p`, muted), `≤10 MB` | Upload via GitHub `user-attachments` bare URL; never commit raw `.mp4` files to git |
+| `android-auto-in-car` | Android Auto dashboard on a real head unit (telemetry tiles, ECU faults, `0–100` stopwatch) | `.webp`, 1400 px wide, `<250 KB` | Strip EXIF/GPS; keep personal VIN or plate out of frame |
 | `measure-view-chart` | Browser screenshot of `vagcan measure view` HTML report chart | `.png` or `.webp`, `1280×800` | Strip personal VIN if taken from a real-car session |
 
 ## README slot map
@@ -61,6 +62,7 @@ Each `<!-- MEDIA SLOT: <id> (see docs/media-checklist.md) -->` HTML comment in `
 | `<!-- MEDIA SLOT: dash-hero-in-car (see docs/media-checklist.md) -->` | `docs/assets/hardware/dash-in-car.webp` | `![vagcan dash mounted in-car](docs/assets/hardware/dash-in-car.webp)` |
 | `<!-- MEDIA SLOT: dash-bench-setup (see docs/media-checklist.md) -->` | `docs/assets/hardware/dash-bench.webp` | `![ESP32-C3 dash bench setup](docs/assets/hardware/dash-bench.webp)` |
 | `<!-- MEDIA SLOT: dash-oled-video (see docs/media-checklist.md) -->` | GitHub `user-attachments` `.mp4` URL | Paste the bare `https://github.com/user-attachments/assets/...` URL on its own line (GitHub renders an inline video player) |
+| `<!-- MEDIA SLOT: android-auto-in-car (see docs/media-checklist.md) -->` | `docs/assets/hardware/android-auto-in-car.webp` | `![vagcan Android Auto dashboard on head unit](docs/assets/hardware/android-auto-in-car.webp)` |
 | `<!-- MEDIA SLOT: measure-view-chart (see docs/media-checklist.md) -->` | `docs/assets/ui/measure-view.webp` | `![vagcan measure view HTML report](docs/assets/ui/measure-view.webp)` |
 
 ## EXIF/GPS stripping & optimization commands

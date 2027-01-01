@@ -6,7 +6,7 @@
 > 
 > Any questions about the project? Feel free to create an issue or reach out on Telegram: [@pashokitsme](https://t.me/pashokitsme).
 
-Command-line diagnostics tool and ESP32-C3 OLED dash for VW, Audi, Škoda, and SEAT cars, written in Rust.
+Command-line diagnostics tool, ESP32-C3 OLED dash, and Android Auto companion app for VW, Audi, Škoda, and SEAT cars, written in Rust and Kotlin.
 Talks to the car over a plain slcan USB-CAN adapter (`MKS CANable V2.0 Pro`) or the repository's ESP32-C3 firmware over USB or BLE.
 
 <p align="center">
@@ -35,7 +35,8 @@ vagcan watch --device /dev/ttysNNN
 - **Diagnostics:** vehicle info, control-unit listing and identification, stored fault codes with decoded freeze frames, read-only adaptation channels, and standard OBD-II sensors.
 - **Live telemetry & timing:** multi-unit `watch` with charts and CSV recording, plus `measure` acceleration timing with HTML charts.
 - **Independent offline data sources:** reads either a VW ODIS-Service project (default) or a Ross-Tech VCDS installation — one source per run, never mixed, cached in SQLite under `~/.vagcan/`.
-- **ESP32-C3 OLED dash & Android Auto:** standalone 256×64 SSD1322 display with multi-page layouts, setpoint deviation charts, alarm takeovers, cruise-stalk paging, stopwatch, browser layout editor (`dev dash edit`), USB/BLE passthrough, and a companion Android Auto dashboard app ([`docs/android-auto.md`](docs/android-auto.md)).
+- **ESP32-C3 OLED dash:** standalone 256×64 SSD1322 display with multi-page layouts, setpoint deviation charts, alarm takeovers, cruise-stalk paging, stopwatch, browser layout editor (`dev dash edit`), and USB/BLE passthrough.
+- **Android Auto dashboard:** head-unit telemetry pages, live charts, visual alarms, `0–100` stopwatch, and read-only ECU fault list over ESP32-C3 BLE, configured from a per-car `.vagprofile` exported via `vagcan export-profile --qr`.
 
 <p align="center">
   <img src="docs/assets/demos/faults.webp" alt="vagcan faults grouped DTCs and freeze frames" width="760"><br>
@@ -76,6 +77,18 @@ Standalone 256×64 OLED layouts — live values, setpoint deviation, boost chart
   <em><code>vagcan dev dash edit</code>: browser layout editor backed by the board's own WebAssembly renderer.</em>
 </p>
 
+### Android Auto
+
+Run the same live telemetry on the car's infotainment screen over the ESP32-C3 board's BLE link:
+
+- **Views:** multi-page telemetry tiles and charts, visual alarms, `0–100` acceleration stopwatch, and read-only ECU fault list.
+- **Single-source profiles:** export your car's resolved definitions once (`vagcan export-profile --qr`) and scan the QR code in the phone app.
+- **Ride-along BLE:** shares the board's existing polling schedule and switches the OLED into a quiet status view while Android Auto is active.
+
+Download the latest APK from [GitHub Releases (`latest`)](https://github.com/pashokitsme/vagcan/releases/download/latest/vagcan-android-auto.apk) or build it locally with `just aa-build-release`. Full sideloading (without a Play Store account, via Shizuku-Next + KingInstaller) and profile import instructions live in **[`docs/android-auto.md`](docs/android-auto.md)**.
+
+<!-- MEDIA SLOT: android-auto-in-car (see docs/media-checklist.md) -->
+
 ## Quick start
 
 ```sh
@@ -103,7 +116,7 @@ Full parts list, wiring pinouts, SSD1322 SPI mod, and safety notes live in **[`d
 | Car | Platform | Adapter |
 |---|---|---|
 | Škoda Octavia III FL, 2017 | MQB | MKS CANable V2.0 Pro (slcan) |
-| Škoda Octavia III FL, 2017 | MQB | ESP32-C3 SuperMini + SN65HVD230 CAN transceiver |
+| Škoda Octavia III FL, 2017 | MQB | ESP32-C3 SuperMini + SN65HVD230 CAN transceiver (OLED dash + Android Auto over BLE on MIB2 8″) |
 
 ## Documentation
 
