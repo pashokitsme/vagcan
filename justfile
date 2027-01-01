@@ -117,6 +117,7 @@ demos *names:
 
 aa_dir := "apps/android"
 aa_apk := "apps/android/app/build/outputs/apk/debug/app-debug.apk"
+aa_release_apk := "apps/android/app/build/outputs/apk/release/app-release.apk"
 aa_pkg := "dev.vagcan.dash"
 aa_ndk_ver := "28.2.13676358"
 aa_cargo_ndk_ver := "4.1.2"
@@ -200,14 +201,39 @@ aa-rust:
         generate --no-format --library "{{aa_jni_dir}}/arm64-v8a/libvag_mobile_core.so" \
         --language kotlin --out-dir "{{aa_uniffi_out}}" --config crates/mobile/vag-mobile-core/uniffi.toml
 
-# build the Android Auto debug APK (selects OpenJDK 21 automatically)
+# build the Android Auto debug APK (selects OpenJDK 21 automatically; uses ~/.vagcan/android-signing.env if present)
 aa-build: aa-rust
     #!/usr/bin/env bash
     set -euo pipefail
+    if [ -z "${VAGCAN_KEYSTORE_PATH:-}" ] && [ -f "$HOME/.vagcan/android-signing.env" ]; then
+        # shellcheck disable=SC1091
+        source "$HOME/.vagcan/android-signing.env"
+    fi
+    if [ -z "${VAGCAN_VERSION_CODE:-}" ]; then
+        VAGCAN_VERSION_CODE="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
+        export VAGCAN_VERSION_CODE
+    fi
     java_home="$(just _aa-java)"
     sdk_root="$(just _aa-sdk)"
     (cd "{{aa_dir}}" && JAVA_HOME="$java_home" ANDROID_HOME="$sdk_root" ANDROID_SDK_ROOT="$sdk_root" ./gradlew assembleDebug)
     echo "Built: {{aa_apk}}"
+
+# build the Android Auto release APK (uses VAGCAN_KEYSTORE_* or ~/.vagcan/android-signing.env when set, otherwise debug signing)
+aa-build-release: aa-rust
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ -z "${VAGCAN_KEYSTORE_PATH:-}" ] && [ -f "$HOME/.vagcan/android-signing.env" ]; then
+        # shellcheck disable=SC1091
+        source "$HOME/.vagcan/android-signing.env"
+    fi
+    if [ -z "${VAGCAN_VERSION_CODE:-}" ]; then
+        VAGCAN_VERSION_CODE="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
+        export VAGCAN_VERSION_CODE
+    fi
+    java_home="$(just _aa-java)"
+    sdk_root="$(just _aa-sdk)"
+    (cd "{{aa_dir}}" && JAVA_HOME="$java_home" ANDROID_HOME="$sdk_root" ANDROID_SDK_ROOT="$sdk_root" ./gradlew assembleRelease)
+    echo "Built: {{aa_release_apk}}"
 
 # run Android JVM unit tests
 aa-test: aa-rust

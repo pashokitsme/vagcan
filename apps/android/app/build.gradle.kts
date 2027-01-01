@@ -9,12 +9,52 @@ android {
     namespace = "dev.vagcan.dash"
     compileSdk = 36
 
+    val envVersionCode = System.getenv("VAGCAN_VERSION_CODE")?.toIntOrNull()
+    val envVersionName = System.getenv("VAGCAN_VERSION_NAME")?.takeIf { it.isNotBlank() }
+
     defaultConfig {
         applicationId = "dev.vagcan.dash"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.5.0-dev"
+        versionCode = envVersionCode ?: 1
+        versionName = envVersionName ?: "0.5.0-dev"
+    }
+
+    val keystorePath = System.getenv("VAGCAN_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
+    val keystorePassword = System.getenv("VAGCAN_KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
+    val keyAlias = System.getenv("VAGCAN_KEY_ALIAS")?.takeIf { it.isNotBlank() }
+    val keyPassword = System.getenv("VAGCAN_KEY_PASSWORD")?.takeIf { it.isNotBlank() }
+    val hasReleaseSigning = keystorePath != null &&
+        keystorePassword != null &&
+        keyAlias != null &&
+        keyPassword != null
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(keystorePath!!)
+                storePassword = keystorePassword
+                this.keyAlias = keyAlias
+                this.keyPassword = keyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("debug") {
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+        getByName("release") {
+            isMinifyEnabled = false
+            isShrinkResources = false
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
+        }
     }
 
     buildFeatures {
@@ -58,6 +98,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.activity:activity-compose:1.10.1")
+    implementation("androidx.fragment:fragment:1.8.6")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.0")
     implementation("androidx.core:core-ktx:1.16.0")
