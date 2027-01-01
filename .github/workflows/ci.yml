@@ -28,13 +28,13 @@ jobs:
     name: rustfmt
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           lfs: false
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
-      - uses: extractions/setup-just@v2
+      - uses: extractions/setup-just@v4
       - name: just fmt-check
         run: just fmt-check
 
@@ -42,7 +42,7 @@ jobs:
     name: clippy
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           lfs: false
       - uses: dtolnay/rust-toolchain@stable
@@ -53,7 +53,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev libudev-dev pkg-config
       # --all-targets is correct HERE: clippy should lint tests, benches and
       # examples too. It is only wrong for the dead-code job below.
-      - uses: extractions/setup-just@v2
+      - uses: extractions/setup-just@v4
       - name: just clippy
         run: just clippy
 
@@ -61,7 +61,7 @@ jobs:
     name: test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           lfs: false
       - uses: dtolnay/rust-toolchain@stable
@@ -73,7 +73,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: system deps for btleplug (BlueZ over D-Bus) and serialport (libudev)
         run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev libudev-dev pkg-config
-      - uses: extractions/setup-just@v2
+      - uses: extractions/setup-just@v4
       - name: just test (with the renderer for wasm)
         run: just test
 
@@ -83,14 +83,14 @@ jobs:
     name: e2e
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           lfs: false
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: system deps for btleplug (BlueZ over D-Bus) and serialport (libudev)
         run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev libudev-dev pkg-config
-      - uses: extractions/setup-just@v2
+      - uses: extractions/setup-just@v4
       - name: just e2e
         run: just e2e
 
@@ -98,7 +98,7 @@ jobs:
     name: no-std
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           lfs: false
       - uses: dtolnay/rust-toolchain@stable
@@ -117,7 +117,7 @@ jobs:
       #
       # The firmware itself is linted by the `firmware` job below: it is outside
       # the workspace, with its own toolchain file and `.cargo/config.toml`.
-      - uses: extractions/setup-just@v2
+      - uses: extractions/setup-just@v4
       - name: just no-std (vag-uds-transport, vag-uds-client, vag-uds-can, vag-dash-core)
         run: just no-std
 
@@ -134,7 +134,7 @@ jobs:
       # is linted exactly as shipped. An image built this way is not for flashing.
       VAGCAN_DASH_NO_CAR: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           lfs: false
       - uses: dtolnay/rust-toolchain@stable
@@ -150,7 +150,7 @@ jobs:
       # D-Bus), so the host half of this build needs libdbus. libudev: `serialport`.
       - name: system deps for the plan generator (btleplug, serialport)
         run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev libudev-dev pkg-config
-      - uses: extractions/setup-just@v2
+      - uses: extractions/setup-just@v4
       # fmt, then clippy three ways: with BLE (the default), without it (a board whose BLE
       # does not start), and with every feature — the only lint of the `bench` tools
       # (`cantest`, `cantx`, `rxprobe`) and of `rxwatch --features ack`, the car-run build.
@@ -170,7 +170,7 @@ jobs:
     name: research (roles-sweep, odis-dtc-dump)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           lfs: false
       - uses: dtolnay/rust-toolchain@stable
@@ -185,7 +185,7 @@ jobs:
       # `serialport` → libudev via pkg-config).
       - name: system deps for btleplug (BlueZ over D-Bus) and serialport (libudev)
         run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev libudev-dev pkg-config
-      - uses: extractions/setup-just@v2
+      - uses: extractions/setup-just@v4
       - name: just research-check (fmt, clippy, tests)
         run: just research-check
 
@@ -193,7 +193,7 @@ jobs:
     name: dead-code
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           lfs: false
       - uses: dtolnay/rust-toolchain@stable
@@ -205,7 +205,7 @@ jobs:
       # reports ~140 false positives ("fn main is never used"). --force-warn
       # sees through any #[allow(dead_code)]. The lints only WARN (exit 0), so we
       # fail the job ourselves when the check reports anything dead.
-      - uses: extractions/setup-just@v2
+      - uses: extractions/setup-just@v4
       # The recipe fails the job itself: the lints only warn, and --force-warn also lints
       # every dependency, so only a warning pointing into crates/ counts.
       - name: just dead-code
