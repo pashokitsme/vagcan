@@ -264,4 +264,46 @@ class SubscriptionDiffEngineTest {
         )
         assertTrue(same.isEmpty)
     }
+
+    @Test
+    fun restoreActiveRollsBackFailedSubscriptionBatchAndRetriesCleanly() {
+        val engine = SubscriptionDiffEngine()
+        val key1 = DidKey(0x7E0, 0x7E8, 0xF405)
+        val key2 = DidKey(0x7E0, 0x7E8, 0x202F)
+
+        val initial = engine.diffDesired(listOf(DesiredSubscription(key1, periodMs = 200)))
+        assertEquals(1, initial.toSubscribe.size)
+        val sub1Id = initial.toSubscribe.single().subId
+
+        // Snapshot before switching to key2, then roll back after simulated GATT write failure
+        val snapshot = engine.activeSubscriptions()
+        val failedSwitch = engine.diffDesired(listOf(DesiredSubscription(key2, periodMs = 200)))
+        assertEquals(listOf(sub1Id), failedSwitch.toUnsubscribe)
+        assertEquals(1, failedSwitch.toSubscribe.size)
+
+        engine.restoreActive(snapshot)
+        assertEquals(key1, engine.lookupBySubId(sub1Id))
+        assertEquals(1, engine.activeSubscriptions().size)
+
+        // Next apply retries the exact unsub + sub diff instead of getting stuck empty
+        val retry = engine.diffDesired(listOf(DesiredSubscription(key2, periodMs = 200)))
+        assertEquals(listOf(sub1Id), retry.toUnsubscribe)
+        assertEquals(1, retry.toSubscribe.size)
+        assertEquals(key2, retry.toSubscribe.single().key)
+
+        // Individual rejected subscription can be removed without affecting others
+        engine.removeByKey(key2)
+        assertTrue(engine.activeSubscriptions().isEmpty())
+    }
+
+    @Test
+    fun bleRequestSeqWrapsStrictlyInsideU8Range1To255() {
+        val first300 = (1..300).map { BleTelemetryService.nextRequestSeqU8(it) }
+        assertTrue(first300.all { it in 1..255 })
+        assertEquals(1, first300[0])
+        assertEquals(2, first300[1])
+        assertEquals(255, first300[254])
+        assertEquals(1, first300[255])
+        assertEquals(45, first300[299])
+    }
 }

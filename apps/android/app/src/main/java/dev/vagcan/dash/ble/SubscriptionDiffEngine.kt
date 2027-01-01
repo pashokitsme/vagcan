@@ -188,6 +188,20 @@ class SubscriptionDiffEngine(
 
     fun activeSubscriptions(): Map<DidKey, ActiveSub> = activeByKey.toMap()
 
+    fun restoreActive(snapshot: Map<DidKey, ActiveSub>) {
+        activeByKey.clear()
+        keyBySubId.clear()
+        for ((key, sub) in snapshot) {
+            activeByKey[key] = sub
+            keyBySubId[sub.subId] = key
+        }
+    }
+
+    fun removeByKey(key: DidKey) {
+        val removed = activeByKey.remove(key) ?: return
+        keyBySubId.remove(removed.subId)
+    }
+
     fun clear(): List<Int> {
         val activeIds = activeByKey.values.map { it.subId }
         activeByKey.clear()

@@ -108,7 +108,12 @@ fun CarTelemetryGrid(
         val maxTileRowHeight = if (compactLayout) 168.dp else 216.dp
         val maxChartRowHeight = if (compactLayout) 360.dp else 520.dp
         val totalGaps = gap * (rows.size - 1).coerceAtLeast(0)
-        val idealEvenHeight = ((maxHeight - totalGaps) / rows.size.coerceAtLeast(1)).coerceAtLeast(72.dp)
+        val usableHeight = (maxHeight - totalGaps).coerceAtLeast(1.dp)
+        // Allocate weighted shares so mixed Chart+Tile and 3/4-row pages never exceed maxHeight.
+        val totalWeight = rows.sumOf { row ->
+            if (row is CarGridRow.FullChart && hasMixedRows) 1.25 else 1.0
+        }.toFloat().coerceAtLeast(1f)
+        val unitRowHeight = usableHeight / totalWeight
 
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -121,11 +126,8 @@ fun CarTelemetryGrid(
                         val reading = if (isConnected) readings[key] else null
                         val setpointReading = if (isConnected) row.slot.toSetpointReadingKey()?.let { readings[it] } else null
                         val highlight = channelHighlights[key]
-                        val chartHeight = if (hasMixedRows) {
-                            (idealEvenHeight * 1.25f).coerceAtMost(maxChartRowHeight)
-                        } else {
-                            idealEvenHeight.coerceAtMost(maxChartRowHeight)
-                        }
+                        val chartWeight = if (hasMixedRows) 1.25f else 1.0f
+                        val chartHeight = (unitRowHeight * chartWeight).coerceAtMost(maxChartRowHeight)
                         CarChartTile(
                             slot = row.slot,
                             reading = reading,
@@ -140,7 +142,8 @@ fun CarTelemetryGrid(
                     }
 
                     is CarGridRow.TileRow -> {
-                        val rowHeight = idealEvenHeight.coerceAtMost(maxTileRowHeight)
+                        val rowHeight = unitRowHeight.coerceAtMost(maxTileRowHeight)
+                        val denseRow = rowHeight < 116.dp
                         val isSingleWideTile = row.slots.size == 1 && rows.size > 1
                         val narrowSurface = availableWidth < 500.dp
                         Row(
@@ -161,6 +164,7 @@ fun CarTelemetryGrid(
                                         setpointReading = setpointReading,
                                         highlight = highlight,
                                         compact = compactLayout,
+                                        denseRow = denseRow,
                                         modifier = Modifier
                                             .weight(1f)
                                             .fillMaxHeight(),
@@ -175,6 +179,7 @@ fun CarTelemetryGrid(
                                         highlight = highlight,
                                         compact = compactLayout,
                                         narrowSurface = narrowSurface,
+                                        denseRow = denseRow,
                                         modifier = Modifier
                                             .weight(1f)
                                             .fillMaxHeight(),
@@ -254,6 +259,7 @@ private fun CarNumericTile(
     highlight: AlarmHighlight?,
     compact: Boolean,
     narrowSurface: Boolean = false,
+    denseRow: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val (cardColor, borderColor, isAlarmed) = rememberAlarmVisualColors(highlight)
@@ -265,7 +271,10 @@ private fun CarNumericTile(
     val showRangeBar = remember(slot) { hasNumericRangeBar(slot) }
     val barBounds = resolveNumericBarBounds(slot, reading, setpointReading)
     val heroFontSize = when {
-        isLongState -> 24.sp
+        isLongState -> if (denseRow) 18.sp else 24.sp
+        denseRow && slot.hasSetpoint -> 28.sp
+        denseRow && showRangeBar -> 32.sp
+        denseRow -> 38.sp
         narrowSurface && slot.hasSetpoint -> 40.sp
         narrowSurface && showRangeBar -> 44.sp
         narrowSurface -> 48.sp
@@ -277,11 +286,12 @@ private fun CarNumericTile(
         else -> 68.sp
     }
     val unitFontSize = when {
+        denseRow -> 14.sp
         narrowSurface -> 18.sp
         compact -> 20.sp
         else -> 22.sp
     }
-    val hintFontSize = if (narrowSurface) 14.sp else 15.sp
+    val hintFontSize = if (denseRow) 12.sp else if (narrowSurface) 14.sp else 15.sp
     val valueColor = when {
         isAlarmed -> VagcanColors.Error
         reading != null -> VagcanColors.TextPrimary
@@ -299,7 +309,11 @@ private fun CarNumericTile(
                 .fillMaxSize()
                 .padding(
                     horizontal = if (compact) 14.dp else 20.dp,
-                    vertical = if (compact) 10.dp else 14.dp,
+                    vertical = when {
+                        denseRow -> 5.dp
+                        compact -> 10.dp
+                        else -> 14.dp
+                    },
                 ),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -310,10 +324,14 @@ private fun CarNumericTile(
             ) {
                 Text(
                     text = slot.label,
-                    style = if (compact) {
-                        MaterialTheme.typography.labelLarge
-                    } else {
-                        MaterialTheme.typography.titleSmall
+                    style = when {
+                        denseRow -> MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 14.sp,
+                            lineHeight = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        compact -> MaterialTheme.typography.labelLarge
+                        else -> MaterialTheme.typography.titleSmall
                     },
                     color = VagcanColors.TextSecondary,
                     maxLines = 1,
@@ -379,14 +397,14 @@ private fun CarNumericTile(
                 }
 
                 if (slot.hasSetpoint) {
-                    Spacer(modifier = Modifier.height(if (compact) 3.dp else 6.dp))
+                    Spacer(modifier = Modifier.height(if (denseRow) 1.dp else if (compact) 3.dp else 6.dp))
                     SetpointDriftSubline(
                         slot = slot,
                         reading = reading,
                         setpointReading = setpointReading,
                         isAlarmed = isAlarmed,
                         compact = compact,
-                        narrowSurface = narrowSurface,
+                        narrowSurface = narrowSurface || denseRow,
                     )
                 }
             }
@@ -415,6 +433,7 @@ private fun CarGaugeTile(
     setpointReading: LiveReading?,
     highlight: AlarmHighlight?,
     compact: Boolean,
+    denseRow: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val (cardColor, borderColor, isAlarmed) = rememberAlarmVisualColors(highlight)
@@ -510,8 +529,9 @@ private fun CarGaugeTile(
                     .fillMaxWidth(),
                 contentAlignment = Alignment.Center,
             ) {
-                val diameter = minOf(maxWidth, maxHeight).coerceAtLeast(64.dp)
+                val diameter = minOf(maxWidth, maxHeight).coerceAtLeast(32.dp)
                 val gaugeFontSize = when {
+                    diameter < 56.dp -> 14.sp
                     diameter < 86.dp -> 18.sp
                     compact -> 22.sp
                     diameter < 130.dp -> 26.sp
@@ -698,7 +718,7 @@ private fun CarGaugeTile(
                         color = driftToneColor(drift, setpointReading?.numericValue, isAlarmed),
                         maxLines = 1,
                     )
-                } else if (hasExplicitRange) {
+                } else if (!denseRow && hasExplicitRange) {
                     Text(
                         text = formatCarBound(minBound),
                         style = VagcanType.monoBody.copy(fontSize = 14.sp, lineHeight = 18.sp),
@@ -1313,25 +1333,31 @@ private fun SetpointDriftSubline(
     val drift = computeDriftDelta(reading, setpointReading)
     val driftText = formatSignedDrift(drift, slot.decimals)
     val driftColor = driftToneColor(drift, setpointReading?.numericValue, isAlarmed)
-    val labelStyle = if (compact || narrowSurface) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium
+    val labelStyle = if (narrowSurface) {
+        MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, lineHeight = 15.sp)
+    } else if (compact) {
+        MaterialTheme.typography.labelSmall
+    } else {
+        MaterialTheme.typography.labelMedium
+    }
     val numSize = when {
-        narrowSurface -> 15.sp
+        narrowSurface -> 14.sp
         compact -> 18.sp
         else -> 22.sp
     }
     val numStyle = VagcanType.monoTitle.copy(
         fontSize = numSize,
-        lineHeight = (numSize.value + 4f).sp,
+        lineHeight = (numSize.value + 3f).sp,
         fontWeight = FontWeight.SemiBold,
     )
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (narrowSurface) 10.dp else 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (narrowSurface) 8.dp else 16.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Text(
                 text = "SPEC",
@@ -1354,14 +1380,16 @@ private fun SetpointDriftSubline(
         )
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            Text(
-                text = "DRIFT",
-                style = labelStyle,
-                color = VagcanColors.TextSecondary,
-                maxLines = 1,
-            )
+            if (!narrowSurface) {
+                Text(
+                    text = "DRIFT",
+                    style = labelStyle,
+                    color = VagcanColors.TextSecondary,
+                    maxLines = 1,
+                )
+            }
             Text(
                 text = driftText,
                 style = numStyle,

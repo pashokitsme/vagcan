@@ -36,7 +36,7 @@ Copy the resulting single APK to the phone (USB, file server, messenger, etc.).
 
 > Single-APK builds work with this method; split APK bundles (`.apks`/`.xapk`) cannot receive the required install-source metadata.
 >
-> **CI signing note:** `.github/workflows/android-release.yml` signs the `latest` release APK with a persistent keystore when the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` are configured. Without those secrets, CI falls back to an ephemeral debug key (requiring an uninstall before updating).
+> **Signing note:** `.github/workflows/android-release.yml` signs the `latest` release APK with a persistent keystore when the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` are configured. For local builds (`just aa-build` and `just aa-build-release`) to use the same key so debug/release builds update in place over CI releases, set `VAGCAN_KEYSTORE_PATH`, `VAGCAN_KEYSTORE_PASSWORD`, `VAGCAN_KEY_ALIAS`, and `VAGCAN_KEY_PASSWORD` in the environment or in `~/.vagcan/android-signing.env` (`chmod 600`). Without those variables, builds fall back to the default Android debug keystore.
 
 ## 2. Install Shizuku-Next and KingInstaller
 
@@ -53,7 +53,7 @@ Download and install both APKs normally on the phone:
 2. Open **Shizuku-Next** and start the server via **Wireless debugging** (enable *Wireless debugging* in Android Developer options and pair with the code). Wait until it shows **Running**.
 3. Open **KingInstaller**:
    - Turn on the **Shizuku** toggle and grant Shizuku permission when prompted.
-   - Pick `app-debug.apk`, tap **Install**, and confirm in the system Package Installer dialog.
+   - Pick the downloaded or built APK (`vagcan-android-auto.apk`, `app-release.apk`, or `app-debug.apk`), tap **Install**, and confirm in the system Package Installer dialog.
    - Verify KingInstaller's post-install check turns green:
      - **Installed by:** `Play Store` (`com.android.vending`)
      - **Requested by:** `Package Installer` (`com.google.android.packageinstaller`)

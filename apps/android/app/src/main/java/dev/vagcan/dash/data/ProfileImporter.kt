@@ -96,12 +96,16 @@ class ProfileImporter(
                 )
             }
             val expectedSha256 = parsed.sha256 ?: headerSha
+                ?: return Result.failure(
+                    IOException("Missing $HEADER_VAGCAN_SHA256 integrity header for ${parsed.redactedUrl}"),
+                )
 
             val bytes = conn.inputStream.use { stream ->
                 readBounded(stream, maxBytes)
             }.getOrElse { err ->
+                val detail = sanitizeErrorDetail(err, parsed.token)
                 return Result.failure(
-                    IOException("Download failed for ${parsed.redactedUrl}: ${err.message}", err),
+                    IOException("Download failed for ${parsed.redactedUrl}: $detail"),
                 )
             }
 
@@ -148,7 +152,7 @@ class ProfileImporter(
         }
     }
 
-    private fun sanitizeErrorDetail(error: Exception, secretToken: String): String {
+    private fun sanitizeErrorDetail(error: Throwable, secretToken: String): String {
         val rawMessage = error.message?.trim().orEmpty()
         if (rawMessage.isEmpty()) return error.javaClass.simpleName
         val withoutQuery = rawMessage.substringBefore('?')

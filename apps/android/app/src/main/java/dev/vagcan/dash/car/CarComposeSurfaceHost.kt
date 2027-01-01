@@ -10,6 +10,7 @@ import android.os.Looper
 import android.util.Log
 import android.view.ContextThemeWrapper
 import android.view.Display
+import android.view.Surface
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -20,8 +21,11 @@ import androidx.car.app.CarContext
 import androidx.car.app.SurfaceCallback
 import androidx.car.app.SurfaceContainer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.unit.Density
 import androidx.core.graphics.drawable.toDrawable
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -63,6 +67,7 @@ class CarComposeSurfaceHost(
     private val _viewportFlow = MutableStateFlow(SurfaceViewport())
     val viewportFlow: StateFlow<SurfaceViewport> = _viewportFlow.asStateFlow()
 
+    private var activeSurface: Surface? = null
     private var virtualDisplay: VirtualDisplay? = null
     private var presentation: Presentation? = null
     private var lifecycleOwner: SurfaceLifecycleOwner? = null
@@ -98,7 +103,11 @@ class CarComposeSurfaceHost(
     }
 
     override fun onSurfaceDestroyed(surfaceContainer: SurfaceContainer) {
+        val destroyedSurface = surfaceContainer.surface
         runOnMain {
+            if (destroyedSurface != null && activeSurface != null && activeSurface !== destroyedSurface) {
+                return@runOnMain
+            }
             teardownSurfaceOnMain()
         }
     }
@@ -168,6 +177,7 @@ class CarComposeSurfaceHost(
                 owner = createdOwner,
             )
 
+            activeSurface = surface
             virtualDisplay = createdDisplay
             lifecycleOwner = createdOwner
             presentation = createdPresentation
@@ -220,8 +230,14 @@ class CarComposeSurfaceHost(
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             attachViewTreeOwners(this, owner)
             setContent {
-                VagcanTheme(carSurface = true) {
-                    content(viewportFlow)
+                val baseDensity = LocalDensity.current
+                // Keep head-unit typography deterministic regardless of phone accessibility fontScale.
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density = baseDensity.density, fontScale = 1f),
+                ) {
+                    VagcanTheme(carSurface = true) {
+                        content(viewportFlow)
+                    }
                 }
             }
         }
@@ -234,11 +250,16 @@ class CarComposeSurfaceHost(
             )
             attachViewTreeOwners(win.decorView, owner)
         }
-        pres.setContentView(composeView)
-        // Re-assert ViewTree owners on decorView after setContentView ensures decor tree is initialized.
-        pres.window?.decorView?.let { attachViewTreeOwners(it, owner) }
-        pres.show()
-        return pres
+        try {
+            pres.setContentView(composeView)
+            // Re-assert ViewTree owners on decorView after setContentView ensures decor tree is initialized.
+            pres.window?.decorView?.let { attachViewTreeOwners(it, owner) }
+            pres.show()
+            return pres
+        } catch (e: Exception) {
+            runCatching { pres.dismiss() }
+            throw e
+        }
     }
 
     private fun attachViewTreeOwners(view: View, owner: SurfaceLifecycleOwner) {
@@ -253,6 +274,7 @@ class CarComposeSurfaceHost(
         val pres = presentation
         val vd = virtualDisplay
 
+        activeSurface = null
         lifecycleOwner = null
         presentation = null
         virtualDisplay = null

@@ -8,12 +8,13 @@
 
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
 use anyhow::{Context, Result};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::oneshot;
+use tokio::sync::{Semaphore, oneshot};
 use tokio::task::JoinHandle;
 use vag_cli_core::report::Advice as _;
 
@@ -33,6 +34,12 @@ const READ_FOR: Duration = Duration::from_secs(10);
 /// Per-connection response write timeout.
 const WRITE_FOR: Duration = Duration::from_secs(10);
 
+/// Maximum concurrent client connections accepted by the transfer server.
+const MAX_CONCURRENT_CONNS: usize = 16;
+
+/// Lock out further token guesses after this many invalid-token attempts in one run.
+const MAX_INVALID_TOKEN_ATTEMPTS: u32 = 32;
+
 /// Running LAN HTTP transfer server metadata.
 #[derive(Debug, Clone)]
 pub struct ServerHandle {
@@ -41,17 +48,19 @@ pub struct ServerHandle {
 	pub advertised_host: Ipv4Addr,
 }
 
-/// Returns `true` when `ip` is a routable local-network IPv4 address reachable by a phone.
+/// Returns `true` when `ip` is a routable local-network IPv4 address (RFC 1918 private or
+/// RFC 6598 shared space) suitable for auto-detected phone-to-laptop LAN transfers.
 ///
-/// Rejects loopback, unspecified, link-local (`169.254.0.0/16`), and RFC 2544 benchmark /
-/// TUN FakeIP ranges (`198.18.0.0/15`).
+/// Rejects public IPv4, loopback, unspecified, link-local (`169.254.0.0/16`), multicast,
+/// broadcast, and RFC 2544 benchmark / TUN FakeIP ranges (`198.18.0.0/15`).
 fn is_usable_lan_ipv4(ip: Ipv4Addr) -> bool {
-	if ip.is_loopback() || ip.is_unspecified() || ip.is_link_local() || ip.is_multicast() || ip.is_broadcast() {
-		return false;
-	}
-	let [o0, o1, ..] = ip.octets();
-	// RFC 2544 benchmarking / host-local TUN (198.18.0.0/15) is unreachable from LAN peers.
-	!(o0 == 198 && (o1 & 0xfe) == 18)
+	ip.is_private() || is_cgnat_ipv4(ip)
+}
+
+/// Returns `true` when `ip` is allowed as an explicit `--host` transfer address
+/// (matches Android `QrImportUrl.isAllowedLanIpv4`: RFC 1918, RFC 6598, link-local, or loopback).
+fn is_allowed_host_ipv4(ip: Ipv4Addr) -> bool {
+	ip.is_private() || is_cgnat_ipv4(ip) || ip.is_link_local() || ip.is_loopback()
 }
 
 /// Returns `true` for RFC 6598 Shared Address Space (`100.64.0.0/10`).
@@ -111,6 +120,12 @@ pub fn resolve_host(explicit: Option<&str>) -> Result<Ipv4Addr> {
 						.help("pass your computer's LAN IPv4 address, e.g. `vagcan export-profile --qr --host 192.168.1.10`"),
 				);
 			}
+			if !is_allowed_host_ipv4(ip) {
+				return Err(
+					anyhow::anyhow!("--host {ip} is not a local network IPv4 address")
+						.help("pass a private (RFC 1918), shared (100.64.0.0/10), link-local, or loopback IPv4 address"),
+				);
+			}
 			Ok(ip)
 		}
 		None => detect_lan_ipv4().ok_or_else(|| {
@@ -137,14 +152,14 @@ struct ServerState {
 	bundle: Arc<Vec<u8>>,
 	sha256: String,
 	token: String,
+	failed_tokens: AtomicU32,
 }
 
 /// Start the tokenized in-memory HTTP/1.1 transfer server.
 ///
-/// Binds `127.0.0.1:<port>` when `host` is loopback (avoiding macOS firewall prompts in tests)
-/// and `0.0.0.0:<port>` otherwise so LAN peers on the selected interface can reach it.
-/// The returned task keeps serving multiple downloads until the returned `oneshot::Sender<()>`
-/// fires or is dropped.
+/// Binds directly to `(host, port)` so the cleartext transfer server is never exposed on
+/// unrelated or public network interfaces. The returned task keeps serving multiple downloads
+/// until the returned `oneshot::Sender<()>` fires or is dropped.
 pub async fn start(
 	vin: String,
 	bundle: Arc<Vec<u8>>,
@@ -153,19 +168,21 @@ pub async fn start(
 	port: u16,
 ) -> Result<(ServerHandle, JoinHandle<()>, oneshot::Sender<()>)> {
 	let token = generate_token()?;
-	let bind_ip = if host.is_loopback() {
-		Ipv4Addr::LOCALHOST
-	} else {
-		Ipv4Addr::UNSPECIFIED
-	};
-	let listener = TcpListener::bind((bind_ip, port))
+	let listener = TcpListener::bind((host, port))
 		.await
-		.with_context(|| format!("could not listen on {bind_ip}:{port}"))?;
+		.with_context(|| format!("could not listen on {host}:{port}"))?;
 	let bind_addr = listener.local_addr()?;
 	let actual_port = bind_addr.port();
 	let url = format!("http://{host}:{actual_port}{PROFILE_PATH_PREFIX}{vin}?t={token}");
 
-	let state = Arc::new(ServerState { vin, bundle, sha256, token });
+	let state = Arc::new(ServerState {
+		vin,
+		bundle,
+		sha256,
+		token,
+		failed_tokens: AtomicU32::new(0),
+	});
+	let conn_limit = Arc::new(Semaphore::new(MAX_CONCURRENT_CONNS));
 	let (shutdown_tx, mut shutdown_rx) = oneshot::channel::<()>();
 
 	let task = tokio::spawn(async move {
@@ -176,8 +193,13 @@ pub async fn start(
 					let Ok((stream, peer)) = accepted else {
 						continue;
 					};
+					let Ok(permit) = Arc::clone(&conn_limit).try_acquire_owned() else {
+						drop(stream);
+						continue;
+					};
 					let state = Arc::clone(&state);
 					tokio::spawn(async move {
+						let _permit = permit;
 						handle_connection(stream, peer, state).await;
 					});
 				}
@@ -410,8 +432,22 @@ fn respond(state: &ServerState, head: &str) -> (String, String, Option<String>, 
 			},
 		);
 	}
+	if state.failed_tokens.load(Ordering::Relaxed) >= MAX_INVALID_TOKEN_ATTEMPTS {
+		return (
+			method,
+			path,
+			client_name,
+			Reply::Error {
+				status: 429,
+				reason: "Too Many Requests",
+				allow: None,
+				body: "too many invalid token attempts; restart export-profile --qr\n",
+			},
+		);
+	}
 	let valid_token = extract_unique_token(req.query).is_some_and(|t| same_secret(t.as_bytes(), state.token.as_bytes()));
 	if !valid_token {
+		state.failed_tokens.fetch_add(1, Ordering::Relaxed);
 		return (
 			method,
 			path,
@@ -455,8 +491,10 @@ async fn handle_connection(mut stream: TcpStream, peer: SocketAddr, state: Arc<S
 	};
 
 	let (status, reason) = reply.status();
+	let safe_method: String = method.chars().filter(|c| c.is_ascii_graphic()).take(16).collect();
+	let safe_path: String = path.chars().filter(|c| c.is_ascii_graphic()).take(128).collect();
 	// Security hygiene: never log the query string (which holds the secret `?t=` token).
-	vag_cli_core::wire!("{method} {path} -> {status} {reason} ({})", peer.ip());
+	vag_cli_core::wire!("{safe_method} {safe_path} -> {status} {reason} ({})", peer.ip());
 
 	if let Ok(Ok(Some(sent_bytes))) = tokio::time::timeout(WRITE_FOR, reply.write_to(&mut stream)).await {
 		vag_cli_core::wire!("transferred {sent_bytes} bytes to {}", peer.ip());
@@ -688,17 +726,45 @@ mod tests {
 		let lan = resolve_host(Some("192.168.1.42")).unwrap();
 		assert_eq!(lan, Ipv4Addr::new(192, 168, 1, 42));
 
-		// Usable LAN / Tailscale filter must reject Clash FakeIP TUN (198.18.0.0/15) & local-only IPs.
+		let cgnat = resolve_host(Some("100.64.0.10")).unwrap();
+		assert_eq!(cgnat, Ipv4Addr::new(100, 64, 0, 10));
+
+		// Public and RFC 2544 TUN addresses must be rejected by --host.
+		assert!(resolve_host(Some("8.8.8.8")).is_err());
+		assert!(resolve_host(Some("198.18.0.1")).is_err());
+
+		// Usable LAN / shared-space filter must reject public, FakeIP TUN (198.18.0.0/15), & local-only IPs.
 		assert!(is_usable_lan_ipv4(Ipv4Addr::new(10, 0, 0, 2)));
 		assert!(is_usable_lan_ipv4(Ipv4Addr::new(192, 168, 1, 10)));
 		assert!(is_usable_lan_ipv4(Ipv4Addr::new(172, 16, 0, 5)));
-		assert!(is_usable_lan_ipv4(Ipv4Addr::new(100, 101, 67, 34)));
-		assert!(is_cgnat_ipv4(Ipv4Addr::new(100, 101, 67, 34)));
+		assert!(is_usable_lan_ipv4(Ipv4Addr::new(100, 64, 0, 10)));
+		assert!(is_cgnat_ipv4(Ipv4Addr::new(100, 64, 0, 10)));
 		assert!(!is_cgnat_ipv4(Ipv4Addr::new(100, 63, 255, 255)));
+		assert!(!is_usable_lan_ipv4(Ipv4Addr::new(8, 8, 8, 8)));
 		assert!(!is_usable_lan_ipv4(Ipv4Addr::new(198, 18, 0, 1)));
 		assert!(!is_usable_lan_ipv4(Ipv4Addr::new(198, 19, 255, 254)));
 		assert!(!is_usable_lan_ipv4(Ipv4Addr::LOCALHOST));
 		assert!(!is_usable_lan_ipv4(Ipv4Addr::new(169, 254, 1, 1)));
 		assert!(!is_usable_lan_ipv4(Ipv4Addr::UNSPECIFIED));
+	}
+
+	#[tokio::test]
+	async fn invalid_token_lockout_returns_429_after_limit() {
+		let bundle = Arc::new(b"test-bundle".to_vec());
+		let (handle, task, shutdown) = start("SIMVIN00000000001".to_string(), bundle, "0".repeat(64), Ipv4Addr::LOCALHOST, 0)
+			.await
+			.unwrap();
+		assert_eq!(handle.bind_addr.ip(), IpAddr::V4(Ipv4Addr::LOCALHOST));
+
+		let bad_req = "GET /p/SIMVIN00000000001?t=000000 HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n";
+		for _ in 0..MAX_INVALID_TOKEN_ATTEMPTS {
+			let (head, _) = send_raw(handle.bind_addr, bad_req.as_bytes()).await;
+			assert!(head.starts_with("HTTP/1.1 403 Forbidden\r\n"), "{head}");
+		}
+		let (locked_head, _) = send_raw(handle.bind_addr, bad_req.as_bytes()).await;
+		assert!(locked_head.starts_with("HTTP/1.1 429 Too Many Requests\r\n"), "{locked_head}");
+
+		let _ = shutdown.send(());
+		let _ = task.await;
 	}
 }

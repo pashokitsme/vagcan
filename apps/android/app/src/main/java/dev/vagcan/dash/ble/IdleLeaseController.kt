@@ -1,6 +1,7 @@
 package dev.vagcan.dash.ble
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -63,7 +64,7 @@ class IdleLeaseController(
                 return
             }
             lateinit var job: Job
-            job = scope.launch {
+            job = scope.launch(start = CoroutineStart.LAZY) {
                 delay(gracePeriodMs)
                 val shouldExpire = synchronized(lock) {
                     if (idleTimerJob === job && sources.isEmpty() && sessionActive) {
@@ -79,6 +80,7 @@ class IdleLeaseController(
                 }
             }
             idleTimerJob = job
+            job.start()
         }
     }
 

@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   vagcan makes zero public internet requests. Cleartext HTTP is enabled solely for
-  local LAN `.vagprofile` transfers (`vagcan export-profile` QR mode); `QrImportUrl`
-  strictly enforces literal RFC1918 / link-local / loopback IPv4 hosts and the exact
-  `/profile/<VIN>` path with tokenized SHA-256 verification at the app layer.
+  local-network `.vagprofile` transfers (`vagcan export-profile` QR mode); `QrImportUrl`
+  strictly enforces literal RFC 1918 / RFC 6598 (`100.64.0.0/10`) / link-local / loopback
+  IPv4 hosts and the `/p/<VIN>` (or legacy `/profile/<VIN>`) path with a per-run token
+  and required SHA-256 payload integrity check (`?sha256=` or `X-Vagcan-Sha256` header).
 -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="true" />

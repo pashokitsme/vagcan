@@ -717,8 +717,7 @@ class CarDashboardController(
                 else -> 1
             }
         }
-        val effectiveCount = if (listRows > 0) listRows else results.size
-        return maxOf(1, (effectiveCount + perPage - 1) / perPage)
+        return maxOf(1, (listRows + perPage - 1) / perPage)
     }
 
     private fun formatLiveReading(reading: LiveReading?, decimals: Int): String {

@@ -451,13 +451,44 @@ class CarDashboardStateTest {
         assertEquals(CarDashboardMode.FAULTS, controller.state.value.mode)
         assertEquals(listOf(false), hostActions.faultScanCalls)
 
-        // Populate 9 ECU fault results -> 3 pages (4, 4, 1)
+        // 9 clean ECUs (0 faults) must stay on a single page (no phantom pagination over empty state)
+        val cleanResults = (1..9).map { idx ->
+            UnitFaultResult(
+                requestId = 0x700 + idx,
+                responseId = 0x708 + idx,
+                unitName = "ECU $idx",
+                status = UnitFaultStatus.OK,
+            )
+        }
+        store.updateFaultScan {
+            FaultScanState(
+                scanning = false,
+                scannedAtMs = 5_000L,
+                results = cleanResults,
+            )
+        }
+        runCurrent()
+        assertEquals(1, controller.state.value.faultPageCount)
+        assertEquals(0, controller.state.value.faultPageIndex)
+
+        // Populate 9 actual DTCs across ECUs -> 3 pages (4, 4, 1)
         val results = (1..9).map { idx ->
             UnitFaultResult(
                 requestId = 0x700 + idx,
                 responseId = 0x708 + idx,
                 unitName = "ECU $idx",
                 status = UnitFaultStatus.OK,
+                faults = listOf(
+                    dev.vagcan.dash.core.DecodedDtcData(
+                        rawCodeHex = String.format("%06X", idx),
+                        displayCode = "P000$idx",
+                        text = "Fault $idx",
+                        statusByte = 0x09,
+                        isActive = true,
+                        isConfirmed = true,
+                        settled = true,
+                    ),
+                ),
             )
         }
         store.updateFaultScan {

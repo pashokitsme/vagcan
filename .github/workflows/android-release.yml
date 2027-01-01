@@ -5,10 +5,10 @@ on:
     branches: [master]
   workflow_dispatch:
 
-# Keep only the latest master build running so the rolling `latest` release never regresses.
+# Serialize master publishes so an in-flight release upload is never aborted mid-publish.
 concurrency:
   group: android-release-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -62,13 +62,22 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+          present=0
+          [ -n "$KEYSTORE_B64" ] && present=$((present + 1))
+          [ -n "$KEYSTORE_PASSWORD" ] && present=$((present + 1))
+          [ -n "$KEY_ALIAS" ] && present=$((present + 1))
+          [ -n "$KEY_PASSWORD" ] && present=$((present + 1))
+
+          if [ "$present" -eq 4 ]; then
             keystore_path="${RUNNER_TEMP}/vagcan-release.jks"
-            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$keystore_path"
+            printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > "$keystore_path"
             echo "keystore_path=$keystore_path" >> "$GITHUB_OUTPUT"
             echo "mode=release" >> "$GITHUB_OUTPUT"
-          else
+          elif [ "$present" -eq 0 ]; then
             echo "mode=debug-fallback" >> "$GITHUB_OUTPUT"
+          else
+            echo "error: partial ANDROID_KEYSTORE_* secrets configured ($present/4); refusing to fall back to ephemeral debug signing" >&2
+            exit 1
           fi
 
       - name: Run Android unit tests

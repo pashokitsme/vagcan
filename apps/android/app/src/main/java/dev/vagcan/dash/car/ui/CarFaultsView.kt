@@ -241,7 +241,7 @@ private fun FaultListDtcRow(
             .fillMaxWidth()
             .padding(
                 horizontal = if (compact) 16.dp else 20.dp,
-                vertical = if (compact) 10.dp else 13.dp,
+                vertical = if (compact) 7.dp else 9.dp,
             ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -255,20 +255,20 @@ private fun FaultListDtcRow(
 
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
                 text = titleText,
                 style = if (compact) {
                     MaterialTheme.typography.titleMedium.copy(
-                        fontSize = 21.sp,
-                        lineHeight = 26.sp,
+                        fontSize = 20.sp,
+                        lineHeight = 23.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
                 } else {
                     MaterialTheme.typography.titleLarge.copy(
-                        fontSize = 24.sp,
-                        lineHeight = 30.sp,
+                        fontSize = 22.sp,
+                        lineHeight = 26.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
                 },
@@ -279,8 +279,8 @@ private fun FaultListDtcRow(
             Text(
                 text = metaParts.joinToString(" \u00b7 "),
                 style = VagcanType.monoBody.copy(
-                    fontSize = if (compact) 16.sp else 18.sp,
-                    lineHeight = if (compact) 20.sp else 23.sp,
+                    fontSize = if (compact) 15.sp else 17.sp,
+                    lineHeight = if (compact) 18.sp else 20.sp,
                 ),
                 color = VagcanColors.TextSecondary,
                 maxLines = 1,
@@ -319,7 +319,7 @@ private fun FaultListUnitStatusRow(
             .fillMaxWidth()
             .padding(
                 horizontal = if (compact) 16.dp else 20.dp,
-                vertical = if (compact) 10.dp else 13.dp,
+                vertical = if (compact) 7.dp else 9.dp,
             ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

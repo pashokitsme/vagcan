@@ -77,9 +77,9 @@ fun CarDashboardRoot(
     val stableTopDp = with(density) { stableTopPx.toDp() }
     val hasActionStrip = stableTopDp > 48.dp
     val headerHeight = if (isCompact) {
-        (stableTopDp - topPad + 8.dp).coerceIn(60.dp, 84.dp)
+        (stableTopDp - topPad + 8.dp).coerceIn(62.dp, 84.dp)
     } else {
-        (stableTopDp - topPad + 10.dp).coerceIn(68.dp, 92.dp)
+        (stableTopDp - topPad + 10.dp).coerceIn(72.dp, 94.dp)
     }
     val rightPad by animateDpAsState(
         targetValue = with(density) { insets.right.toDp() } + outerMargin,
@@ -174,12 +174,20 @@ private fun CarTopHeaderBar(
         CarDashboardMode.FAULTS -> "ECU Faults"
     }
     val sublineFontSize = if (isCompact) 18.sp else 21.sp
+    val sublineLineHeight = if (isCompact) 22.sp else 25.sp
+    val sublineStyle = VagcanType.monoBody.copy(
+        fontSize = sublineFontSize,
+        lineHeight = sublineLineHeight,
+    )
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(barHeight)
-            .padding(top = if (centerWithActionStrip) 4.dp else 0.dp),
+            .padding(
+                top = if (centerWithActionStrip) 4.dp else 0.dp,
+                end = if (centerWithActionStrip) (if (isCompact) 220.dp else 280.dp) else 0.dp,
+            ),
         contentAlignment = Alignment.CenterStart,
     ) {
         // Two-line left-aligned header stack: keeps even long page titles (e.g.
@@ -231,17 +239,14 @@ private fun CarTopHeaderBar(
                     if (hasLeadingMeta) {
                         Text(
                             text = "\u00b7",
-                            style = VagcanType.monoBody.copy(fontSize = sublineFontSize),
+                            style = sublineStyle,
                             color = VagcanColors.Outline,
                             maxLines = 1,
                         )
                     }
                     Text(
                         text = formatVoltsText(state.voltsReading),
-                        style = VagcanType.monoBody.copy(
-                            fontSize = sublineFontSize,
-                            fontWeight = FontWeight.Medium,
-                        ),
+                        style = sublineStyle.copy(fontWeight = FontWeight.Medium),
                         color = if (state.voltsReading != null) VagcanColors.TextPrimary else VagcanColors.TextSecondary,
                         maxLines = 1,
                     )
@@ -253,7 +258,7 @@ private fun CarTopHeaderBar(
                     if (faultSummary != null) {
                         Text(
                             text = faultSummary,
-                            style = VagcanType.monoBody.copy(fontSize = sublineFontSize),
+                            style = sublineStyle,
                             color = VagcanColors.TextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -286,7 +291,7 @@ private fun CarTopHeaderBar(
                     if (hasLeadingMeta) {
                         Text(
                             text = "\u00b7",
-                            style = VagcanType.monoBody.copy(fontSize = sublineFontSize),
+                            style = sublineStyle,
                             color = VagcanColors.Outline,
                             maxLines = 1,
                         )
@@ -294,6 +299,7 @@ private fun CarTopHeaderBar(
                     DisconnectedStatusPill(
                         connectionState = state.connectionState,
                         fontSize = sublineFontSize,
+                        lineHeight = sublineLineHeight,
                     )
                 }
             }
@@ -341,6 +347,7 @@ private fun PageIndicatorCluster(
 private fun DisconnectedStatusPill(
     connectionState: BleConnectionState,
     fontSize: androidx.compose.ui.unit.TextUnit,
+    lineHeight: androidx.compose.ui.unit.TextUnit,
 ) {
     val dotColor = carConnectionColor(connectionState)
     val label = carConnectionLabel(connectionState)
@@ -357,7 +364,10 @@ private fun DisconnectedStatusPill(
         )
         Text(
             text = label,
-            style = VagcanType.monoBody.copy(fontSize = fontSize),
+            style = VagcanType.monoBody.copy(
+                fontSize = fontSize,
+                lineHeight = lineHeight,
+            ),
             color = VagcanColors.TextSecondary,
             maxLines = 1,
         )

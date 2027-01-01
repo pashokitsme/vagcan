@@ -235,7 +235,7 @@ mod tests {
 	fn side_by_side_card_fits_80_columns_for_v3_and_v4_and_honors_no_color() {
 		let side = vec![
 			SideLine::Bold("SIMVIN00000000001".to_string()),
-			SideLine::Muted("ODIS SK37X · schema v1".to_string()),
+			SideLine::Muted("ODIS SYNTH1 · schema v1".to_string()),
 			SideLine::Blank,
 			SideLine::Muted("15 units · 6463 channels".to_string()),
 			SideLine::Muted("5205 fault texts · 6 dash pages".to_string()),

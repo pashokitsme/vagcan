@@ -848,7 +848,11 @@ class BleTelemetryService : Service() {
             val end = minOf(offset + chunkLimit, frame.size)
             val chunk = frame.copyOfRange(offset, end)
             val writeStatus = enqueueGattOp(PendingGattOp.WRITE_CHARACTERISTIC, timeoutMs) {
-                writeCharacteristicCompat(gatt, rxChar, chunk)
+                if (activeGatt !== gatt) {
+                    false
+                } else {
+                    writeCharacteristicCompat(gatt, rxChar, chunk)
+                }
             }.getOrElse { return Result.failure(it) }
             if (writeStatus != BluetoothGatt.GATT_SUCCESS) {
                 return Result.failure(IllegalStateException("NUS RX write failed (status=$writeStatus)"))
@@ -868,8 +872,9 @@ class BleTelemetryService : Service() {
         }
 
         val desired = app.desiredSubscriptions()
-        val diff = synchronized(subscriptionLock) {
-            subscriptionDiffEngine.diffDesired(desired)
+        val (previousActive, diff) = synchronized(subscriptionLock) {
+            val prev = subscriptionDiffEngine.activeSubscriptions()
+            prev to subscriptionDiffEngine.diffDesired(desired)
         }
 
         // Coalesce all Unsubscribe + Subscribe frames into a single contiguous byte stream so
@@ -894,6 +899,9 @@ class BleTelemetryService : Service() {
                 val frame = encoded.getOrNull()
                 if (frame == null) {
                     Log.w(TAG, "encodeSubscribe(${spec.subId}) rejected: ${encoded.exceptionOrNull()?.message}")
+                    synchronized(subscriptionLock) {
+                        subscriptionDiffEngine.removeByKey(spec.key)
+                    }
                     continue
                 }
                 batch.write(frame)
@@ -906,6 +914,12 @@ class BleTelemetryService : Service() {
                         TAG,
                         "Batched subscription write (${diff.toUnsubscribe.size} unsub, ${diff.toSubscribe.size} sub, ${payload.size} B) failed: ${writeResult.exceptionOrNull()?.message}",
                     )
+                    // Roll back diff state if the board is still connected so the next apply retries cleanly.
+                    synchronized(subscriptionLock) {
+                        if (isHandshakeComplete && activeGatt != null) {
+                            subscriptionDiffEngine.restoreActive(previousActive)
+                        }
+                    }
                 }
             }
         }
@@ -972,137 +986,169 @@ class BleTelemetryService : Service() {
             )
         }
 
-        for ((index, unit) in units.withIndex()) {
-            if (!isHandshakeComplete || activeGatt == null) {
-                collected.add(
-                    UnitFaultResult(
-                        requestId = unit.requestId,
-                        responseId = unit.responseId,
-                        unitName = unit.displayLabel(),
-                        status = UnitFaultStatus.ERROR,
-                        error = "BLE disconnected during scan",
-                    ),
-                )
-                break
-            }
-
-            val label = unit.displayLabel()
-            telemetryStore.updateFaultScan {
-                it.copy(
-                    scanning = true,
-                    progressText = "Reading ${index + 1}/${units.size}: $label",
-                    results = collected.toList(),
-                )
-            }
-
-            val seq = allocateRequestSeq()
-            val encoded = app.mobileCore.encodeRequest(
-                seq = seq,
-                requestId = unit.requestId,
-                responseId = unit.responseId,
-                pdu = readDtcPdu,
-            )
-
-            val result = if (encoded.isFailure) {
-                UnitFaultResult(
-                    requestId = unit.requestId,
-                    responseId = unit.responseId,
-                    unitName = label,
-                    status = UnitFaultStatus.REFUSED,
-                    error = encoded.exceptionOrNull()?.message ?: "Request rejected by read-only guard",
-                )
-            } else {
-                val answerDeferred = CompletableDeferred<LinkOutcomeData>()
-                pendingAnswers[seq] = answerDeferred
-                try {
-                    val txRes = writeRxFramed(encoded.getOrThrow())
-                    if (txRes.isFailure) {
+        var scanCompletedNormally = false
+        try {
+            for ((index, unit) in units.withIndex()) {
+                if (!isHandshakeComplete || activeGatt == null) {
+                    collected.add(
                         UnitFaultResult(
                             requestId = unit.requestId,
                             responseId = unit.responseId,
-                            unitName = label,
+                            unitName = unit.displayLabel(),
                             status = UnitFaultStatus.ERROR,
-                            error = txRes.exceptionOrNull()?.message ?: "BLE write failed",
-                        )
-                    } else {
-                        val outcome = withTimeoutOrNull(BleConstants.DTC_REQUEST_TIMEOUT_MS) {
-                            answerDeferred.await()
-                        }
-                        when (outcome) {
-                            null, LinkOutcomeData.NoAnswer -> UnitFaultResult(
+                            error = "BLE disconnected during scan",
+                        ),
+                    )
+                    break
+                }
+
+                val label = unit.displayLabel()
+                telemetryStore.updateFaultScan {
+                    it.copy(
+                        scanning = true,
+                        progressText = "Reading ${index + 1}/${units.size}: $label",
+                        results = collected.toList(),
+                    )
+                }
+
+                val seq = allocateRequestSeq()
+                val encoded = app.mobileCore.encodeRequest(
+                    seq = seq,
+                    requestId = unit.requestId,
+                    responseId = unit.responseId,
+                    pdu = readDtcPdu,
+                )
+
+                var disconnectedMidUnit = false
+                val result = if (encoded.isFailure) {
+                    UnitFaultResult(
+                        requestId = unit.requestId,
+                        responseId = unit.responseId,
+                        unitName = label,
+                        status = UnitFaultStatus.REFUSED,
+                        error = encoded.exceptionOrNull()?.message ?: "Request rejected by read-only guard",
+                    )
+                } else {
+                    val answerDeferred = CompletableDeferred<LinkOutcomeData>()
+                    pendingAnswers[seq] = answerDeferred
+                    try {
+                        val txRes = writeRxFramed(encoded.getOrThrow())
+                        if (txRes.isFailure) {
+                            UnitFaultResult(
                                 requestId = unit.requestId,
                                 responseId = unit.responseId,
                                 unitName = label,
-                                status = UnitFaultStatus.NO_ANSWER,
+                                status = UnitFaultStatus.ERROR,
+                                error = txRes.exceptionOrNull()?.message ?: "BLE write failed",
                             )
-
-                            is LinkOutcomeData.Refused -> UnitFaultResult(
-                                requestId = unit.requestId,
-                                responseId = unit.responseId,
-                                unitName = label,
-                                status = UnitFaultStatus.REFUSED,
-                                error = outcome.reason,
-                            )
-
-                            is LinkOutcomeData.BusError -> UnitFaultResult(
-                                requestId = unit.requestId,
-                                responseId = unit.responseId,
-                                unitName = label,
-                                status = UnitFaultStatus.BUS_ERROR,
-                                error = outcome.reason,
-                            )
-
-                            is LinkOutcomeData.Pdu -> {
-                                val decoded = profile.decodeDtcPdu(unit.requestId, outcome.bytes)
-                                decoded.fold(
-                                    onSuccess = { dtcs ->
-                                        UnitFaultResult(
-                                            requestId = unit.requestId,
-                                            responseId = unit.responseId,
-                                            unitName = label,
-                                            status = UnitFaultStatus.OK,
-                                            faults = dtcs,
-                                        )
-                                    },
-                                    onFailure = { err ->
-                                        UnitFaultResult(
-                                            requestId = unit.requestId,
-                                            responseId = unit.responseId,
-                                            unitName = label,
-                                            status = UnitFaultStatus.ERROR,
-                                            error = err.message ?: "DTC decode failed",
-                                        )
+                        } else {
+                            val awaitResult = try {
+                                Result.success(
+                                    withTimeoutOrNull(BleConstants.DTC_REQUEST_TIMEOUT_MS) {
+                                        answerDeferred.await()
                                     },
                                 )
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                disconnectedMidUnit = true
+                                Result.failure(e)
+                            }
+                            if (awaitResult.isFailure) {
+                                UnitFaultResult(
+                                    requestId = unit.requestId,
+                                    responseId = unit.responseId,
+                                    unitName = label,
+                                    status = UnitFaultStatus.ERROR,
+                                    error = awaitResult.exceptionOrNull()?.message ?: "BLE disconnected during scan",
+                                )
+                            } else {
+                                when (val outcome = awaitResult.getOrNull()) {
+                                    null, LinkOutcomeData.NoAnswer -> UnitFaultResult(
+                                        requestId = unit.requestId,
+                                        responseId = unit.responseId,
+                                        unitName = label,
+                                        status = UnitFaultStatus.NO_ANSWER,
+                                    )
+
+                                    is LinkOutcomeData.Refused -> UnitFaultResult(
+                                        requestId = unit.requestId,
+                                        responseId = unit.responseId,
+                                        unitName = label,
+                                        status = UnitFaultStatus.REFUSED,
+                                        error = outcome.reason,
+                                    )
+
+                                    is LinkOutcomeData.BusError -> UnitFaultResult(
+                                        requestId = unit.requestId,
+                                        responseId = unit.responseId,
+                                        unitName = label,
+                                        status = UnitFaultStatus.BUS_ERROR,
+                                        error = outcome.reason,
+                                    )
+
+                                    is LinkOutcomeData.Pdu -> {
+                                        val decoded = profile.decodeDtcPdu(unit.requestId, outcome.bytes)
+                                        decoded.fold(
+                                            onSuccess = { dtcs ->
+                                                UnitFaultResult(
+                                                    requestId = unit.requestId,
+                                                    responseId = unit.responseId,
+                                                    unitName = label,
+                                                    status = UnitFaultStatus.OK,
+                                                    faults = dtcs,
+                                                )
+                                            },
+                                            onFailure = { err ->
+                                                UnitFaultResult(
+                                                    requestId = unit.requestId,
+                                                    responseId = unit.responseId,
+                                                    unitName = label,
+                                                    status = UnitFaultStatus.ERROR,
+                                                    error = err.message ?: "DTC decode failed",
+                                                )
+                                            },
+                                        )
+                                    }
+                                }
                             }
                         }
+                    } finally {
+                        pendingAnswers.remove(seq)
                     }
-                } finally {
-                    pendingAnswers.remove(seq)
+                }
+
+                collected.add(result)
+                telemetryStore.updateFaultScan {
+                    it.copy(
+                        scanning = true,
+                        results = collected.toList(),
+                    )
+                }
+
+                if (disconnectedMidUnit) {
+                    break
+                }
+
+                if (index + 1 < units.size) {
+                    delay(BleConstants.DTC_PACE_MS)
                 }
             }
-
-            collected.add(result)
+            scanCompletedNormally = true
+        } finally {
             telemetryStore.updateFaultScan {
                 it.copy(
-                    scanning = true,
+                    scanning = false,
+                    progressText = if (scanCompletedNormally) null else "Fault scan interrupted",
+                    scannedAtMs = if (collected.isNotEmpty() || scanCompletedNormally) {
+                        System.currentTimeMillis()
+                    } else {
+                        it.scannedAtMs
+                    },
+                    includeAllStatus = includeAllStatus,
                     results = collected.toList(),
                 )
             }
-
-            if (index + 1 < units.size) {
-                delay(BleConstants.DTC_PACE_MS)
-            }
-        }
-
-        telemetryStore.updateFaultScan {
-            it.copy(
-                scanning = false,
-                progressText = null,
-                scannedAtMs = System.currentTimeMillis(),
-                includeAllStatus = includeAllStatus,
-                results = collected.toList(),
-            )
         }
     }
 
@@ -1150,14 +1196,23 @@ class BleTelemetryService : Service() {
                             did = key.did,
                             pdu = outcome.bytes,
                         )
-                        decoded.onSuccess { list ->
-                            telemetryStore.recordDecodedReadings(
-                                requestId = key.requestId,
-                                did = key.did,
-                                boardAtMs = piece.atMs,
-                                decoded = list,
-                            )
-                        }
+                        decoded.fold(
+                            onSuccess = { list ->
+                                telemetryStore.recordDecodedReadings(
+                                    requestId = key.requestId,
+                                    did = key.did,
+                                    boardAtMs = piece.atMs,
+                                    decoded = list,
+                                )
+                            },
+                            onFailure = {
+                                telemetryStore.clearReadingsForDid(
+                                    requestId = key.requestId,
+                                    did = key.did,
+                                    boardAtMs = piece.atMs,
+                                )
+                            },
+                        )
                     }
 
                     LinkOutcomeData.NoAnswer,
@@ -1192,6 +1247,10 @@ class BleTelemetryService : Service() {
         connectJob = null
 
         teardownActiveGatt(sendUnsubscribe = true)
+        if (!intentionalDisconnect || app.idleLeaseController.isActive()) {
+            // A client re-acquired the lease while teardown was in flight — do not stop the service.
+            return
+        }
         telemetryStore.clearSessionTelemetry(BleConnectionState.DISCONNECTED)
 
         if (isForegrounded) {
@@ -1206,10 +1265,14 @@ class BleTelemetryService : Service() {
             subscriptionDiffEngine.clear()
         }
         if (sendUnsubscribe && isHandshakeComplete && activeGatt != null && activeIds.isNotEmpty()) {
-            withTimeoutOrNull(DISCONNECT_UNSUB_BUDGET_MS) {
-                for (subId in activeIds) {
-                    val frame = app.mobileCore.encodeUnsubscribe(subId)
-                    writeRxFramed(frame, timeoutMs = 400L)
+            val batch = java.io.ByteArrayOutputStream(activeIds.size * 8)
+            for (subId in activeIds) {
+                batch.write(app.mobileCore.encodeUnsubscribe(subId))
+            }
+            val payload = batch.toByteArray()
+            if (payload.isNotEmpty()) {
+                withTimeoutOrNull(DISCONNECT_UNSUB_BUDGET_MS) {
+                    writeRxFramed(payload, timeoutMs = DISCONNECT_UNSUB_BUDGET_MS)
                 }
             }
         }
@@ -1244,11 +1307,13 @@ class BleTelemetryService : Service() {
             gatt.close()
         } catch (_: Exception) {
         }
-        if (activeGatt === gatt) {
-            activeGatt = null
-            rxCharacteristic = null
-            txCharacteristic = null
+        if (activeGatt !== gatt) {
+            // Stale disconnect callback from an already-replaced GATT instance; never touch the live link.
+            return
         }
+        activeGatt = null
+        rxCharacteristic = null
+        txCharacteristic = null
 
         isHandshakeComplete = false
         activeGattOp = null
@@ -1307,6 +1372,12 @@ class BleTelemetryService : Service() {
 
     private val gattCallback = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
+            if (gatt !== activeGatt) {
+                if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+                    runCatching { gatt.close() }
+                }
+                return
+            }
             if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
                 connectDeferred?.complete(status)
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED || status != BluetoothGatt.GATT_SUCCESS) {
@@ -1320,12 +1391,14 @@ class BleTelemetryService : Service() {
         }
 
         override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
+            if (gatt !== activeGatt) return
             if (activeGattOp == PendingGattOp.DISCOVER_SERVICES) {
                 gattQueue.complete(status)
             }
         }
 
         override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, status: Int) {
+            if (gatt !== activeGatt) return
             if (status == BluetoothGatt.GATT_SUCCESS && mtu >= BleConstants.MIN_ATT_MTU) {
                 negotiatedMtu = mtu
                 writeChunkSize = (mtu - BleConstants.ATT_HEADER_BYTES)
@@ -1342,6 +1415,7 @@ class BleTelemetryService : Service() {
             descriptor: BluetoothGattDescriptor,
             status: Int,
         ) {
+            if (gatt !== activeGatt) return
             if (activeGattOp == PendingGattOp.WRITE_DESCRIPTOR) {
                 gattQueue.complete(status)
             }
@@ -1352,6 +1426,7 @@ class BleTelemetryService : Service() {
             characteristic: BluetoothGattCharacteristic,
             status: Int,
         ) {
+            if (gatt !== activeGatt) return
             if (activeGattOp == PendingGattOp.WRITE_CHARACTERISTIC) {
                 gattQueue.complete(status)
             }
@@ -1363,6 +1438,7 @@ class BleTelemetryService : Service() {
             characteristic: BluetoothGattCharacteristic,
             value: ByteArray,
         ) {
+            if (gatt !== activeGatt) return
             if (characteristic.uuid == BleConstants.NUS_TX) {
                 rxNotificationChannel.trySend(value)
             }
@@ -1375,6 +1451,7 @@ class BleTelemetryService : Service() {
             gatt: BluetoothGatt,
             characteristic: BluetoothGattCharacteristic,
         ) {
+            if (gatt !== activeGatt) return
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU &&
                 characteristic.uuid == BleConstants.NUS_TX
             ) {
@@ -1494,13 +1571,10 @@ class BleTelemetryService : Service() {
         telemetryStore.setSavedBoard(address, name)
     }
 
-    private fun allocateRequestSeq(): Int {
-        val raw = nextRequestSeq.getAndIncrement()
-        val seq = ((raw - 1) and 0xFFFF)
-        return if (seq == 0) 1 else seq
-    }
+    private fun allocateRequestSeq(): Int = nextRequestSeqU8(nextRequestSeq.getAndIncrement())
 
     companion object {
+        internal fun nextRequestSeqU8(raw: Int): Int = ((raw - 1) and 0x7FFFFFFF) % 255 + 1
         private const val TAG = "VagcanBleService"
         private const val CHANNEL_ID = "vagcan_ble"
         private const val NOTIF_ID = 1009

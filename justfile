@@ -194,7 +194,7 @@ aa-rust:
         rustup target add aarch64-linux-android
     fi
     ndk_home="$(just _aa-ndk)"
-    ANDROID_NDK_HOME="$ndk_home" cargo ndk -t arm64-v8a --platform 29 -o "{{aa_jni_dir}}" build --release -p vag-mobile-core --lib
+    ANDROID_NDK_HOME="$ndk_home" ANDROID_NDK_ROOT="$ndk_home" cargo ndk -t arm64-v8a --platform 29 -o "{{aa_jni_dir}}" build --release -p vag-mobile-core --lib
     rm -rf "{{aa_uniffi_out}}"
     mkdir -p "{{aa_uniffi_out}}"
     cargo run --release -q -p vag-mobile-core --features bindgen --bin uniffi-bindgen -- \
@@ -206,8 +206,10 @@ aa-build: aa-rust
     #!/usr/bin/env bash
     set -euo pipefail
     if [ -z "${VAGCAN_KEYSTORE_PATH:-}" ] && [ -f "$HOME/.vagcan/android-signing.env" ]; then
+        set -a
         # shellcheck disable=SC1091
         source "$HOME/.vagcan/android-signing.env"
+        set +a
     fi
     if [ -z "${VAGCAN_VERSION_CODE:-}" ]; then
         VAGCAN_VERSION_CODE="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
@@ -223,8 +225,10 @@ aa-build-release: aa-rust
     #!/usr/bin/env bash
     set -euo pipefail
     if [ -z "${VAGCAN_KEYSTORE_PATH:-}" ] && [ -f "$HOME/.vagcan/android-signing.env" ]; then
+        set -a
         # shellcheck disable=SC1091
         source "$HOME/.vagcan/android-signing.env"
+        set +a
     fi
     if [ -z "${VAGCAN_VERSION_CODE:-}" ]; then
         VAGCAN_VERSION_CODE="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
@@ -317,7 +321,7 @@ aa-dhu *args:
         xattr -dr com.apple.quarantine "$dhu_dir" 2>/dev/null || true
     fi
     if ! "$adb_bin" get-state >/dev/null 2>&1; then
-        echo "error: no Android device connected via adb. Connect Pixel 9 via USB or 'adb connect <ip>:<port>' and check 'adb devices'." >&2
+        echo "error: no Android device connected via adb. Connect an Android phone via USB or 'adb connect <ip>:<port>' and check 'adb devices'." >&2
         exit 1
     fi
     "$adb_bin" forward tcp:5277 tcp:5277

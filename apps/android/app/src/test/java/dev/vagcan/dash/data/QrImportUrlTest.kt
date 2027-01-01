@@ -38,7 +38,7 @@ class QrImportUrlTest {
             "10.0.0.5",
             "172.16.4.10",
             "172.31.255.1",
-            "100.101.67.34",
+            "100.64.0.10",
             "169.254.1.2",
             "127.0.0.1",
         )
@@ -180,6 +180,29 @@ class QrImportUrlTest {
             worker.join(2_000)
             assertArrayEquals(payload, downloaded.bytes)
             assertEquals(validSha256, downloaded.expectedSha256)
+        }
+
+        // Compact URL without X-Vagcan-Sha256 response header must be rejected (never skip SHA-256)
+        ServerSocket(0).use { server ->
+            val port = server.localPort
+            val payload = byteArrayOf(0x1f, 0x8b.toByte(), 0x08, 0x00)
+            val worker = thread {
+                server.accept().use { socket ->
+                    socket.getInputStream().read(ByteArray(1024))
+                    val head = "HTTP/1.1 200 OK\r\n" +
+                        "Content-Type: application/gzip\r\n" +
+                        "Content-Length: ${payload.size}\r\n" +
+                        "Connection: close\r\n\r\n"
+                    socket.getOutputStream().write(head.toByteArray())
+                    socket.getOutputStream().write(payload)
+                    socket.getOutputStream().flush()
+                }
+            }
+            val url = "http://127.0.0.1:$port$samplePath?t=$secretToken"
+            val result = importer.downloadFromLanUrl(url)
+            worker.join(2_000)
+            assertTrue("expected failure when X-Vagcan-Sha256 header is missing", result.isFailure)
+            assertFalse(result.exceptionOrNull()?.message.orEmpty().contains(secretToken))
         }
     }
 
