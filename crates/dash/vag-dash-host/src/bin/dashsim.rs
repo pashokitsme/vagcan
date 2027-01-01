@@ -645,7 +645,7 @@ mod preview {
 	use std::io::Write;
 	use std::path::Path;
 	use vag_dash_host::frame::Pixels;
-	use vag_dash_render::frame::Adapter;
+	use vag_dash_render::frame::{Adapter, BleHost};
 	use vag_dash_render::render::Report;
 	use vag_dash_render::stopwatch::{self, Labels, Stopwatch, Words};
 	use vag_dash_render::{Board, Cell, Deviation, Faults, Frame, Links, Rates, Theme, draw_with};
@@ -950,6 +950,39 @@ mod preview {
 				},
 			));
 		}
+
+		// The BLE host ("quiet OLED") screen.
+		let ble_screens = [
+			(
+				"ble-host-active",
+				BleHost {
+					subs: 6,
+					readings_per_s: Some(32),
+					notifies_per_s: Some(10),
+					can_exch_per_s: Some(42),
+				},
+			),
+			(
+				"ble-host-measuring",
+				BleHost {
+					subs: 1,
+					readings_per_s: None,
+					notifies_per_s: None,
+					can_exch_per_s: None,
+				},
+			),
+		];
+		for (name, state) in ble_screens {
+			shots.push(shot(
+				name,
+				&Frame::BleHost(state),
+				Board {
+					links: Links::NONE,
+					rates: None,
+					faults: None,
+				},
+			));
+		}
 		shots
 	}
 
@@ -1111,8 +1144,11 @@ mod tests {
 		let shots = preview::render_all();
 		// Values ×4 links, two cells, a long label, a drifting page, the chart ×2, a drifting
 		// chart; the fault badge on values ×7 (one a `?`, two over an alarm) and the chart ×3;
-		// the stopwatch ×3 for two marks and ×4 for three (one a `?`); the adapter ×3.
-		assert_eq!(shots.len(), 30);
+		// the stopwatch ×3 for two marks and ×4 for three (one a `?`); the adapter ×3; BLE host ×2.
+		assert_eq!(shots.len(), 32);
+		for shot in shots.iter().filter(|s| s.name.starts_with("preview-ble-host-")) {
+			assert_eq!(shot.report, vag_dash_render::render::Report::default(), "{}", shot.name);
+		}
 		let mut names: Vec<&str> = shots.iter().map(|s| s.name.as_str()).collect();
 		assert!(names.iter().all(|n| n.starts_with("preview-")), "{names:?}");
 		names.sort_unstable();

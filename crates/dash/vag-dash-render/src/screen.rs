@@ -91,8 +91,17 @@ pub enum Outcome {
 	/// [`Command::Next`] or [`Command::Previous`] while the stopwatch is up: ignored, so an
 	/// accidental page turn does not end a run. Only [`Command::Stopwatch`] leaves it.
 	StopwatchHeld,
-	/// [`Command::Stopwatch`] on the adapter screen, which has no stopwatch.
+	/// A command that does nothing on the current screen: [`Command::Stopwatch`] on the adapter
+	/// screen, or any command while the BLE host ("quiet OLED") screen holds the glass.
 	Ignored,
+}
+
+/// Which surface the glass last showed.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Surface {
+	Page,
+	Adapter,
+	BleHost,
 }
 
 /// The plan's alarms and what the glass showed last.
@@ -101,10 +110,9 @@ pub enum Outcome {
 /// image is built, or a `Vec` on a laptop.
 pub struct Screen<'a, S> {
 	alarms: Alarms<'a, S>,
-	/// The last frame was the adapter's, not a page.
-	adapter: bool,
-	/// The page the last page frame drew: `None` before the first and after the
-	/// adapter screen.
+	/// Which surface the last frame drew.
+	surface: Surface,
+	/// The page the last page frame drew: `None` before the first and after a non-page screen.
 	drawn: Option<u8>,
 	/// The alarm page the last frame showed.
 	alarm_page: Option<PageId>,
@@ -129,7 +137,7 @@ impl<'a, S: AsRef<[Slot]> + AsMut<[Slot]>> Screen<'a, S> {
 	pub fn new(rules: &'a [Alarm], pages: &'a [Page], slots: S, stopwatch: bool) -> Self {
 		Screen {
 			alarms: Alarms::new(rules, pages, slots),
-			adapter: false,
+			surface: Surface::Page,
 			drawn: None,
 			alarm_page: None,
 			silenced: false,
@@ -143,7 +151,7 @@ impl<'a, S: AsRef<[Slot]> + AsMut<[Slot]>> Screen<'a, S> {
 	/// how many pages the board holds; `value_of` answers the latest value of a
 	/// plan channel by index, `None` where it is stale or never answered.
 	pub fn frame(&mut self, cursor: u8, pages: u8, now_ms: u64, value_of: impl Fn(u16) -> Option<f32>) -> Glass {
-		self.adapter = false;
+		self.surface = Surface::Page;
 		let shown = self
 			.alarms
 			.poll_with(PageId(u16::from(cursor)), |channel: ChannelId| value_of(channel.0), now_ms)
@@ -188,7 +196,18 @@ impl<'a, S: AsRef<[Slot]> + AsMut<[Slot]>> Screen<'a, S> {
 	/// nothing is read meanwhile, and a run left open across it would be timed from
 	/// a launch minutes old; [`Screen::stopwatch_turns`] counts the mode ending.
 	pub fn adapter(&mut self) {
-		self.adapter = true;
+		self.surface = Surface::Adapter;
+		self.drawn = None;
+		self.set_stopwatch(false);
+		self.alarms.glass_lost();
+	}
+
+	/// One frame of the BLE host ("quiet OLED") screen, in place of [`Screen::frame`].
+	/// Alarms are suspended without silencing, any active stopwatch ends (counted by
+	/// [`Screen::stopwatch_turns`]), and all local commands return [`Outcome::Ignored`]
+	/// until [`Screen::frame`] restores normal pages with `page_changed = true`.
+	pub fn ble_host(&mut self) {
+		self.surface = Surface::BleHost;
 		self.drawn = None;
 		self.set_stopwatch(false);
 		self.alarms.glass_lost();
@@ -197,15 +216,17 @@ impl<'a, S: AsRef<[Slot]> + AsMut<[Slot]>> Screen<'a, S> {
 	/// What the driver asked for, from whichever input, with `pages` the number of pages the
 	/// cursor runs over. The rules, in order — the first that applies decides:
 	///
-	/// 1. **The adapter screen:** [`Command::Next`] and [`Command::Previous`] move the cursor,
+	/// 1. **The BLE host ("quiet OLED") screen:** every command is ignored ([`Outcome::Ignored`])
+	///    without moving the cursor, silencing suspended alarms, or opening the stopwatch.
+	/// 2. **The adapter screen:** [`Command::Next`] and [`Command::Previous`] move the cursor,
 	///    wrapping; nothing is polled there, so there is no alarm to silence.
 	///    [`Command::Stopwatch`] is ignored: the adapter screen has no stopwatch.
-	/// 2. **An alarm owns the glass:** any command silences every alarm on it, and does nothing
+	/// 3. **An alarm owns the glass:** any command silences every alarm on it, and does nothing
 	///    else.
-	/// 3. **The stopwatch is up:** [`Command::Next`] and [`Command::Previous`] are ignored, so an
+	/// 4. **The stopwatch is up:** [`Command::Next`] and [`Command::Previous`] are ignored, so an
 	///    accidental page turn does not end a run; [`Command::Stopwatch`] leaves it, back to the
 	///    page it came from.
-	/// 4. **Otherwise:** [`Command::Next`] and [`Command::Previous`] turn the page, wrapping;
+	/// 5. **Otherwise:** [`Command::Next`] and [`Command::Previous`] turn the page, wrapping;
 	///    [`Command::Stopwatch`] opens the stopwatch — or, in a plan with no `[stopwatch]`,
 	///    nothing ([`Outcome::NoStopwatch`]).
 	///
@@ -213,12 +234,16 @@ impl<'a, S: AsRef<[Slot]> + AsMut<[Slot]>> Screen<'a, S> {
 	/// has it can (`ARCHITECTURE.md`, "Permanent dash invariants" — input is commands): a page turn never ends a run.
 	/// [`Screen::stopwatch_turns`] counts the mode turning, whichever way.
 	pub fn command(&mut self, command: Command, cursor: &mut u8, pages: u8) -> Outcome {
-		if self.adapter {
-			return match command {
-				Command::Next => page(cursor, pages::next(*cursor, pages)),
-				Command::Previous => page(cursor, pages::previous(*cursor, pages)),
-				Command::Stopwatch => Outcome::Ignored,
-			};
+		match self.surface {
+			Surface::BleHost => return Outcome::Ignored,
+			Surface::Adapter => {
+				return match command {
+					Command::Next => page(cursor, pages::next(*cursor, pages)),
+					Command::Previous => page(cursor, pages::previous(*cursor, pages)),
+					Command::Stopwatch => Outcome::Ignored,
+				};
+			}
+			Surface::Page => {}
 		}
 		if self.alarms.press() == Press::Silenced {
 			self.silenced = true;
@@ -1271,5 +1296,47 @@ mod tests {
 		assert_eq!((glass.page, glass.offending, glass.missed, glass.change), (0, None, None, None));
 		assert_eq!(screen.command(Command::Next, &mut cursor, 2), Outcome::Paged);
 		assert_eq!(cursor, 1);
+	}
+
+	#[test]
+	fn ble_host_suppresses_all_commands_closes_stopwatch_and_restores_alarms_on_return() {
+		let mut screen = screen();
+		let mut cursor = 1;
+		// Start with an active stopwatch and verify ble_host() ends it and counts the turn.
+		screen.frame(cursor, PAGES, 0, Car::calm().value_of());
+		assert_eq!(screen.command(Command::Stopwatch, &mut cursor, PAGES), Outcome::StopwatchOn);
+		assert!(screen.stopwatch());
+		let turns = screen.stopwatch_turns();
+
+		screen.ble_host();
+		assert!(!screen.stopwatch() && !screen.stopwatch_on_glass());
+		assert_eq!(screen.stopwatch_turns(), turns.wrapping_add(1));
+
+		// Every local command is ignored while on BleHost and never moves the cursor.
+		for cmd in [Command::Next, Command::Previous, Command::Stopwatch] {
+			assert_eq!(screen.command(cmd, &mut cursor, PAGES), Outcome::Ignored, "{cmd:?}");
+			assert_eq!(cursor, 1);
+			assert!(!screen.stopwatch());
+		}
+
+		// Return to normal pages: page_changed is true on the first frame back.
+		let back = screen.frame(cursor, PAGES, 200, Car::calm().value_of());
+		assert_eq!(back.page, 1);
+		assert!(back.page_changed);
+
+		// An active alarm before ble_host() is NOT silenced by presses during ble_host(),
+		// and resumes inverted on return with page_changed == true.
+		let out = Car::calm().with(5, Some(12.0));
+		assert_eq!(screen.frame(cursor, PAGES, 400, out.value_of()).page, 2);
+		screen.ble_host();
+		for cmd in [Command::Next, Command::Previous, Command::Stopwatch] {
+			assert_eq!(screen.command(cmd, &mut cursor, PAGES), Outcome::Ignored, "{cmd:?}");
+		}
+		assert_eq!(cursor, 1);
+		// Clock 10_800 ms is in the plain half of a blink; first frame back must still be inverted.
+		let resumed = screen.frame(cursor, PAGES, 10_800, out.value_of());
+		assert_eq!((resumed.page, resumed.change), (2, None));
+		assert!(resumed.page_changed);
+		assert!(resumed.inverted.contains(ChannelId(5)));
 	}
 }

@@ -23,6 +23,7 @@ pub mod car;
 pub mod dash;
 pub mod dashreplay;
 pub mod discover;
+pub mod export_profile;
 pub mod faultnames;
 pub mod faults;
 pub mod freezeframe;

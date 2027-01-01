@@ -443,6 +443,8 @@ fn a_silent_or_refusing_unit_reads_as_no_answer_or_its_negative_response() {
 			Live {
 				id: SubId(77),
 				request_id: 0x7E0,
+				period_ms: 100,
+				priority: Priority::Normal,
 			},
 		)]
 		.into_iter()
@@ -1336,4 +1338,169 @@ fn a_cable_session_walks_a_range_the_radio_refuses_and_stays_a_cable_session_aft
 	cable.session.close(cable.now, &mut cable.planner);
 	cable.to_host.clear();
 	assert_eq!(walk(&mut cable), 0, "still the cable's guard after a close");
+}
+
+// --- subscription metadata (count, min_period_ms, priority) -------------------------
+
+#[test]
+fn subscription_metadata_tracks_rates_priority_replacement_and_unsubscribe() {
+	let mut board = Board::new(Bus::Answering { kmh: 0 });
+	assert_eq!(board.session.subscription_count(), 0);
+	assert_eq!(board.session.min_period_ms(), None);
+	assert_eq!(board.session.subscription(1), None);
+
+	board.hear(subscribe(1, ENGINE, 0x1000, 1000));
+	board.hear(subscribe(2, ENGINE, 0x1001, 200));
+	board.hear(timing(3, GATEWAY, 0x1002, 50));
+
+	assert_eq!(board.session.subscription_count(), 3);
+	assert_eq!(board.session.min_period_ms(), Some(50));
+	assert_eq!(
+		board.session.subscription(1),
+		Some(SubscriptionMeta {
+			period_ms: 1000,
+			priority: Priority::Normal,
+		})
+	);
+	assert_eq!(
+		board.session.subscription(2),
+		Some(SubscriptionMeta {
+			period_ms: 200,
+			priority: Priority::Normal,
+		})
+	);
+	assert_eq!(
+		board.session.subscription(3),
+		Some(SubscriptionMeta {
+			period_ms: 50,
+			priority: Priority::Timing,
+		})
+	);
+
+	// Replacing a live host_sub updates its metadata without inflating count.
+	board.hear(subscribe(3, GATEWAY, 0x1002, 400));
+	assert_eq!(board.session.subscription_count(), 3);
+	assert_eq!(board.session.min_period_ms(), Some(200));
+	assert_eq!(
+		board.session.subscription(3),
+		Some(SubscriptionMeta {
+			period_ms: 400,
+			priority: Priority::Normal,
+		})
+	);
+
+	// Unsubscribing the fastest recomputes min_period_ms.
+	board.hear(Message::Unsubscribe { sub: 2 });
+	assert_eq!(board.session.subscription_count(), 2);
+	assert_eq!(board.session.min_period_ms(), Some(400));
+	assert_eq!(board.session.subscription(2), None);
+
+	board.hear(Message::Unsubscribe { sub: 3 });
+	assert_eq!(board.session.subscription_count(), 1);
+	assert_eq!(board.session.min_period_ms(), Some(1000));
+
+	board.hear(Message::Unsubscribe { sub: 1 });
+	assert_eq!(board.session.subscription_count(), 0);
+	assert_eq!(board.session.min_period_ms(), None);
+}
+
+#[test]
+fn refused_subscribes_never_increment_subscription_count() {
+	let mut board = Board::new(Bus::Answering { kmh: 0 });
+
+	// Below MIN_PERIOD_MS.
+	board.hear(subscribe(1, ENGINE, 0xF40D, 5));
+	assert_eq!(board.session.subscription_count(), 0);
+	assert_eq!(board.session.min_period_ms(), None);
+	assert_eq!(board.session.subscription(1), None);
+
+	// push_refused (e.g. adapter mode).
+	let out = board
+		.session
+		.push_refused(0, &mut board.planner, subscribe(2, ENGINE, 0x2000, 100), ADAPTER);
+	assert_eq!(out.len(), 1);
+	assert_eq!(board.session.subscription_count(), 0);
+	assert_eq!(board.session.min_period_ms(), None);
+
+	// TimingChannelHeld when another client holds the timing channel.
+	let held = board.planner.subscribe(0, Class::Timing, GATEWAY, 0x380B, 20, None);
+	board.hear(timing(3, ENGINE, 0xF40D, 20));
+	assert_eq!(board.session.subscription_count(), 0);
+	board.planner.unsubscribe(held);
+
+	// MAX_SUBSCRIPTIONS cap.
+	for n in 0..crate::guard::MAX_SUBSCRIPTIONS as u16 {
+		let unit = Unit {
+			request: 0x600 + (n / 4),
+			response: 0x680 + (n / 4),
+		};
+		let did = 0x1000 + (n % 4) * (n % 4);
+		board.hear(subscribe(10 + n, unit, did, 100));
+	}
+	assert_eq!(board.session.subscription_count(), crate::guard::MAX_SUBSCRIPTIONS);
+	board.hear(subscribe(99, ENGINE, 0x2100, 50));
+	assert_eq!(board.session.subscription_count(), crate::guard::MAX_SUBSCRIPTIONS);
+	assert_eq!(board.session.subscription(99), None);
+	assert_eq!(board.session.min_period_ms(), Some(100));
+}
+
+#[test]
+fn subscription_count_clears_on_close_reading_too_large_walk_and_timing_preemption() {
+	// 1. Session::close (Hello / disconnect).
+	let mut board = Board::new(Bus::Answering { kmh: 0 });
+	board.hear(subscribe(1, ENGINE, 0x1000, 50));
+	board.hear(subscribe(2, GATEWAY, 0x1000, 200));
+	assert_eq!(board.session.subscription_count(), 2);
+	board.session.close(board.now, &mut board.planner);
+	assert_eq!(board.session.subscription_count(), 0);
+	assert_eq!(board.session.min_period_ms(), None);
+
+	// 2. ReadingTooLarge in Session::deliver.
+	let mut board = Board::new(Bus::Answering { kmh: 0 });
+	board.hear(subscribe(1, ENGINE, 0x1000, 50));
+	assert_eq!(board.session.subscription_count(), 1);
+	let sub_id = board.session.subscriptions().next().unwrap();
+	let huge = Delivery::Reading {
+		sub: sub_id,
+		unit: ENGINE,
+		did: 0x1000,
+		data: vec![0xAA; MAX_READING_BYTES],
+		at_ms: 10,
+	};
+	let msg = board.session.deliver(10, &mut board.planner, &huge).unwrap();
+	assert!(matches!(
+		msg,
+		Message::Reading(Reading {
+			outcome: Outcome::Refused(_),
+			..
+		})
+	));
+	assert_eq!(board.session.subscription_count(), 0);
+	assert_eq!(board.session.min_period_ms(), None);
+
+	// 3. Walk lock ends unit subscriptions cleanly.
+	let mut board = Board::new(Bus::Answering { kmh: 0 });
+	board.hear(subscribe(1, ENGINE, 0x2000, 50));
+	board.hear(subscribe(2, GATEWAY, 0x2000, 200));
+	assert_eq!(board.session.subscription_count(), 2);
+	assert_eq!(board.session.min_period_ms(), Some(50));
+	board.hear(request(1, ENGINE, &[0x22, 0x20, 0x01, 0x20, 0x02, 0x20, 0x03]));
+	board.run_until(100);
+	board.hear(request(2, ENGINE, &[0x22, 0x20, 0x04, 0x20, 0x05, 0x20, 0x06, 0x20, 0x07]));
+	board.run_until(200);
+	assert_eq!(board.session.subscription_count(), 1);
+	assert_eq!(board.session.subscription(1), None);
+	assert_eq!(board.session.min_period_ms(), Some(200));
+
+	// 4. Cable timing preemption clears the radio timing sub via drain_taken_timing.
+	let mut board = Board::new(Bus::Answering { kmh: 0 });
+	let mut usb = Session::with_guard(Guard::cable());
+	board.hear(timing(1, ENGINE, 0xF40D, 20));
+	assert_eq!(board.session.subscription_count(), 1);
+	assert_eq!(board.session.min_period_ms(), Some(20));
+	let _ = usb.push(board.now, &mut board.planner, timing(7, GATEWAY, 0x1000, 20));
+	board.run_until(100);
+	assert_eq!(board.session.subscription_count(), 0);
+	assert_eq!(board.session.min_period_ms(), None);
+	usb.close(board.now, &mut board.planner);
 }

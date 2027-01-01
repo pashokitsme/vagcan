@@ -18,7 +18,8 @@ All commands are strictly read-only — no coding, adaptation writes, fault clea
 | `vagcan sensors` | Standard OBD-II readings. `--unit <unit>` outside `7E0`–`7E7`: parked car and cable adapter only |
 | `vagcan watch` | Live values from several units at once, with a Braille chart of up to 6 channels. States show by name. `--out` records to CSV |
 | `vagcan measure` | Acceleration run timing from the car's own speed signal. `measure view` opens a saved run as an HTML chart |
-| `--source odis\|vcds` | On car commands and `dev dash build`/`edit`: picks which source names everything for one run. One source per run, never mixed. Default: ODIS when present, else VCDS |
+| `vagcan export-profile [VIN]` | Offline: exports a recorded car's units, channels, fault text, and optional `dash.toml` as a `.vagprofile` bundle (default `~/.vagcan/cars/<VIN>/profile.vagprofile`, `-o <PATH>`, or `--qr` for tokenized LAN QR transfer until Ctrl-C) |
+| `--source odis\|vcds` | On car commands, `export-profile`, and `dev dash build`/`edit`: picks which source names everything for one run. One source per run, never mixed. Default: ODIS when present, else VCDS |
 | `-v`, `-vv` | On any command. `-v`: data provenance, why a row is unnamed or skipped, caveats, timings. `-vv`: also every request and answer on the bus. Data goes to stdout, status and diagnostics to stderr |
 
 ### Demos

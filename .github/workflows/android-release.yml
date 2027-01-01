@@ -1,0 +1,152 @@
+name: Android APK Release
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+# Serialize master publishes so an in-flight release upload is never aborted mid-publish.
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  GIT_LFS_SKIP_SMUDGE: "1"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-and-publish:
+    name: Build & publish Android Auto APK
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout master
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Rust (arm64-v8a target)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
+
+      - uses: extractions/setup-just@v2
+
+      - name: Install prebuilt cargo-ndk
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk@4.1.2
+
+      - name: Decode release keystore (if configured)
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          present=0
+          [ -n "$KEYSTORE_B64" ] && present=$((present + 1))
+          [ -n "$KEYSTORE_PASSWORD" ] && present=$((present + 1))
+          [ -n "$KEY_ALIAS" ] && present=$((present + 1))
+          [ -n "$KEY_PASSWORD" ] && present=$((present + 1))
+
+          if [ "$present" -eq 4 ]; then
+            keystore_path="${RUNNER_TEMP}/vagcan-release.jks"
+            printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > "$keystore_path"
+            echo "keystore_path=$keystore_path" >> "$GITHUB_OUTPUT"
+            echo "mode=release" >> "$GITHUB_OUTPUT"
+          elif [ "$present" -eq 0 ]; then
+            echo "mode=debug-fallback" >> "$GITHUB_OUTPUT"
+          else
+            echo "error: partial ANDROID_KEYSTORE_* secrets configured ($present/4); refusing to fall back to ephemeral debug signing" >&2
+            exit 1
+          fi
+
+      - name: Run Android unit tests
+        env:
+          # Clear runner's preinstalled NDK so `just _aa-ndk` provisions the pinned r28 NDK.
+          ANDROID_NDK_HOME: ""
+        run: just aa-test
+
+      - name: Build Android Auto APK
+        id: build
+        env:
+          ANDROID_NDK_HOME: ""
+          VAGCAN_KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
+          VAGCAN_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          VAGCAN_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          VAGCAN_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          commit_count="$(git rev-list --count HEAD)"
+          short_sha="$(git rev-parse --short=8 HEAD)"
+          export VAGCAN_VERSION_CODE="$commit_count"
+          export VAGCAN_VERSION_NAME="0.5.0-master.${commit_count}.${short_sha}"
+          just aa-build-release
+          out_dir="${RUNNER_TEMP}/release-assets"
+          mkdir -p "$out_dir"
+          cp apps/android/app/build/outputs/apk/release/app-release.apk "${out_dir}/vagcan-android-auto.apk"
+          (cd "$out_dir" && sha256sum vagcan-android-auto.apk > vagcan-android-auto.apk.sha256)
+          echo "short_sha=$short_sha" >> "$GITHUB_OUTPUT"
+          echo "out_dir=$out_dir" >> "$GITHUB_OUTPUT"
+
+      - name: Update rolling `latest` GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUT_DIR: ${{ steps.build.outputs.out_dir }}
+          SHORT_SHA: ${{ steps.build.outputs.short_sha }}
+          SIGNING_MODE: ${{ steps.signing.outputs.mode }}
+        run: |
+          # Move the `latest` tag to the current master commit so the release always tracks master.
+          git tag -f latest "$GITHUB_SHA"
+          git push -f origin refs/tags/latest
+
+          sha256="$(awk '{print $1}' "${OUT_DIR}/vagcan-android-auto.apk.sha256")"
+          signing_note="Signed with repository release keystore."
+          if [ "$SIGNING_MODE" != "release" ]; then
+            signing_note="Signed with ephemeral debug keystore (configure \`ANDROID_KEYSTORE_*\` secrets for persistent in-place updates)."
+          fi
+
+          cat > "${OUT_DIR}/notes.md" <<EOF
+          Rolling Android Auto build from \`master\` (\`${SHORT_SHA}\`, run #${GITHUB_RUN_NUMBER}).
+
+          - **APK:** \`vagcan-android-auto.apk\`
+          - **SHA-256:** \`${sha256}\`
+          - **Signing:** ${signing_note}
+          - **Install on a real car head unit:** see [\`docs/android-auto.md\`](https://github.com/${GITHUB_REPOSITORY}/blob/master/docs/android-auto.md) (Shizuku-Next + KingInstaller).
+          EOF
+
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest \
+              "${OUT_DIR}/vagcan-android-auto.apk" \
+              "${OUT_DIR}/vagcan-android-auto.apk.sha256" \
+              --clobber
+            gh release edit latest \
+              --title "Android Auto (latest)" \
+              --notes-file "${OUT_DIR}/notes.md" \
+              --latest
+          else
+            gh release create latest \
+              "${OUT_DIR}/vagcan-android-auto.apk" \
+              "${OUT_DIR}/vagcan-android-auto.apk.sha256" \
+              --title "Android Auto (latest)" \
+              --notes-file "${OUT_DIR}/notes.md" \
+              --latest
+          fi

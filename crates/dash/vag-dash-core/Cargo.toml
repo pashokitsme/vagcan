@@ -34,3 +34,5 @@ postcard = { version = "1", features = ["alloc"] }
 # `input`'s queue takes a critical section, which on the host is std's.
 critical-section = { version = "1", features = ["std"] }
 futures = "0.3"
+# `tests/ble_batch.rs`: verify concatenated batched frames decode cleanly through `link::Reassembler`.
+vag-uds-transport = { path = "../../uds/vag-uds-transport", default-features = false }

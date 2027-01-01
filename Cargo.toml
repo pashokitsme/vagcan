@@ -10,6 +10,7 @@ members = [
   # data/ — external diagnostic files, parsed and cached.
   "crates/data/vag-data-labels",
   "crates/data/vag-data-db",
+  "crates/data/vag-data-profile",
   # dash/ — the OLED device. Its firmware is excluded (see below), not absent.
   "crates/dash/vag-dash-render",
   "crates/dash/vag-dash-core",
@@ -17,6 +18,8 @@ members = [
   "crates/dash/vag-dash-ble",
   "crates/dash/vag-dash-cfg",
   "crates/dash/vag-dash-host",
+  # mobile/ — shared Rust core for mobile companions (UniFFI).
+  "crates/mobile/vag-mobile-core",
   # cli/ — what a person runs, in four layers. `core` is what both command
   # crates stand on; `diag` reads cars and the files that explain them;
   # `measure` is the stopwatch and depends on `core` alone, which is what makes

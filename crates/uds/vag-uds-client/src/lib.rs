@@ -31,7 +31,7 @@ pub use address::UnitAddress;
 pub use dtc::RawDtc;
 pub use identity::EcuIdentity;
 pub use isotp::SoftwareIsoTp;
-pub use pdu::check_read_only;
+pub use pdu::{check_read_only, parse_dtc_by_status_mask_pdu, parse_rdbi_pdu};
 #[cfg(feature = "std")]
 pub use read::{Reading, UdsReadExt};
 pub use uds::{UdsClient, UdsError};

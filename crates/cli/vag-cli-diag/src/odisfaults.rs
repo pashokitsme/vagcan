@@ -25,7 +25,7 @@
 //! ([`crate::faultnames`]) is a VCDS run's, and never stands in (AGENTS.md, "ODIS and VCDS
 //! are independent sources").
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use vag_data_db::CachedFault;
@@ -201,6 +201,26 @@ impl OdisFaults {
 			.collect()
 	}
 
+	/// Open the fault tables carried by a single run's store, or `None` when the run
+	/// is not an ODIS run or its cache holds no fault rows.
+	pub fn open_run(run: &vag_cli_core::source::Run) -> Option<OdisFaults> {
+		if run.source != vag_cli_core::source::Source::Odis {
+			return None;
+		}
+		let cache = run.cache();
+		let variants = vag_data_db::fault_variants(&cache).ok()?;
+		if variants.is_empty() {
+			return None;
+		}
+		let sources = vag_data_db::source_languages(&cache).unwrap_or_default();
+		Some(OdisFaults::new(
+			cache,
+			variants,
+			crate::config::fault_language(&crate::config::load()),
+			sources,
+		))
+	}
+
 	/// Open the current project's fault tables, or `None` when there are no
 	/// rows — a project set up from a VCDS installation alone, or none at all.
 	pub fn open() -> Option<OdisFaults> {
@@ -262,6 +282,22 @@ impl OdisFaults {
 			return Some(setting);
 		}
 		self.odis_declares(ENGLISH).then_some(ENGLISH)
+	}
+
+	/// The active ODIS fault text language in short form (`"en"`, `"de"`, …), or `None`
+	/// when no ODIS source declared a language.
+	pub fn effective_language(&self) -> Option<String> {
+		if let Some(pref) = self.preferred()
+			&& self.odis_declares(pref)
+		{
+			return Some(crate::config::short_language(pref));
+		}
+		self
+			.sources
+			.iter()
+			.find(|(kind, _, _)| kind == vag_data_db::ODIS)
+			.and_then(|(_, _, lang)| lang.as_deref())
+			.map(crate::config::short_language)
 	}
 
 	/// The project's fault sources in a few words for the `names` line: `ODIS SK37X (deu)`.
@@ -463,6 +499,19 @@ impl OdisFaults {
 			disagrees,
 			level: row.fault.level,
 		})
+	}
+
+	/// Every distinct 24-bit fault code in `unit`, named under the same language and
+	/// variant-agreement policy as [`OdisFaults::name`], in ascending code order.
+	pub fn all_named(&self, unit: &UnitTexts) -> Vec<(u32, Naming)> {
+		let codes: BTreeSet<u32> = unit.rows.iter().map(|(_, row)| row.fault.code).collect();
+		codes
+			.into_iter()
+			.filter_map(|code| {
+				let bytes = [(code >> 16) as u8, (code >> 8) as u8, code as u8];
+				self.name(unit, bytes).map(|naming| (code, naming))
+			})
+			.collect()
 	}
 }
 
@@ -703,5 +752,76 @@ mod tests {
 	fn one_source_needs_no_setting_and_makes_no_note() {
 		let one = resolver(None, &[("odis", "/x", Some("deu"))]);
 		assert_eq!(one.choice_note(), None);
+	}
+
+	#[test]
+	fn all_named_deduplicates_codes_and_tracks_language_and_disagreement() {
+		let unit = UnitTexts {
+			family: "EV_Synth".into(),
+			confirmed: false,
+			variants: vec!["EV_Synth_001".into(), "EV_Synth_002".into()],
+			rows: vec![
+				("EV_Synth_001".into(), display_row(531, "German text", Some("deu"), "/de", "P053100")),
+				("EV_Synth_001".into(), display_row(531, "English text", Some("eng"), "/en", "P053100")),
+				("EV_Synth_001".into(), display_row(297, "First variant", Some("eng"), "/en", "B116816")),
+				("EV_Synth_002".into(), display_row(297, "Second variant", Some("eng"), "/en", "B1168F2")),
+			],
+		};
+		let r = resolver(None, &[("odis", "/de", Some("deu")), ("odis", "/en", Some("eng"))]);
+		assert_eq!(r.effective_language().as_deref(), Some("en"));
+		let all = r.all_named(&unit);
+		assert_eq!(all.len(), 2);
+		assert_eq!(all[0].0, 297);
+		assert!(all[0].1.disagrees);
+		assert!(!all[0].1.confirmed);
+		assert_eq!(all[0].1.text.as_deref(), Some("First variant"));
+		assert_eq!(all[1].0, 531);
+		assert!(!all[1].1.disagrees);
+		assert_eq!(all[1].1.text.as_deref(), Some("English text"));
+	}
+
+	#[test]
+	fn open_run_reads_odis_only_and_skips_vcds() {
+		let dir = tempfile::tempdir().unwrap();
+		let odis_dir = dir.path().join("data/SYNTH");
+		std::fs::create_dir_all(&odis_dir).unwrap();
+		let vcds_dir = dir.path().join("vcds");
+		std::fs::create_dir_all(&vcds_dir).unwrap();
+
+		let fault = vag_data_labels::odis::Fault {
+			dop: "DTCDOP_VAGUDS".into(),
+			code: 297,
+			display_code: Some("B1168F2".into()),
+			text: Some("Synthetic sensor fault".into()),
+			text_id: None,
+			short_name: None,
+			level: 2,
+			temporary: false,
+		};
+		vag_data_db::put_all_faults(&odis_dir.join("cache.sqlite"), "/odis/SYNTH", [("EV_Synth_001", &[fault][..])]).unwrap();
+
+		let odis_run = vag_cli_core::source::Run {
+			source: vag_cli_core::source::Source::Odis,
+			store: vag_cli_core::project::Project {
+				id: "SYNTH".into(),
+				dir: odis_dir,
+			},
+		};
+		let mut opened = OdisFaults::open_run(&odis_run).expect("ODIS run opens its cache");
+		let texts = opened.unit("EV_Synth", "001001");
+		let named = opened.all_named(&texts);
+		assert_eq!(named.len(), 1);
+		assert_eq!(named[0].0, 297);
+		assert!(named[0].1.confirmed);
+		assert!(!named[0].1.disagrees);
+
+		let vcds_run = vag_cli_core::source::Run {
+			source: vag_cli_core::source::Source::Vcds,
+			store: vag_cli_core::project::Project {
+				id: "VCDS".into(),
+				dir: vcds_dir,
+			},
+		};
+		assert!(OdisFaults::open_run(&vcds_run).is_none(), "VCDS run must never open ODIS faults");
 	}
 }

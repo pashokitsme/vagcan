@@ -19,6 +19,7 @@ vag-uds-capture = { path = "../../uds/vag-uds-capture" }
 vag-uds-sim = { path = "../../uds/vag-uds-sim" }
 vag-data-labels = { path = "../../data/vag-data-labels" }
 vag-data-db = { path = "../../data/vag-data-db" }
+vag-data-profile = { path = "../../data/vag-data-profile" }
 # `net`: `dev dash edit`'s page server, on 127.0.0.1.
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "signal", "io-std", "io-util", "sync", "time", "net"] }
 anyhow = "1"
@@ -31,9 +32,11 @@ serde_json.workspace = true
 serde.workspace = true
 # `dev dash edit`'s save: `dash.toml` edited in place, its comments and order kept.
 toml_edit.workspace = true
-# `dev dash edit`'s save token, from the system's random source. Nothing else in the
-# workspace reads one, and the standard library offers none.
+# `dev dash edit`'s save token and `export-profile --qr`'s download token, from the
+# system's random source. The standard library offers none.
 getrandom = "0.4"
+# `export-profile --qr`: terminal UTF-8 QR code rendering (MIT, zero transitive deps).
+qrcodegen = "1.8"
 ratatui = "0.29"
 crossterm = "0.28"
 # `dev recording dash`: the board's own screen, alarm and drawing code, run over a

@@ -99,6 +99,28 @@ pub(crate) fn parse_rdbi_response(did: u16, resp: &[u8]) -> Result<Vec<u8>, UdsE
 	Ok(resp[2..].to_vec())
 }
 
+/// Parse a complete ReadDataByIdentifier (`0x22`) response PDU for `did`,
+/// returning the data bytes after `62 <DID hi> <DID lo>`.
+pub fn parse_rdbi_pdu(did: u16, pdu: &[u8]) -> Result<Vec<u8>, UdsError> {
+	match classify_response_ref(0x22, pdu)? {
+		ClassifiedRef::Pending => Err(UdsError::Malformed(alloc::string::String::from(
+			"unexpected responsePending (NRC 0x78) in final RDBI PDU",
+		))),
+		ClassifiedRef::Data(data) => parse_rdbi_response(did, data),
+	}
+}
+
+/// Parse a complete ReadDTCInformation subfunction `0x02` (`0x19 0x02`) response PDU,
+/// returning all raw `[code(3), status(1)]` DTC records.
+pub fn parse_dtc_by_status_mask_pdu(pdu: &[u8]) -> Result<Vec<RawDtc>, UdsError> {
+	match classify_response_ref(0x19, pdu)? {
+		ClassifiedRef::Pending => Err(UdsError::Malformed(alloc::string::String::from(
+			"unexpected responsePending (NRC 0x78) in final DTC PDU",
+		))),
+		ClassifiedRef::Data(data) => parse_dtc_response(data),
+	}
+}
+
 /// Parse a ReadDTCInformation 0x02 response body (after SID strip):
 /// `0x02 <availability mask> [code(3) status(1)]*`.
 pub(crate) fn parse_dtc_response(resp: &[u8]) -> Result<Vec<RawDtc>, UdsError> {
@@ -218,5 +240,44 @@ mod dtc_detail_tests {
 		assert!(parse_dtc_snapshot(&[0x06, 0, 0, 0, 0]).is_err());
 		assert!(parse_dtc_extended(&[0x04, 0, 0, 0, 0]).is_err());
 		assert!(parse_dtc_snapshot(&[0x04]).is_err());
+	}
+
+	#[test]
+	fn parse_rdbi_pdu_accepts_positive_and_classifies_errors() {
+		assert_eq!(parse_rdbi_pdu(0x1001, &[0x62, 0x10, 0x01, 0x0B, 0xB8]).unwrap(), vec![0x0B, 0xB8]);
+		assert!(matches!(
+			parse_rdbi_pdu(0x1001, &[0x62, 0x10, 0x02, 0x0B, 0xB8]),
+			Err(UdsError::Malformed(_))
+		));
+		assert!(matches!(
+			parse_rdbi_pdu(0x1001, &[0x7F, 0x22, 0x31]),
+			Err(UdsError::NegativeResponse { sid: 0x22, nrc: 0x31 })
+		));
+		assert!(matches!(parse_rdbi_pdu(0x1001, &[0x7F, 0x22, 0x78]), Err(UdsError::Malformed(_))));
+		assert!(matches!(parse_rdbi_pdu(0x1001, &[]), Err(UdsError::Malformed(_))));
+	}
+
+	#[test]
+	fn parse_dtc_by_status_mask_pdu_parses_records_and_rejects_malformed() {
+		let dtcs = parse_dtc_by_status_mask_pdu(&[0x59, 0x02, 0xFF, 0x00, 0x01, 0x29, 0x09]).unwrap();
+		assert_eq!(
+			dtcs,
+			vec![RawDtc {
+				code: [0x00, 0x01, 0x29],
+				status: 0x09,
+			}]
+		);
+		assert!(parse_dtc_by_status_mask_pdu(&[0x59, 0x02, 0xFF]).unwrap().is_empty());
+		assert!(matches!(
+			parse_dtc_by_status_mask_pdu(&[0x59, 0x02, 0xFF, 0x00, 0x01]),
+			Err(UdsError::Malformed(_))
+		));
+		assert!(matches!(parse_dtc_by_status_mask_pdu(&[0x59, 0x02]), Err(UdsError::Malformed(_))));
+		assert!(matches!(parse_dtc_by_status_mask_pdu(&[0x59, 0x0A, 0xFF]), Err(UdsError::Malformed(_))));
+		assert!(matches!(
+			parse_dtc_by_status_mask_pdu(&[0x7F, 0x19, 0x12]),
+			Err(UdsError::NegativeResponse { sid: 0x19, nrc: 0x12 })
+		));
+		assert!(matches!(parse_dtc_by_status_mask_pdu(&[0x7F, 0x19, 0x78]), Err(UdsError::Malformed(_))));
 	}
 }

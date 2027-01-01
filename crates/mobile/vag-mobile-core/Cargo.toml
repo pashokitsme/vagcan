@@ -1,0 +1,26 @@
+[package]
+name = "vag-mobile-core"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "vag_mobile_core"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi_bindgen.rs"
+required-features = ["bindgen"]
+
+[features]
+default = []
+bindgen = ["uniffi/cli"]
+
+[dependencies]
+uniffi = "0.29.5"
+thiserror = { workspace = true, features = ["std"] }
+vag-data-profile = { path = "../../data/vag-data-profile" }
+vag-uds-transport = { path = "../../uds/vag-uds-transport", default-features = false }
+vag-uds-client = { path = "../../uds/vag-uds-client", default-features = false }

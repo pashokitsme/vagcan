@@ -19,11 +19,13 @@
 //! * [`bus_rate`]: the board's count of its own exchanges, for the console and `state`.
 //! * [`unit_check`]: one plan unit's part check — when it is polled, asked its part number
 //!   again, or taken for silent.
+//! * [`ble_batch`]: rate-aware ride-along batching for outgoing BLE link frames.
 //!
 //! What is the chip's — the HAL, the tasks, the radio, flash — stays in `vag-dash-fw`.
 
 #![no_std]
 
+pub mod ble_batch;
 pub mod bus_rate;
 pub mod exchange;
 pub mod faults;

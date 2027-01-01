@@ -117,6 +117,9 @@ pub enum Frame<'a> {
 	/// the host drives the pair and the panel says so instead of showing cells
 	/// (`ARCHITECTURE.md`, "The dash" — USB cable).
 	Adapter(Adapter),
+	/// A connected BLE host holds active subscriptions and owns the CAN bus ("quiet OLED" mode):
+	/// local panel polling pauses and the glass displays BLE/CAN host telemetry status.
+	BleHost(BleHost),
 }
 
 /// The status strip across the top of a page (owner, 2026-10-19): the page's title in the
@@ -236,4 +239,17 @@ pub struct Adapter {
 	/// What went wrong: frames the ring had no room for, transmits refused,
 	/// controller faults.
 	pub errors: u32,
+}
+
+/// What the BLE host ("quiet OLED") screen shows while a connected BLE host owns the bus.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BleHost {
+	/// Active BLE subscriptions held by the connected host.
+	pub subs: u8,
+	/// BLE `Reading` frames sent per second; `None` until the first window closes.
+	pub readings_per_s: Option<u32>,
+	/// BLE GATT notifications sent per second; `None` until the first window closes.
+	pub notifies_per_s: Option<u32>,
+	/// CAN UDS exchanges per second; `None` until the first window closes.
+	pub can_exch_per_s: Option<u32>,
 }

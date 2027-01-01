@@ -154,10 +154,19 @@ const MAX_GONE: usize = 4;
 /// those it let go ([`Session::awaited`]). A shell that publishes them sizes its list by it.
 pub const MAX_AWAITED: usize = MAX_GONE + 1;
 
+/// Rate and priority of one live subscription, for carrier-side batching policy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SubscriptionMeta {
+	pub period_ms: u16,
+	pub priority: Priority,
+}
+
 #[derive(Debug, Clone, Copy)]
 struct Live {
 	id: SubId,
 	request_id: u16,
+	period_ms: u16,
+	priority: Priority,
 }
 
 #[derive(Debug)]
@@ -243,6 +252,24 @@ impl Session {
 	/// this session's host's, and a delivery for none of them is nobody's.
 	pub fn subscriptions(&self) -> impl Iterator<Item = SubId> + '_ {
 		self.subs.values().map(|live| live.id)
+	}
+
+	/// Number of live subscriptions currently held by this session.
+	pub fn subscription_count(&self) -> usize {
+		self.subs.len()
+	}
+
+	/// Fastest active subscription cadence (`period_ms`), or `None` when no subscriptions are live.
+	pub fn min_period_ms(&self) -> Option<u16> {
+		self.subs.values().map(|live| live.period_ms).min()
+	}
+
+	/// Cadence and priority metadata for one live host subscription id.
+	pub fn subscription(&self, host_sub: u16) -> Option<SubscriptionMeta> {
+		self.subs.get(&host_sub).map(|live| SubscriptionMeta {
+			period_ms: live.period_ms,
+			priority: live.priority,
+		})
 	}
 
 	/// The planner exchange whose [`Delivery::Raw`] this session waits for.
@@ -581,6 +608,8 @@ impl Session {
 					Live {
 						id,
 						request_id: s.request_id,
+						period_ms: s.period_ms,
+						priority: s.priority,
 					},
 				);
 			}

@@ -267,7 +267,7 @@ pub fn draw_page<D>(frame: &Frame<'_>, strip: &Strip<'_>, board: &Board, theme: 
 where
 	D: DrawTarget<Color = BinaryColor>,
 {
-	if let Frame::Adapter(_) = frame {
+	if matches!(frame, Frame::Adapter(_) | Frame::BleHost(_)) {
 		return draw_frame(frame, board.rates, theme, target, true);
 	}
 	let area = target.bounding_box();
@@ -363,6 +363,7 @@ where
 			seconds_per_sample,
 		} => chart(cell, *min, *max, samples, *seconds_per_sample, chart_label, theme, target),
 		Frame::Adapter(state) => adapter(state, rates, target),
+		Frame::BleHost(state) => ble_host(state, target),
 	}
 }
 
@@ -867,6 +868,123 @@ where
 	}
 	put(&fonts.small, text.rate.as_str(), layout.rate, target, &mut report);
 	put(&fonts.small, text.counters.as_str(), layout.counters, target, &mut report);
+	report
+}
+
+// --- the BLE host ("quiet OLED") screen -------------------------------------------------
+
+/// The BLE host screen's name, in its top-left corner.
+const BLE_HOST_TITLE: &str = "BLE HOST";
+/// Detail line 2: panel polling is paused while the BLE host owns the bus.
+const BLE_HOST_PAUSED: &str = "panel paused";
+
+/// The BLE host screen's words, decided before any pixel so they can be tested as words.
+struct BleHostText {
+	/// Strictly ASCII (`u8g2_font_9x15B_mr` is ASCII-only): `6 subs  42 exch/s` or `1 sub  -- exch/s`.
+	main: Buf,
+	/// Small Latin-1 face (`u8g2_font_6x10_tf`): `ble 32 rdg/s · 10 ntf/s` or `ble -- rdg/s · -- ntf/s`.
+	ble: Buf,
+}
+
+fn ble_host_text(state: &crate::frame::BleHost) -> BleHostText {
+	let mut main = Buf::new();
+	let noun = if state.subs == 1 { "sub" } else { "subs" };
+	let _ = match state.can_exch_per_s {
+		Some(exch) => write!(main, "{} {noun}  {exch} exch/s", state.subs),
+		None => write!(main, "{} {noun}  -- exch/s", state.subs),
+	};
+	let mut ble = Buf::new();
+	let _ = ble.write_str("ble ");
+	let _ = match state.readings_per_s {
+		Some(rdg) => write!(ble, "{rdg}"),
+		None => ble.write_str("--"),
+	};
+	let _ = ble.write_str(" rdg/s \u{b7} ");
+	let _ = match state.notifies_per_s {
+		Some(ntf) => write!(ble, "{ntf}"),
+		None => ble.write_str("--"),
+	};
+	let _ = ble.write_str(" ntf/s");
+	BleHostText { main, ble }
+}
+
+/// Where everything on the BLE host screen lands.
+#[derive(Debug)]
+struct BleHostLayout {
+	title: Option<Placed>,
+	main: Option<Placed>,
+	ble: Option<Placed>,
+	paused: Option<Placed>,
+}
+
+impl BleHostLayout {
+	/// Every box that will have ink in it.
+	fn boxes(&self) -> impl Iterator<Item = Rectangle> {
+		[self.title, self.main, self.ble, self.paused].into_iter().flatten().map(|p| p.ink)
+	}
+}
+
+/// Layout mirroring [`adapter_layout`]: `BLE HOST` top-left at `(ADAPTER_LEFT, ADAPTER_TOP)`,
+/// followed by three centred lines (`main`, `ble`, `panel paused`) centred vertically below it.
+fn ble_host_layout(fonts: &AdapterFonts, text: &BleHostText, size: Size, report: &mut Report) -> BleHostLayout {
+	let (width, height) = (size.width as i32, size.height as i32);
+	let fits = |top: i32, h: i32, report: &mut Report| {
+		let fits = top + h <= height;
+		report.label_overrun |= !fits;
+		fits
+	};
+
+	let title_ink = ink_at_origin(&fonts.title, BLE_HOST_TITLE, report).unwrap_or_default();
+	let title_h = title_ink.size.height as i32;
+	let (title_x, title_y) = (ADAPTER_LEFT, ADAPTER_TOP);
+	let title = if fits(title_y, title_h, report) {
+		place(&fonts.title, BLE_HOST_TITLE, title_x, title_y, title_ink.top_left.y, report)
+	} else {
+		None
+	};
+
+	let (speed_dy, speed_h) = line_box(&fonts.speed);
+	let (small_dy, small_h) = line_box(&fonts.small);
+	let block = speed_h + LINE_GAP + small_h + LINE_GAP + small_h;
+	let band = title_y + title_h + LINE_GAP;
+	let top = band + ((height - band - block) / 2).max(0);
+
+	let centred = |font: &FontRenderer, line: &str, top: i32, dy: i32, h: i32, report: &mut Report| {
+		let w = ink_at_origin(font, line, report).map_or(0, |b| b.size.width as i32);
+		if fits(top, h, report) {
+			place(font, line, (width - w) / 2, top, dy, report)
+		} else {
+			None
+		}
+	};
+
+	let main = centred(&fonts.speed, text.main.as_str(), top, speed_dy, speed_h, report);
+	let ble_top = top + speed_h + LINE_GAP;
+	let ble = centred(&fonts.small, text.ble.as_str(), ble_top, small_dy, small_h, report);
+	let paused = centred(&fonts.small, BLE_HOST_PAUSED, ble_top + small_h + LINE_GAP, small_dy, small_h, report);
+
+	let layout = BleHostLayout { title, main, ble, paused };
+	let panel = Rectangle::new(Point::zero(), size);
+	if layout.boxes().any(|b| panel.intersection(&b) != b) {
+		report.label_overrun = true;
+	}
+	layout
+}
+
+/// The BLE host ("quiet OLED") status screen (`Frame::BleHost`); the layout is [`ble_host_layout`]'s.
+fn ble_host<D>(state: &crate::frame::BleHost, target: &mut D) -> Report
+where
+	D: DrawTarget<Color = BinaryColor>,
+{
+	let mut report = Report::default();
+	let fonts = AdapterFonts::new();
+	let text = ble_host_text(state);
+	let layout = ble_host_layout(&fonts, &text, target.bounding_box().size, &mut report);
+
+	put(&fonts.title, BLE_HOST_TITLE, layout.title, target, &mut report);
+	put(&fonts.speed, text.main.as_str(), layout.main, target, &mut report);
+	put(&fonts.small, text.ble.as_str(), layout.ble, target, &mut report);
+	put(&fonts.small, BLE_HOST_PAUSED, layout.paused, target, &mut report);
 	report
 }
 
@@ -2815,5 +2933,77 @@ mod tests {
 		assert!(layout.title.is_some() && layout.speed.is_some(), "the title and the speeds fit");
 		assert!(layout.counters.is_none(), "the counters do not, and are not drawn");
 		lit_only_inside(&display, &layout.boxes().collect::<std::vec::Vec<_>>());
+	}
+
+	#[test]
+	fn the_ble_host_screen_formats_active_and_measuring_states_with_ascii_main_line() {
+		use crate::frame::BleHost;
+
+		let measuring = ble_host_text(&BleHost {
+			subs: 1,
+			readings_per_s: None,
+			notifies_per_s: None,
+			can_exch_per_s: None,
+		});
+		assert_eq!(measuring.main.as_str(), "1 sub  -- exch/s");
+		assert!(measuring.main.as_str().is_ascii());
+		assert_eq!(measuring.ble.as_str(), "ble -- rdg/s \u{b7} -- ntf/s");
+
+		let active = ble_host_text(&BleHost {
+			subs: 32,
+			readings_per_s: Some(999),
+			notifies_per_s: Some(999),
+			can_exch_per_s: Some(999),
+		});
+		assert_eq!(active.main.as_str(), "32 subs  999 exch/s");
+		assert!(active.main.as_str().is_ascii());
+		assert_eq!(active.ble.as_str(), "ble 999 rdg/s \u{b7} 999 ntf/s");
+	}
+
+	#[test]
+	fn the_ble_host_screen_fits_the_panel_with_no_strip_runes_or_badge() {
+		use crate::frame::BleHost;
+
+		for state in [
+			BleHost {
+				subs: 1,
+				readings_per_s: None,
+				notifies_per_s: None,
+				can_exch_per_s: None,
+			},
+			BleHost {
+				subs: 32,
+				readings_per_s: Some(999),
+				notifies_per_s: Some(999),
+				can_exch_per_s: Some(999),
+			},
+		] {
+			let mut display = SimulatorDisplay::new(PANEL);
+			let board = Board {
+				links: Links { usb: true, ble: true },
+				rates: None,
+				faults: Some(Faults::Failed),
+			};
+			let strip = Strip {
+				title: "IGNORED",
+				volts: Volts::Shown(Some(14.2)),
+			};
+			let report = draw_page(&Frame::BleHost(state), &strip, &board, &Theme::bold_mono(), &mut display);
+			assert_eq!(report, Report::default(), "{state:?}");
+
+			let layout = ble_host_layout(&AdapterFonts::new(), &ble_host_text(&state), PANEL, &mut Report::default());
+			let boxes: std::vec::Vec<Rectangle> = layout.boxes().collect();
+			assert_eq!(boxes.len(), 4, "title, main, ble, paused: {layout:?}");
+			let panel = Rectangle::new(Point::zero(), PANEL);
+			for (i, a) in boxes.iter().enumerate() {
+				assert_eq!(panel.intersection(a), *a, "{a:?} is inside the panel");
+				for b in &boxes[i + 1..] {
+					assert_eq!(a.intersection(b).size, Size::zero(), "{a:?} and {b:?} overlap");
+				}
+			}
+			// Every lit pixel belongs solely to the four BleHost text boxes (no strip, runes, or fault badge).
+			lit_only_inside(&display, &boxes);
+			assert!(display.bounding_box().points().any(|p| display.get_pixel(p) == BinaryColor::On));
+		}
 	}
 }

@@ -69,3 +69,14 @@ vendor/vcds-*/
 /*.csv
 
 research/captures/imgs/
+
+# Android Auto app (apps/android) — keep gradle-wrapper.jar tracked
+apps/android/.gradle/
+apps/android/build/
+apps/android/*/build/
+apps/android/local.properties
+apps/android/.idea/
+apps/android/**/*.jks
+apps/android/**/*.keystore
+apps/android/app/src/main/jniLibs/
+apps/android/app/src/generated/uniffi/
