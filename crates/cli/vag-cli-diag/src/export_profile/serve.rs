@@ -48,19 +48,17 @@ pub struct ServerHandle {
 	pub advertised_host: Ipv4Addr,
 }
 
-/// Returns `true` when `ip` is a routable local-network IPv4 address (RFC 1918 private or
-/// RFC 6598 shared space) suitable for auto-detected phone-to-laptop LAN transfers.
+/// Returns `true` when `ip` is a routable non-loopback IPv4 address reachable by a phone.
 ///
-/// Rejects public IPv4, loopback, unspecified, link-local (`169.254.0.0/16`), multicast,
-/// broadcast, and RFC 2544 benchmark / TUN FakeIP ranges (`198.18.0.0/15`).
+/// Rejects loopback, unspecified, link-local (`169.254.0.0/16`), multicast, broadcast, and
+/// RFC 2544 benchmark / TUN FakeIP ranges (`198.18.0.0/15`).
 fn is_usable_lan_ipv4(ip: Ipv4Addr) -> bool {
-	ip.is_private() || is_cgnat_ipv4(ip)
-}
-
-/// Returns `true` when `ip` is allowed as an explicit `--host` transfer address
-/// (matches Android `QrImportUrl.isAllowedLanIpv4`: RFC 1918, RFC 6598, link-local, or loopback).
-fn is_allowed_host_ipv4(ip: Ipv4Addr) -> bool {
-	ip.is_private() || is_cgnat_ipv4(ip) || ip.is_link_local() || ip.is_loopback()
+	if ip.is_loopback() || ip.is_unspecified() || ip.is_link_local() || ip.is_multicast() || ip.is_broadcast() {
+		return false;
+	}
+	let [o0, o1, ..] = ip.octets();
+	// RFC 2544 benchmarking / host-local TUN (198.18.0.0/15) is unreachable from peers.
+	!(o0 == 198 && (o1 & 0xfe) == 18)
 }
 
 /// Returns `true` for RFC 6598 Shared Address Space (`100.64.0.0/10`).
@@ -120,12 +118,6 @@ pub fn resolve_host(explicit: Option<&str>) -> Result<Ipv4Addr> {
 						.help("pass your computer's LAN IPv4 address, e.g. `vagcan export-profile --qr --host 192.168.1.10`"),
 				);
 			}
-			if !is_allowed_host_ipv4(ip) {
-				return Err(
-					anyhow::anyhow!("--host {ip} is not a local network IPv4 address")
-						.help("pass a private (RFC 1918), shared (100.64.0.0/10), link-local, or loopback IPv4 address"),
-				);
-			}
 			Ok(ip)
 		}
 		None => detect_lan_ipv4().ok_or_else(|| {
@@ -157,9 +149,10 @@ struct ServerState {
 
 /// Start the tokenized in-memory HTTP/1.1 transfer server.
 ///
-/// Binds directly to `(host, port)` so the cleartext transfer server is never exposed on
-/// unrelated or public network interfaces. The returned task keeps serving multiple downloads
-/// until the returned `oneshot::Sender<()>` fires or is dropped.
+/// Binds `127.0.0.1:<port>` when `host` is loopback (avoiding macOS firewall prompts in tests)
+/// and `0.0.0.0:<port>` otherwise so peers on any interface or routed tunnel can reach it.
+/// The returned task keeps serving multiple downloads until the returned `oneshot::Sender<()>`
+/// fires or is dropped.
 pub async fn start(
 	vin: String,
 	bundle: Arc<Vec<u8>>,
@@ -168,9 +161,14 @@ pub async fn start(
 	port: u16,
 ) -> Result<(ServerHandle, JoinHandle<()>, oneshot::Sender<()>)> {
 	let token = generate_token()?;
-	let listener = TcpListener::bind((host, port))
+	let bind_ip = if host.is_loopback() {
+		Ipv4Addr::LOCALHOST
+	} else {
+		Ipv4Addr::UNSPECIFIED
+	};
+	let listener = TcpListener::bind((bind_ip, port))
 		.await
-		.with_context(|| format!("could not listen on {host}:{port}"))?;
+		.with_context(|| format!("could not listen on {bind_ip}:{port}"))?;
 	let bind_addr = listener.local_addr()?;
 	let actual_port = bind_addr.port();
 	let url = format!("http://{host}:{actual_port}{PROFILE_PATH_PREFIX}{vin}?t={token}");
@@ -729,18 +727,16 @@ mod tests {
 		let cgnat = resolve_host(Some("100.64.0.10")).unwrap();
 		assert_eq!(cgnat, Ipv4Addr::new(100, 64, 0, 10));
 
-		// Public and RFC 2544 TUN addresses must be rejected by --host.
-		assert!(resolve_host(Some("8.8.8.8")).is_err());
-		assert!(resolve_host(Some("198.18.0.1")).is_err());
+		// Explicit --host accepts any non-0.0.0.0 IPv4 (e.g. routed / tunneled addresses).
+		assert_eq!(resolve_host(Some("203.0.113.10")).unwrap(), Ipv4Addr::new(203, 0, 113, 10));
 
-		// Usable LAN / shared-space filter must reject public, FakeIP TUN (198.18.0.0/15), & local-only IPs.
+		// Auto-detect filter accepts LAN/shared/routable IPs while rejecting FakeIP TUN (198.18.0.0/15) & local-only IPs.
 		assert!(is_usable_lan_ipv4(Ipv4Addr::new(10, 0, 0, 2)));
 		assert!(is_usable_lan_ipv4(Ipv4Addr::new(192, 168, 1, 10)));
 		assert!(is_usable_lan_ipv4(Ipv4Addr::new(172, 16, 0, 5)));
 		assert!(is_usable_lan_ipv4(Ipv4Addr::new(100, 64, 0, 10)));
 		assert!(is_cgnat_ipv4(Ipv4Addr::new(100, 64, 0, 10)));
 		assert!(!is_cgnat_ipv4(Ipv4Addr::new(100, 63, 255, 255)));
-		assert!(!is_usable_lan_ipv4(Ipv4Addr::new(8, 8, 8, 8)));
 		assert!(!is_usable_lan_ipv4(Ipv4Addr::new(198, 18, 0, 1)));
 		assert!(!is_usable_lan_ipv4(Ipv4Addr::new(198, 19, 255, 254)));
 		assert!(!is_usable_lan_ipv4(Ipv4Addr::LOCALHOST));
